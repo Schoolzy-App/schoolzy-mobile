@@ -35,6 +35,9 @@ function invalidateFor(message: PushMessage) {
     // Checked first: the type name contains "request", which would otherwise
     // refresh document requests instead.
     queryClient.invalidateQueries({ queryKey: queryKeys.gateRequests.all });
+  } else if (kind === NotificationType.HomeLocation) {
+    // The school decided on a change request: the pin / request state moved.
+    queryClient.invalidateQueries({ queryKey: queryKeys.homeLocation.all });
   } else if (type.includes("newsletter") || type.includes("report")) {
     // A published report shows up in both places.
     queryClient.invalidateQueries({ queryKey: queryKeys.newsletters.all });

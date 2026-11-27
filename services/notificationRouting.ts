@@ -1,3 +1,4 @@
+import { FeatureFlags } from "@/constants/featureFlags";
 import { newslettersApi, studentsApi } from "@/services/api";
 import { selectStudentReports } from "@/services/mappers";
 import { NotificationType } from "@/types/api";
@@ -122,6 +123,14 @@ export async function resolveNotification(
 
       case NotificationType.GateRequestSubmitted:
         return null;
+
+      // Approved / rejected / replaced by the school. referenceId is the
+      // studentId. The screens only exist when the per-app flag is on.
+      case NotificationType.HomeLocation:
+        if (!FeatureFlags.homeLocation) return null;
+        return hasId
+          ? { screen: "HomeLocationDetails", params: { studentId: id } }
+          : { screen: "HomeLocation" };
 
       // Exams, homework, timetable, meetings and general notices name no
       // student, so there's no screen they can open on their own.
