@@ -13,6 +13,7 @@ import "react-native-gesture-handler";
 import PushBanner from "@/components/PushBanner";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { ThemeProvider, useTheme } from "@/contexts/ThemeContext";
+import { useFeatureSwitchesSync } from "@/hooks/useFeatureSwitchesSync";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { useUpdateCheck } from "@/hooks/useUpdateCheck";
 import RootNavigator from "@/navigation/RootNavigator";
@@ -29,6 +30,7 @@ function Root() {
   const { isRestoring } = useAuth();
   const [splashTimerDone, setSplashTimerDone] = useState(false);
   const { ready } = useUpdateCheck();
+  useFeatureSwitchesSync();
 
   // Keep the JS splash up until the timer elapses AND the persisted session has
   // been restored — otherwise a signed-in user briefly sees the login screen.
