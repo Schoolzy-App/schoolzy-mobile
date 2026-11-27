@@ -103,3 +103,10 @@ export {
   useSendSafeSpaceMessage,
 } from "./useSafeSpace";
 export { useStudentMe, selectStudentMe, type StudentMe } from "./useStudentMe";
+export {
+  useStudentHome,
+  useStudentSubject,
+  useStudentSubjectPeople,
+  useStudentTodo,
+  useStudentGrades,
+} from "./useStudentClassroom";

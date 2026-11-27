@@ -5,6 +5,13 @@ import {
   type InternalAxiosRequestConfig,
 } from "axios";
 
+import {
+  demoGrades,
+  demoHome,
+  demoPeople,
+  demoSubject,
+  demoTodo,
+} from "./demoClassroom";
 import type {
   StudentMeDto,
   SafeSpaceCaseDetailDto,
@@ -183,6 +190,25 @@ export const demoAdapter: AxiosAdapter = async (config) => {
   const method = (config.method ?? "get").toLowerCase();
 
   if (url === "/api/mobile/student/me" && method === "get") return ok(config, ME);
+
+  if (method === "get") {
+    if (url === "/api/mobile/student/home") return ok(config, demoHome(ME.nameEn));
+    if (url === "/api/mobile/student/grades") return ok(config, demoGrades());
+    if (url === "/api/mobile/student/todo") {
+      const subjectId = Number((config.params as { subjectId?: number } | undefined)?.subjectId);
+      return ok(config, demoTodo(Number.isFinite(subjectId) ? subjectId : undefined));
+    }
+    const people = url.match(/^\/api\/mobile\/student\/subjects\/(\d+)\/people$/);
+    if (people) {
+      const found = demoPeople(Number(people[1]));
+      return found ? ok(config, found) : notFound(config);
+    }
+    const subject = url.match(/^\/api\/mobile\/student\/subjects\/(\d+)$/);
+    if (subject) {
+      const found = demoSubject(Number(subject[1]));
+      return found ? ok(config, found) : notFound(config);
+    }
+  }
 
   if (url === "/api/mobile/safe-space/categories") return ok(config, CATEGORIES);
 

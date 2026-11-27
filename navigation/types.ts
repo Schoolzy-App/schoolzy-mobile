@@ -240,9 +240,12 @@ export type RootStackScreenProps<T extends keyof RootStackParamList> =
 
 // ─── Student app ─────────────────────────────────────────────────────────────
 
+export type StudentTodoTab = "assigned" | "missing" | "done";
+
 export type StudentTabParamList = {
   StudentHome: undefined;
-  StudentTodo: undefined;
+  /** Home's counters open a given segment. */
+  StudentTodo: { tab?: StudentTodoTab } | undefined;
   StudentCalendar: undefined;
   StudentAccount: undefined;
 };
@@ -252,6 +255,9 @@ export type StudentStackParamList = {
   StudentMain: NavigatorScreenParams<StudentTabParamList> | undefined;
   ChangePassword: undefined;
   Pdf: PdfParams;
+  /** Name and colour come from the Home card so the header shows at once. */
+  StudentSubject: { subjectId: number; name: string; colorHex: string };
+  StudentGrades: undefined;
   /** Safe Space — student wellbeing cases. */
   SafeSpace: undefined;
   NewSafeSpaceCase: undefined;

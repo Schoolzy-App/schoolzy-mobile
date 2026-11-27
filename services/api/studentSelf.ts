@@ -1,14 +1,51 @@
-import type { StudentMeDto } from "@/types/api";
+import type {
+  StudentGradesDto,
+  StudentHomeDto,
+  StudentMeDto,
+  StudentTodoDto,
+  SubjectPageDto,
+  SubjectPeopleDto,
+} from "@/types/api";
 
 import { request } from "./client";
 import { ROUTES } from "./config";
 
 /**
  * The student app's own endpoints. Student tokens only; the server resolves
- * the student from the token, so no id is ever sent from here.
+ * the student and their class from the token, so no id is ever sent from here.
  */
 export const studentSelfApi = {
   me(): Promise<StudentMeDto> {
     return request<StudentMeDto>({ method: "GET", url: ROUTES.student.me });
+  },
+
+  home(): Promise<StudentHomeDto> {
+    return request<StudentHomeDto>({ method: "GET", url: ROUTES.student.home });
+  },
+
+  subject(subjectId: number): Promise<SubjectPageDto> {
+    return request<SubjectPageDto>({
+      method: "GET",
+      url: ROUTES.student.subject(subjectId),
+    });
+  },
+
+  subjectPeople(subjectId: number): Promise<SubjectPeopleDto> {
+    return request<SubjectPeopleDto>({
+      method: "GET",
+      url: ROUTES.student.subjectPeople(subjectId),
+    });
+  },
+
+  todo(subjectId?: number): Promise<StudentTodoDto> {
+    return request<StudentTodoDto>({
+      method: "GET",
+      url: ROUTES.student.todo,
+      params: subjectId ? { subjectId } : undefined,
+    });
+  },
+
+  grades(): Promise<StudentGradesDto> {
+    return request<StudentGradesDto>({ method: "GET", url: ROUTES.student.grades });
   },
 };

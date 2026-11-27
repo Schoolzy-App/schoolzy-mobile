@@ -92,16 +92,24 @@ account is not active.").
 
 ### Phase 1 — classroom (read-only)
 
-| # | Track | Task |
-|---|---|---|
-| 1.1 | Backend | `GET api/mobile/student/home` — subject cards, due soon, counters (from `StudentClassroomService`) |
-| 1.2 | Backend | `GET api/mobile/student/subjects/{id}` — classwork / people / grades tabs |
-| 1.3 | Backend | `GET api/mobile/student/todo?tab=assigned|missing|done` |
-| 1.4 | Backend | `GET api/mobile/student/grades` |
-| 1.5 | Mobile | Student Home (subject cards in our card style, due-soon list, counters) |
-| 1.6 | Mobile | Subject screen with Classwork / People / Grades segmented tabs |
-| 1.7 | Mobile | To-do screen (Assigned / Missing / Done) |
-| 1.8 | Mobile | Grades screen |
+| # | Track | Task | Status |
+|---|---|---|---|
+| 1.1 | Backend | `GET api/mobile/student/home` — subject cards, due soon, counters (from `StudentClassroomService`) | done |
+| 1.2 | Backend | `GET api/mobile/student/subjects/{id}` and `…/{id}/people` — classwork / people / grades tabs | done; People sends names and initials only, no classmate photos |
+| 1.3 | Backend | `GET api/mobile/student/todo?subjectId=` — Assigned / Missing / Done in one call | done |
+| 1.4 | Backend | `GET api/mobile/student/grades` | done |
+| 1.5 | Mobile | Student Home (subject cards in our card style, due-soon list, counters) | done |
+| 1.6 | Mobile | Subject screen with Classwork / People / Grades segmented tabs | done |
+| 1.7 | Mobile | To-do screen (Assigned / Missing / Done) | done |
+| 1.8 | Mobile | Grades screen (from a "My grades" card on Home) | done |
+
+Phase 1 on the backend is on Schoolzy-LMS branch `feature/student-classroom` (from
+`feature/wellbeing-safe-space`, because it needs the student login and
+`StudentSelfResolver`). Not pushed yet. It's the same data as the web portal
+(`IStudentClassroomService`), and the student and class come from the token.
+Enums are lowercase strings. Homework and exam dates are school-local with no
+time zone, and the app shows them as they come. Rows don't open anything yet;
+homework and exam screens come with phases 2 and 3.
 
 ### Phase 2 — homework
 

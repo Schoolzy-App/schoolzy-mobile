@@ -230,6 +230,12 @@ export const ROUTES = {
    */
   student: {
     me: "/api/mobile/student/me",
+    home: "/api/mobile/student/home",
+    subject: (subjectId: number) => `/api/mobile/student/subjects/${subjectId}`,
+    subjectPeople: (subjectId: number) =>
+      `/api/mobile/student/subjects/${subjectId}/people`,
+    todo: "/api/mobile/student/todo",
+    grades: "/api/mobile/student/grades",
   },
   /** Student wellbeing cases — contract in docs/wellbeing-api-spec.md. */
   safeSpace: {

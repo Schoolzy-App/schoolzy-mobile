@@ -165,6 +165,14 @@ export const queryKeys = {
   student: {
     all: ["student"] as const,
     me: () => [...queryKeys.student.all, "me"] as const,
+    home: () => [...queryKeys.student.all, "home"] as const,
+    subject: (subjectId: number) =>
+      [...queryKeys.student.all, "subject", subjectId] as const,
+    people: (subjectId: number) =>
+      [...queryKeys.student.all, "people", subjectId] as const,
+    todo: (subjectId?: number) =>
+      [...queryKeys.student.all, "todo", subjectId ?? "all"] as const,
+    grades: () => [...queryKeys.student.all, "grades"] as const,
   },
 
   safeSpace: {

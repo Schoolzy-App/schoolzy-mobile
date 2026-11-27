@@ -19,7 +19,9 @@ import SafeSpaceCaseScreen from "@/screens/student/safeSpace/SafeSpaceCaseScreen
 import SafeSpaceScreen from "@/screens/student/safeSpace/SafeSpaceScreen";
 import StudentAccountScreen from "@/screens/student/StudentAccountScreen";
 import StudentCalendarScreen from "@/screens/student/StudentCalendarScreen";
+import StudentGradesScreen from "@/screens/student/StudentGradesScreen";
 import StudentHomeScreen from "@/screens/student/StudentHomeScreen";
+import StudentSubjectScreen from "@/screens/student/StudentSubjectScreen";
 import StudentTodoScreen from "@/screens/student/StudentTodoScreen";
 
 import { FloatingTabBar, type TabEntry } from "./FloatingTabBar";
@@ -31,8 +33,8 @@ import type { StudentStackParamList, StudentTabParamList } from "./types";
  * parent app, but none of its screens — every parent screen assumes a parent
  * token, and the parent API refuses student tokens.
  *
- * Screens are placeholders until their endpoints exist; see
- * docs/student-app-plan.md for the phases.
+ * Home, To-do, Subject and Grades are live (phase 1); Calendar is still a
+ * placeholder. See docs/student-app-plan.md for the phases.
  */
 
 type StudentTabName = keyof StudentTabParamList;
@@ -100,6 +102,8 @@ export default function StudentNavigator() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="StudentMain" component={StudentTabs} />
+      <Stack.Screen name="StudentSubject" component={StudentSubjectScreen} />
+      <Stack.Screen name="StudentGrades" component={StudentGradesScreen} />
       <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
       {/* PdfScreen is typed for the parent stack; it only reads route.params. */}
       <Stack.Screen name="Pdf" component={PdfScreen as React.ComponentType<object>} />
