@@ -271,7 +271,9 @@ api.interceptors.response.use(
  * Throws when the server reports `success: false` so failures surface the same
  * way as HTTP errors.
  */
-export async function request<T>(config: AxiosRequestConfig): Promise<T> {
+export async function request<T>(
+  config: AxiosRequestConfig & RequestFlags,
+): Promise<T> {
   const response = await api.request<ApiResponse<T>>(config);
   const body = response.data;
 

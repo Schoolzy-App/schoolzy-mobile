@@ -160,4 +160,11 @@ export const queryKeys = {
   home: {
     all: ["home"] as const,
   },
+
+  safeSpace: {
+    all: ["safeSpace"] as const,
+    categories: () => [...queryKeys.safeSpace.all, "categories"] as const,
+    list: () => [...queryKeys.safeSpace.all, "list"] as const,
+    detail: (id: number) => [...queryKeys.safeSpace.all, "detail", id] as const,
+  },
 } as const;

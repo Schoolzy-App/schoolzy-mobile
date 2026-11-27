@@ -198,6 +198,8 @@ export type NewsletterDetailParams = {
 export type RootStackParamList = {
   Auth: undefined;
   Main: undefined;
+  /** The student app — see `StudentNavigator`. */
+  Student: undefined;
   ChangePassword: undefined;
   ChatWithSchool: undefined;
   Relatives: RelativesParams;
@@ -234,3 +236,22 @@ export type RootStackNavigationProp<T extends keyof RootStackParamList> =
 
 export type RootStackScreenProps<T extends keyof RootStackParamList> =
   NativeStackScreenProps<RootStackParamList, T>;
+
+// ─── Student app ─────────────────────────────────────────────────────────────
+
+export type StudentTabParamList = {
+  StudentHome: undefined;
+  StudentTodo: undefined;
+  StudentCalendar: undefined;
+  StudentAccount: undefined;
+};
+
+export type StudentStackParamList = {
+  StudentMain: undefined;
+  ChangePassword: undefined;
+  Pdf: PdfParams;
+  /** Safe Space — student wellbeing cases. */
+  SafeSpace: undefined;
+  NewSafeSpaceCase: undefined;
+  SafeSpaceCase: { caseId: number };
+};

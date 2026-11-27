@@ -18,3 +18,4 @@ export { notificationsApi } from "./notifications";
 export { homeApi, pingApi, currentUserApi } from "./misc";
 export { timetableApi } from "./timetable";
 export { walletApi } from "./wallet";
+export { safeSpaceApi, SAFE_SPACE_MAX_ATTACHMENTS } from "./safeSpace";

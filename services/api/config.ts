@@ -224,6 +224,16 @@ export const ROUTES = {
     /** Idempotency-protected, multipart with payment proof. */
     checkoutInsta: "/api/mobile/cafeteriaa/checkout/insta",
   },
+  /** Student wellbeing cases — planned, see docs/student-app-plan.md. */
+  safeSpace: {
+    categories: "/api/mobile/safe-space/categories",
+    /** GET the student's own cases; POST (multipart) a new one. */
+    cases: "/api/mobile/safe-space/cases",
+    detail: (id: number) => `/api/mobile/safe-space/cases/${id}`,
+    messages: (id: number) => `/api/mobile/safe-space/cases/${id}/messages`,
+    attachment: (id: number, attachmentId: number) =>
+      `/api/mobile/safe-space/cases/${id}/attachments/${attachmentId}`,
+  },
 } as const;
 
 /** True when a path belongs to the versioned mobile surface. */
