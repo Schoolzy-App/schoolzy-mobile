@@ -54,12 +54,12 @@ function phoneOverview(): BusTripOverviewDto {
 // ─── Trip stops (bus phone) ──────────────────────────────────────────────────
 
 const RIDERS: Omit<BusTripStopDto, "order" | "status" | "atUtc">[] = [
-  { studentId: 101, name: "Omar Hassan", className: "Grade 4 - A", plannedOrder: 1, addressNote: "Building 12, 3rd floor", homeLatitude: 30.0626, homeLongitude: 31.2497, guardianPhone: "01012345678" },
-  { studentId: 204, name: "Mariam Adel", className: "Grade 2 - B", plannedOrder: 2, addressNote: "Next to the pharmacy", homeLatitude: 30.0588, homeLongitude: 31.2455, guardianPhone: "01098765432" },
-  { studentId: 311, name: "Ziad Samir", className: "Grade 6 - A", plannedOrder: 3, addressNote: null, homeLatitude: 30.0541, homeLongitude: 31.2421, guardianPhone: null },
-  { studentId: 412, name: "Hana Khaled", className: "KG 2", plannedOrder: 4, addressNote: "Gate 3, villa 8", homeLatitude: 30.0497, homeLongitude: 31.2389, guardianPhone: "01155544433" },
-  { studentId: 518, name: "Youssef Nabil", className: "Grade 1 - A", plannedOrder: 5, addressNote: null, homeLatitude: null, homeLongitude: null, guardianPhone: "01277788899" },
-  { studentId: 620, name: "Laila Tarek", className: "Grade 3 - B", plannedOrder: null, addressNote: "Blue door, ground floor", homeLatitude: 30.0452, homeLongitude: 31.2350, guardianPhone: null },
+  { studentId: 101, name: "Omar Hassan", nameAr: "عمر حسن محمود", gradeName: "Year 4", gradeNameAr: "السنة الرابعة", className: "A", classNameAr: "أ", classLabel: "Year 4 · A", classLabelAr: "السنة الرابعة · أ", plannedOrder: 1, addressNote: "Building 12, 3rd floor", homeLatitude: 30.0626, homeLongitude: 31.2497, guardianPhone: "01012345678" },
+  { studentId: 204, name: "Mariam Adel", nameAr: "مريم عادل إبراهيم", gradeName: "Year 2", gradeNameAr: "السنة الثانية", className: "B", classNameAr: "ب", classLabel: "Year 2 · B", classLabelAr: "السنة الثانية · ب", plannedOrder: 2, addressNote: "Next to the pharmacy", homeLatitude: 30.0588, homeLongitude: 31.2455, guardianPhone: "01098765432" },
+  { studentId: 311, name: "Ziad Samir", nameAr: "زياد سمير فؤاد", gradeName: "Year 6", gradeNameAr: "السنة السادسة", className: "A", classNameAr: "أ", classLabel: "Year 6 · A", classLabelAr: "السنة السادسة · أ", plannedOrder: 3, addressNote: null, homeLatitude: 30.0541, homeLongitude: 31.2421, guardianPhone: null },
+  { studentId: 412, name: "Hana Khaled", nameAr: "هنا خالد مصطفى", gradeName: "KG 2", gradeNameAr: "روضة ثانية", className: "B", classNameAr: "ب", classLabel: "KG 2 · B", classLabelAr: "روضة ثانية · ب", plannedOrder: 4, addressNote: "Gate 3, villa 8", homeLatitude: 30.0497, homeLongitude: 31.2389, guardianPhone: "01155544433" },
+  { studentId: 518, name: "Youssef Nabil", nameAr: "يوسف نبيل عادل", gradeName: "Year 1", gradeNameAr: "السنة الأولى", className: "A", classNameAr: "أ", classLabel: "Year 1 · A", classLabelAr: "السنة الأولى · أ", plannedOrder: 5, addressNote: null, homeLatitude: null, homeLongitude: null, guardianPhone: "01277788899" },
+  { studentId: 620, name: "Laila Tarek", nameAr: "ليلى طارق حسين", gradeName: "Year 3", gradeNameAr: "السنة الثالثة", className: "B", classNameAr: "ب", classLabel: "Year 3 · B", classLabelAr: "السنة الثالثة · ب", plannedOrder: null, addressNote: "Blue door, ground floor", homeLatitude: 30.0452, homeLongitude: 31.2350, guardianPhone: null },
 ];
 
 let tripStops: BusTripStopDto[] = [];

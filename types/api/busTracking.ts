@@ -132,8 +132,19 @@ export type BusStopStatus = (typeof BusStopStatus)[keyof typeof BusStopStatus];
 
 export interface BusTripStopDto {
   studentId: number;
+  /** Full English name, never shortened. */
   name: string;
+  /** Full Arabic name. */
+  nameAr?: string | null;
+  /** Year of the active-year class, e.g. "Year 1" / "السنة الأولى". */
+  gradeName?: string | null;
+  gradeNameAr?: string | null;
+  /** Class, e.g. "B" / "ب". */
   className: string | null;
+  classNameAr?: string | null;
+  /** Ready label "Year 1 · B" / "السنة الأولى · ب"; null without a class this year. */
+  classLabel?: string | null;
+  classLabelAr?: string | null;
   /** Today's order on this trip (the bus user may change it). */
   order: number;
   /** The school's order (Bus Time screen), for "changed today" hints. */

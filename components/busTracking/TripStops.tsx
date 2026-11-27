@@ -10,7 +10,7 @@ import {
 import React, { useState } from "react";
 import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from "react-native";
 
-import { B, formatClock, writingDirection } from "@/components/busTracking/strings";
+import { B, formatClock, isArabic, writingDirection } from "@/components/busTracking/strings";
 import { ErrorBanner } from "@/components/form/FormParts";
 import FormButton from "@/components/FormButton";
 import { Text } from "@/components/ui";
@@ -163,6 +163,13 @@ function ProgressBar({ value, color }: { value: number; color: string }) {
   );
 }
 
+/** Full name in the app's language; the server never shortens it. */
+const stopName = (s: BusTripStopDto) => (isArabic && s.nameAr ? s.nameAr : s.name);
+
+/** "Year 1 · B" in the app's language, falling back to the class alone. */
+const stopClass = (s: BusTripStopDto) =>
+  (isArabic ? (s.classLabelAr ?? s.classNameAr) : s.classLabel) ?? s.className ?? null;
+
 function StopRow({
   stop,
   isNext,
@@ -207,8 +214,8 @@ function StopRow({
         </View>
         <View style={styles.flex}>
           <View style={styles.nameRow}>
-            <Text style={[Type.cardTitle, styles.flexShrink, { writingDirection }]} numberOfLines={1}>
-              {stop.name}
+            <Text style={[Type.cardTitle, styles.flexShrink, { writingDirection }]}>
+              {stopName(stop)}
             </Text>
             {isNext ? (
               <View style={[styles.badge, { backgroundColor: color }]}>
@@ -218,11 +225,16 @@ function StopRow({
               </View>
             ) : null}
           </View>
-          <Text style={[Type.meta, { writingDirection }]} color={Palette.text.secondary} numberOfLines={2}>
-            {[stop.className, stop.addressNote ?? (stop.homeLatitude == null ? B.noHomePin : null)]
-              .filter(Boolean)
-              .join(" · ")}
-          </Text>
+          {stopClass(stop) ? (
+            <Text style={[Type.rowLabel, { writingDirection }]} color={Palette.text.secondary}>
+              {stopClass(stop)}
+            </Text>
+          ) : null}
+          {stop.addressNote || stop.homeLatitude == null ? (
+            <Text style={[Type.meta, { writingDirection }]} color={Palette.text.tertiary} numberOfLines={2}>
+              {stop.addressNote ?? B.noHomePin}
+            </Text>
+          ) : null}
           {moved && reordering ? (
             <Text style={Type.caption} color={Palette.feedback.waiting}>
               {B.changedToday}
@@ -337,7 +349,7 @@ const styles = StyleSheet.create({
   rowTop: { flexDirection: "row", alignItems: "center", gap: 12 },
   num: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center" },
   numText: { fontSize: 15, fontWeight: "700", lineHeight: 20 },
-  nameRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  nameRow: { flexDirection: "row", alignItems: "flex-start", gap: 8, flexWrap: "wrap" },
   badge: { borderRadius: Radius.statusChip, paddingHorizontal: 8, paddingVertical: 3 },
   arrows: { flexDirection: "row", gap: 6 },
   iconBtn: {
