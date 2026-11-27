@@ -16,12 +16,12 @@ import {
   SectionLabel,
 } from "@/components/student/ClassroomParts";
 import { QueryState, ScreenTemplate, Text } from "@/components/ui";
-import { FeatureFlags } from "@/constants";
 import { Palette, Radius, Shadow, Spacing, Type } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useStudentHome } from "@/hooks";
 import { useRefetchOnRefocus } from "@/hooks/useRefetchOnRefocus";
+import { useSafeSpaceEnabled } from "@/hooks/useStudentFeatures";
 import type { StudentStackParamList } from "@/navigation/types";
 import type { SubjectCardDto } from "@/types/api";
 
@@ -32,6 +32,7 @@ export default function StudentHomeScreen() {
   const { user } = useAuth();
   const navigation = useNavigation<Nav>();
   const home = useStudentHome();
+  const safeSpace = useSafeSpaceEnabled();
   useRefetchOnRefocus(home.refetch);
 
   const name = home.data?.studentName || user?.name || "";
@@ -67,7 +68,7 @@ export default function StudentHomeScreen() {
           </View>
         ) : null}
 
-        {FeatureFlags.safeSpace ? (
+        {safeSpace ? (
           <LinkCard
             title="Safe Space"
             body="Something bothering you? Tell the school privately. You can hide your name."

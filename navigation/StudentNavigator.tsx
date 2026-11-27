@@ -11,7 +11,11 @@ import {
 } from "phosphor-react-native";
 import React from "react";
 
-import { FeatureFlags } from "@/constants";
+import { FeatureOffState } from "@/components/FeatureOffState";
+import { ScreenTemplate } from "@/components/ui";
+import { useAuth } from "@/contexts/AuthContext";
+import { useFeatures } from "@/hooks/queries/useFeatures";
+import { useSafeSpaceEnabled } from "@/hooks/useStudentFeatures";
 import ChangePasswordScreen from "@/screens/main/ChangePasswordScreen";
 import PdfScreen from "@/screens/main/PdfScreen";
 import NewSafeSpaceCaseScreen from "@/screens/student/safeSpace/NewSafeSpaceCaseScreen";
@@ -98,7 +102,27 @@ function StudentTabs() {
 
 const Stack = createNativeStackNavigator<StudentStackParamList>();
 
+/**
+ * The school turned the student app off while this student was signed in.
+ * Their session stays valid, but every student endpoint now refuses, so the
+ * whole app is replaced by this until the switch is back on.
+ */
+function StudentAppOff() {
+  const { logout } = useAuth();
+  return (
+    <ScreenTemplate title="Schoolzy" hideBack>
+      <FeatureOffState onClose={() => void logout()} closeLabel="Log out" />
+    </ScreenTemplate>
+  );
+}
+
 export default function StudentNavigator() {
+  const { data: features } = useFeatures();
+  const safeSpace = useSafeSpaceEnabled();
+
+  // Only a known "off" closes the app; unknown switches leave it to the server.
+  if (features && !features.studentApp) return <StudentAppOff />;
+
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="StudentMain" component={StudentTabs} />
@@ -107,7 +131,7 @@ export default function StudentNavigator() {
       <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
       {/* PdfScreen is typed for the parent stack; it only reads route.params. */}
       <Stack.Screen name="Pdf" component={PdfScreen as React.ComponentType<object>} />
-      {FeatureFlags.safeSpace ? (
+      {safeSpace ? (
         <Stack.Group>
           <Stack.Screen name="SafeSpace" component={SafeSpaceScreen} />
           <Stack.Screen name="NewSafeSpaceCase" component={NewSafeSpaceCaseScreen} />

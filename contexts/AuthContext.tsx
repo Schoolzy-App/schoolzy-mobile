@@ -8,6 +8,7 @@ import React, {
 } from "react";
 
 import { queryKeys } from "@/hooks/queries/queryKeys";
+import { ensureFeatures } from "@/hooks/queries/useFeatures";
 import { queryClient } from "@/providers/QueryProvider";
 import { authApi, setUnauthorizedHandler } from "@/services/api";
 import {
@@ -69,6 +70,17 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 const UNSUPPORTED_ACCOUNT_MESSAGE =
   "This account type can't be used in the app yet.";
 
+/** Shown when a student signs in while the school has the student app off. */
+const STUDENT_APP_OFF_MESSAGE =
+  "The student app is turned off by your school. Contact the school if you need it.";
+
+/** A server refusal because the school turned the student app off. */
+function asStudentAppOff(error: unknown): unknown {
+  return error instanceof ApiError && error.disabledFeature === "studentApp"
+    ? new ApiError(STUDENT_APP_OFF_MESSAGE, 403, error.errors, false, "studentApp")
+    : error;
+}
+
 /**
  * Refuses a freshly issued session whose account type has no app (teacher,
  * staff, …). The server refuses those too; this is the app's own check, so a
@@ -76,6 +88,21 @@ const UNSUPPORTED_ACCOUNT_MESSAGE =
  */
 async function assertSupportedRole(session: AuthSession): Promise<AppRole> {
   const role = resolveAppRole(session.user);
+
+  // The school's switch. Usually the server already refused the login; this
+  // covers a server that doesn't check yet. Unknown switches (offline, never
+  // fetched) let the server decide.
+  if (role === "student") {
+    const features = await ensureFeatures();
+    if (features && !features.studentApp) {
+      log.warn("student app is turned off by the school — discarding session");
+      await authApi.logout().catch(() => {
+        /* tokens are cleared locally either way */
+      });
+      throw new ApiError(STUDENT_APP_OFF_MESSAGE, 403, [], false, "studentApp");
+    }
+  }
+
   if (role) return role;
   log.warn("unsupported account type — discarding session", {
     userType: session.user?.userType,
@@ -180,7 +207,9 @@ export function AuthProvider({
     setIsLoggingIn(true);
     try {
       log.info(`login attempt for ${email}`);
-      const session = await authApi.login({ email, password });
+      const session = await authApi.login({ email, password }).catch((e) => {
+        throw asStudentAppOff(e);
+      });
       await assertSupportedRole(session);
       log.info("login succeeded ✓", {
         user: session.user,
@@ -241,10 +270,11 @@ export function AuthProvider({
 
     setIsLoggingIn(true);
     try {
-      const session = await authApi.biometricLogin(
-        await getDeviceId(),
-        read.token,
-      );
+      const session = await authApi
+        .biometricLogin(await getDeviceId(), read.token)
+        .catch((e) => {
+          throw asStudentAppOff(e);
+        });
       await assertSupportedRole(session);
       log.info("biometric login succeeded ✓", {
         user: session.user,

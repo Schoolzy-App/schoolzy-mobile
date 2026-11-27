@@ -182,12 +182,69 @@ function badRequest(
   );
 }
 
+/**
+ * The school's switches in demo mode: all on. To try a switch off in the
+ * browser console: `__schoolzyDemoFeatures = { wellbeing: false }`, then
+ * bring the tab back to the front (or pull a screen).
+ */
+function demoFeatures(): Record<string, boolean> {
+  const overrides =
+    (globalThis as { __schoolzyDemoFeatures?: Record<string, boolean> })
+      .__schoolzyDemoFeatures ?? {};
+  return {
+    meals: true,
+    finance: true,
+    wallet: true,
+    complaints: true,
+    transport: true,
+    onlinePayment: true,
+    mealOrdering: true,
+    homeLocation: true,
+    busTracking: true,
+    parentsEvening: true,
+    behaviour: true,
+    wellbeing: true,
+    studentApp: true,
+    consentForms: true,
+    ...overrides,
+  };
+}
+
+/** 403 FeatureDisabled, exactly as the server answers for a switched-off module. */
+function featureDisabled(config: InternalAxiosRequestConfig, feature: string): Promise<never> {
+  const response: AxiosResponse = {
+    data: {
+      success: false,
+      message: "This feature is turned off.",
+      errors: ["FeatureDisabled"],
+      data: { feature },
+    },
+    status: 403,
+    statusText: "Forbidden",
+    headers: {},
+    config,
+  };
+  return Promise.reject(
+    new AxiosError("Forbidden", "ERR_BAD_REQUEST", config, null, response),
+  );
+}
+
 const delay = () => new Promise((r) => setTimeout(r, 350));
 
 export const demoAdapter: AxiosAdapter = async (config) => {
   await delay();
   const url = (config.url ?? "").replace(/^https?:\/\/[^/]+/, "");
   const method = (config.method ?? "get").toLowerCase();
+
+  if (url === "/api/v1/features") return ok(config, demoFeatures());
+
+  const features = demoFeatures();
+  if (url.startsWith("/api/mobile/student/") && !features.studentApp) {
+    return featureDisabled(config, "studentApp");
+  }
+  if (url.startsWith("/api/mobile/safe-space") && !features.wellbeing) {
+    return featureDisabled(config, "wellbeing");
+  }
 
   if (url === "/api/mobile/student/me" && method === "get") return ok(config, ME);
 

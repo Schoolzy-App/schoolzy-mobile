@@ -1,4 +1,4 @@
-import { FeatureFlags } from "@/constants/featureFlags";
+import { isSafeSpaceEnabled } from "@/hooks/useStudentFeatures";
 import { newslettersApi, studentsApi } from "@/services/api";
 import { selectStudentReports } from "@/services/mappers";
 import { NotificationType, type AppRole } from "@/types/api";
@@ -78,7 +78,8 @@ function resolveStudentNotification(
       return studentTab("StudentTodo");
 
     case NotificationType.SafeSpaceReply:
-      if (!FeatureFlags.safeSpace) return null;
+      // Switched off by the school: open Home rather than a screen that's gone.
+      if (!isSafeSpaceEnabled()) return { screen: "StudentMain", params: { screen: "StudentHome" } };
       return id !== null
         ? { screen: "SafeSpaceCase", params: { caseId: id } }
         : { screen: "SafeSpace" };
