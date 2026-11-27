@@ -479,6 +479,10 @@ function withBusTracking(config: ExpoConfig): ExpoConfig {
           'android.permission.ACCESS_BACKGROUND_LOCATION',
           'android.permission.FOREGROUND_SERVICE',
           'android.permission.FOREGROUND_SERVICE_LOCATION',
+          // expo-task-manager hands background fixes to JS through a
+          // persisted JobScheduler job; without this Android throws on the
+          // first fix and the app crashes.
+          'android.permission.RECEIVE_BOOT_COMPLETED',
         ]),
       ),
     },

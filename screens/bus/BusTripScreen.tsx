@@ -388,7 +388,9 @@ function StatRow({ Icon, label, value, tone }: { Icon: Icon; label: string; valu
       <Text style={[Type.rowLabel, styles.flex, { writingDirection }]} color={Palette.text.secondary}>
         {label}
       </Text>
-      <Text style={Type.rowLabel} color={tone ?? Palette.text.primary}>
+      {/* Keyed by value: Android keeps the old width when the text changes
+          in place, cutting "just now" to "just". */}
+      <Text key={value} style={Type.rowLabel} color={tone ?? Palette.text.primary} numberOfLines={1}>
         {value}
       </Text>
     </View>
@@ -407,6 +409,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
+    // Same inset as ScreenTemplate's own title row.
+    paddingHorizontal: 16,
   },
   headerButton: {
     width: 40,
