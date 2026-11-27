@@ -38,6 +38,7 @@ import {
   useStudents,
   useStyles,
 } from "@/hooks";
+import { useConsentFormsEnabled } from "@/hooks/useConsentFormsEnabled";
 import type { RootStackParamList } from "@/navigation/types";
 
 /** Avatar colours, in order, for people without one of their own. */
@@ -88,7 +89,9 @@ export default function AccountScreen() {
   const { data: complaints } = useComplaints();
   const { data: requests } = useDocumentRequests();
   const { data: gateEligibility } = useGateEligibility();
-  const { data: consentPending = 0 } = useConsentPendingCount();
+  // Consent forms: build flag AND the school's switch; no request while off.
+  const consentForms = useConsentFormsEnabled();
+  const { data: consentPending = 0 } = useConsentPendingCount({ enabled: consentForms });
   const consentText = consentStrings();
 
   // ── Header ────────────────────────────────────────────────────────────
@@ -319,32 +322,34 @@ export default function AccountScreen() {
         ) : null}
 
         {/* ── Consent forms ───────────────────────────────────────── */}
-        <Tile
-          style={styles.gate}
-          onPress={() => navigation.navigate("ConsentForms")}
-        >
-          <View style={[styles.iconTile, { backgroundColor: Palette.status.info.tint }]}>
-            <SignatureIcon weight="fill" size={22} color={Palette.status.info.fg} />
-          </View>
-          <View style={[styles.flex, styles.titleBlock]}>
-            <Text style={styles.tileTitle} numberOfLines={1}>
-              {consentText.title}
-            </Text>
-            <Text style={Type.caption} color={Palette.text.tertiary} numberOfLines={1}>
-              {consentPending > 0
-                ? consentText.pendingCount(consentPending)
-                : consentText.menuSubtitle}
-            </Text>
-          </View>
-          {consentPending > 0 ? (
-            <View style={styles.consentBadge}>
-              <Text style={Type.badge} color={Palette.text.onBrand}>
-                {consentPending > 99 ? "99+" : consentPending}
+        {consentForms ? (
+          <Tile
+            style={styles.gate}
+            onPress={() => navigation.navigate("ConsentForms")}
+          >
+            <View style={[styles.iconTile, { backgroundColor: Palette.status.info.tint }]}>
+              <SignatureIcon weight="fill" size={22} color={Palette.status.info.fg} />
+            </View>
+            <View style={[styles.flex, styles.titleBlock]}>
+              <Text style={styles.tileTitle} numberOfLines={1}>
+                {consentText.title}
+              </Text>
+              <Text style={Type.caption} color={Palette.text.tertiary} numberOfLines={1}>
+                {consentPending > 0
+                  ? consentText.pendingCount(consentPending)
+                  : consentText.menuSubtitle}
               </Text>
             </View>
-          ) : null}
-          <CaretRightIcon weight="bold" size={14} color={Palette.text.chevron} />
-        </Tile>
+            {consentPending > 0 ? (
+              <View style={styles.consentBadge}>
+                <Text style={Type.badge} color={Palette.text.onBrand}>
+                  {consentPending > 99 ? "99+" : consentPending}
+                </Text>
+              </View>
+            ) : null}
+            <CaretRightIcon weight="bold" size={14} color={Palette.text.chevron} />
+          </Tile>
+        ) : null}
 
         <View style={styles.row}>
           <RequestsTile

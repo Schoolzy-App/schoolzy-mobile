@@ -1,10 +1,16 @@
-import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import {
+  createNativeStackNavigator,
+  type NativeStackNavigationProp,
+} from "@react-navigation/native-stack";
 import React from "react";
 
 import AuthNavigator from "./AuthNavigator";
 import TabNavigator from "./TabNavigator";
-import type { RootStackParamList } from "./types";
+import type { RootStackParamList, RootStackScreenProps } from "./types";
 
+import { FeatureGate } from "@/components/FeatureOffState";
+import { FeatureFlags } from "@/constants/featureFlags";
+import { consentStrings } from "@/constants/consentFormStrings";
 import { useAuth } from "@/contexts/AuthContext";
 import AddComplaintScreen from "@/screens/main/AddComplaintScreen";
 import AddRelativeScreen from "@/screens/main/AddRelativeScreen";
@@ -39,6 +45,38 @@ import RequestDetailsScreen from "../screens/main/RequestDetailsScreen";
 import RequestScreen from "../screens/main/RequestScreen";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+
+/** Back, or Home when the gated screen was opened with nothing under it. */
+function backOrHome(
+  navigation: Pick<NativeStackNavigationProp<RootStackParamList>, "canGoBack" | "goBack" | "navigate">,
+) {
+  if (navigation.canGoBack()) navigation.goBack();
+  else navigation.navigate("Main");
+}
+
+function GatedConsentForms(props: RootStackScreenProps<"ConsentForms">) {
+  return (
+    <FeatureGate
+      feature="consentForms"
+      title={consentStrings().title}
+      onBack={() => backOrHome(props.navigation)}
+    >
+      <ConsentFormsScreen {...props} />
+    </FeatureGate>
+  );
+}
+
+function GatedConsentFormDetails(props: RootStackScreenProps<"ConsentFormDetails">) {
+  return (
+    <FeatureGate
+      feature="consentForms"
+      title={consentStrings().formTitle}
+      onBack={() => backOrHome(props.navigation)}
+    >
+      <ConsentFormDetailsScreen {...props} />
+    </FeatureGate>
+  );
+}
 
 export default function RootNavigator() {
   const { authenticated } = useAuth();
@@ -75,11 +113,18 @@ export default function RootNavigator() {
             name="GateRequestDetails"
             component={GateRequestDetailsScreen}
           />
-          <Stack.Screen name="ConsentForms" component={ConsentFormsScreen} />
-          <Stack.Screen
-            name="ConsentFormDetails"
-            component={ConsentFormDetailsScreen}
-          />
+          {/* Registered whenever the app ships Consent forms, so an old link
+              or notification still lands; the school's switch is checked
+              inside (FeatureGate shows "turned off" instead of the form). */}
+          {FeatureFlags.consentForms ? (
+            <Stack.Group>
+              <Stack.Screen name="ConsentForms" component={GatedConsentForms} />
+              <Stack.Screen
+                name="ConsentFormDetails"
+                component={GatedConsentFormDetails}
+              />
+            </Stack.Group>
+          ) : null}
           <Stack.Screen name="StudentProfile" component={StudentProfileScreen} />
           <Stack.Screen name="Reports" component={ReportsScreen} />
           <Stack.Screen name="Wellness" component={WellnessScreen} />

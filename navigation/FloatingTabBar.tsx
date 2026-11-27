@@ -23,6 +23,7 @@ import { consentStrings } from "@/constants/consentFormStrings";
 import { IconSize, Palette, Radius, Shadow, Size, Spacing } from "@/constants/tokens";
 import { useConsentPendingCount } from "@/hooks/queries/useConsentForms";
 import { useGateEligibility } from "@/hooks/queries/useGateRequests";
+import { useConsentFormsEnabled } from "@/hooks/useConsentFormsEnabled";
 
 import type { MainTabParamList, RootStackParamList } from "./types";
 
@@ -152,15 +153,20 @@ export function FloatingTabBar({ active, onSelect }: FloatingTabBarProps) {
   const { data: gateEligibility } = useGateEligibility({
     enabled: FeatureFlags.gateRequestsTab,
   });
-  const tabs = gateEligibility?.canUse
-    ? TABS
-    : TABS.filter((tab) => tab.name !== "GateTab");
+  // Consent forms: build flag AND the school's switch.
+  const consentForms = useConsentFormsEnabled();
+  const tabs = TABS.filter(
+    (tab) =>
+      (gateEligibility?.canUse || tab.name !== "GateTab") &&
+      (consentForms || tab.name !== "ConsentForms"),
+  );
   // Home, Newsletters and Account stay on the bar; the rest sit under "More".
   const barTabs = tabs.filter((tab) => !tab.more);
   const moreTabs = tabs.filter((tab) => tab.more);
   const [moreOpen, setMoreOpen] = useState(false);
   // Forms waiting for an answer: a count next to the menu entry.
-  const { data: consentPending = 0 } = useConsentPendingCount();
+  // No request while Consent forms is off.
+  const { data: consentPending = 0 } = useConsentPendingCount({ enabled: consentForms });
   const bottom = Spacing.bottomInset.navFromBottom + (insets.bottom || 0);
 
   const openTab = (tab: TabEntry) => {

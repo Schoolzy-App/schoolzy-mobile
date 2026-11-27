@@ -29,6 +29,7 @@ import {
   useSaveQuickActions,
   useStyles,
 } from "@/hooks";
+import { useConsentFormsEnabled } from "@/hooks/useConsentFormsEnabled";
 import type { RootStackParamList } from "@/navigation/types";
 import {
   isQuickActionsCleared,
@@ -78,9 +79,13 @@ export default function HomeScreen() {
   // Consent forms waiting for an answer lead the attention card. The
   // dashboard payload doesn't carry them, so the item is added here unless
   // the server already sent one.
-  const { data: consentPending = 0 } = useConsentPendingCount();
+  // Consent forms: build flag AND the school's switch. While off there is no
+  // request, and any consent item the server still sends is dropped.
+  const consentForms = useConsentFormsEnabled();
+  const { data: consentPending = 0 } = useConsentPendingCount({ enabled: consentForms });
   const attention = useMemo<DashboardAttention[]>(() => {
     const items = data?.attention ?? [];
+    if (!consentForms) return items.filter((a) => a.actionCode !== CONSENT_FORMS_CODE);
     if (consentPending <= 0 || items.some((a) => a.actionCode === CONSENT_FORMS_CODE)) {
       return items;
     }
@@ -97,7 +102,14 @@ export default function HomeScreen() {
       },
       ...items,
     ];
-  }, [data?.attention, consentPending]);
+  }, [data?.attention, consentPending, consentForms]);
+
+  /** Quick actions without Consent forms while it's switched off. */
+  const visibleActions = useCallback(
+    (actions: QuickAction[]) =>
+      consentForms ? actions : actions.filter((a) => a.code !== CONSENT_FORMS_CODE),
+    [consentForms],
+  );
 
   const [editing, setEditing] = useState(false);
   /**
@@ -222,13 +234,14 @@ export default function HomeScreen() {
           navigation.navigate("ChangePassword");
           return true;
         case CONSENT_FORMS_CODE:
-          navigation.navigate("ConsentForms");
+          // Handled either way, so a stale tile can't fall through to a child.
+          if (consentForms) navigation.navigate("ConsentForms");
           return true;
         default:
           return false;
       }
     },
-    [navigation],
+    [navigation, consentForms],
   );
 
   /**
@@ -395,7 +408,7 @@ export default function HomeScreen() {
                   parent who cleared their list gets the empty line, not the
                   defaults the server returns for them. */}
               <QuickActionsRow
-                actions={cleared ? [] : data.quickActions}
+                actions={cleared ? [] : visibleActions(data.quickActions)}
                 ready={cleared !== undefined}
                 pinnedNames={pinnedNames}
                 onSelect={handleQuickAction}
@@ -435,8 +448,8 @@ export default function HomeScreen() {
 
       <CustomizeQuickActions
         visible={editing}
-        current={cleared ? [] : (data?.quickActions ?? [])}
-        catalog={catalog.data ?? []}
+        current={cleared ? [] : visibleActions(data?.quickActions ?? [])}
+        catalog={visibleActions(catalog.data ?? [])}
         students={children}
         isSaving={isSavingActions}
         onSave={handleSaveActions}
