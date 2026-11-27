@@ -81,7 +81,7 @@ export const NotificationType = {
   GateRequestConfirmed: 15,
   GateRequestCancelled: 16,
   /** Booking open / booked / changed / cancelled / reminders. */
-  ParentEvening: 30,
+  ParentEvening: 45,
 } as const;
 
 export type NotificationType =
