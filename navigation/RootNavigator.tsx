@@ -18,7 +18,10 @@ import HomeLocationDetailsScreen from "@/screens/main/HomeLocationDetailsScreen"
 import HomeLocationPickerScreen from "@/screens/main/HomeLocationPickerScreen";
 import HomeLocationScreen from "@/screens/main/HomeLocationScreen";
 import BusTrackingScreen from "@/screens/main/BusTrackingScreen";
+import BusTrackingOffScreen from "@/screens/bus/BusTrackingOffScreen";
 import BusTripScreen from "@/screens/bus/BusTripScreen";
+import { B as BusStrings } from "@/components/busTracking/strings";
+import { useFeatures } from "@/hooks/queries/useFeatures";
 import { FeatureFlags } from "@/constants/featureFlags";
 import { S as HomeLocationStrings } from "@/components/homeLocation/strings";
 import { withFeatureGate } from "@/components/withFeatureGate";
@@ -64,8 +67,21 @@ const GatedHomeLocationPickerScreen = withFeatureGate(
   HomeLocationStrings.title,
 );
 
+const GatedBusTrackingScreen = withFeatureGate(
+  BusTrackingScreen,
+  "busTracking",
+  BusStrings.title,
+);
+
 export default function RootNavigator() {
   const { authenticated, role } = useAuth();
+  const { data: features } = useFeatures();
+
+  // A bus phone whose school switched bus tracking off. Only a known "off"
+  // closes the mode; unknown switches leave it to the server.
+  if (authenticated && role === "bus" && features && !features.busTracking) {
+    return <BusTrackingOffScreen />;
+  }
 
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
@@ -122,7 +138,7 @@ export default function RootNavigator() {
             </>
           ) : null}
           {FeatureFlags.busTracking ? (
-            <Stack.Screen name="BusTracking" component={BusTrackingScreen} />
+            <Stack.Screen name="BusTracking" component={GatedBusTrackingScreen} />
           ) : null}
           <Stack.Screen name="StudentProfile" component={StudentProfileScreen} />
           <Stack.Screen name="Reports" component={ReportsScreen} />

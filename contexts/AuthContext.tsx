@@ -8,6 +8,11 @@ import React, {
 } from "react";
 
 import { queryKeys } from "@/hooks/queries/queryKeys";
+import { ensureFeatures } from "@/hooks/queries/useFeatures";
+import {
+  busTrackingOffError,
+  isBusTrackingOffError,
+} from "@/hooks/useBusTrackingFeature";
 import { queryClient } from "@/providers/QueryProvider";
 import { authApi, setUnauthorizedHandler } from "@/services/api";
 import {
@@ -76,6 +81,14 @@ const UNSUPPORTED_ACCOUNT_MESSAGE =
  */
 async function assertSupportedRole(session: AuthSession): Promise<AppRole> {
   const role = resolveAppRole(session.user);
+  // A bus phone while the school has bus tracking off: the server refuses the
+  // login itself (403 FeatureDisabled); this covers a server that let it
+  // through. Only a known "off" refuses: unknown switches leave it to the API.
+  if (role === "bus" && (await ensureFeatures())?.busTracking === false) {
+    log.warn("bus tracking is turned off by the school — discarding bus session");
+    await authApi.logout().catch(() => undefined);
+    throw busTrackingOffError();
+  }
   if (role) return role;
   log.warn("unsupported account type — discarding session", {
     userType: session.user?.userType,
@@ -215,6 +228,8 @@ export function AuthProvider({
       if (wantsPush(session.user)) void registerForPushNotifications();
     } catch (e) {
       log.error("login failed ✕", { message: (e as Error)?.message });
+      // The bus login answers 403 FeatureDisabled while the module is off.
+      if (isBusTrackingOffError(e)) throw busTrackingOffError();
       throw e;
     } finally {
       setIsLoggingIn(false);
@@ -263,6 +278,7 @@ export function AuthProvider({
         return "rejected" as const;
       }
       log.error("biometric login failed ✕", { message: (e as Error)?.message });
+      if (isBusTrackingOffError(e)) throw busTrackingOffError();
       throw e;
     } finally {
       setIsLoggingIn(false);

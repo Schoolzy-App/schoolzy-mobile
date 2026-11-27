@@ -51,7 +51,8 @@ export interface ActiveTrip {
 
 export type TrackerMode = "background" | "foreground";
 
-export type TrackerStop = "ended" | "notActive" | "denied" | "signedOut";
+/** featureOff: the school switched bus tracking off (403 FeatureDisabled). */
+export type TrackerStop = "ended" | "notActive" | "denied" | "signedOut" | "featureOff";
 
 export interface TrackerState {
   trip: ActiveTrip | null;
@@ -179,6 +180,11 @@ async function doFlush() {
       ) {
         log.warn("trip is no longer active — stopping", { tripId: trip.tripId });
         await stopTracking("notActive");
+        return;
+      }
+      if (err?.disabledFeature) {
+        log.warn("bus tracking is turned off by the school — stopping", { tripId: trip.tripId });
+        await stopTracking("featureOff");
         return;
       }
       if (err?.status === 401 || err?.status === 403) {

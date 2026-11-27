@@ -27,6 +27,7 @@ import { S as HomeLocationStrings } from "@/components/homeLocation/strings";
 import { Palette, Radius, Spacing, Type } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useBusTrackingEnabled } from "@/hooks/useBusTrackingFeature";
 import { useHomeLocationEnabled } from "@/hooks/useHomeLocationFeature";
 import {
   useBiometricSetting,
@@ -70,6 +71,7 @@ export default function AccountScreen() {
   const { colors } = useTheme();
   const { logout } = useAuth();
   const homeLocationEnabled = useHomeLocationEnabled();
+  const busTrackingEnabled = useBusTrackingEnabled();
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const biometric = useBiometricSetting();
@@ -340,7 +342,7 @@ export default function AccountScreen() {
           </Tile>
         ) : null}
 
-        {FeatureFlags.busTracking ? (
+        {busTrackingEnabled ? (
           <Tile
             style={styles.gate}
             onPress={() => navigation.navigate("BusTracking")}

@@ -5,6 +5,7 @@ import {
   type HubConnection,
 } from "@microsoft/signalr";
 
+import { refreshFeatures } from "@/hooks/queries/useFeatures";
 import { API_BASE_URL } from "@/services/api/config";
 import { BUS_TRACKING_MOCK } from "@/services/api/busTracking";
 import { mockBusPosition } from "@/services/api/busTrackingMock";
@@ -14,7 +15,8 @@ import { createLogger } from "@/utils/logger";
 
 const log = createLogger("bus:live");
 
-export type LiveState = "connecting" | "live" | "down";
+/** off: the school switched bus tracking off; the hub refuses and is not retried. */
+export type LiveState = "connecting" | "live" | "down" | "off";
 
 export interface LiveHandlers {
   onPosition: (position: BusPositionDto) => void;
@@ -26,6 +28,17 @@ export interface LiveHandlers {
 
 /** Retry the whole connection this long after the automatic reconnects give up. */
 const RESTART_MS = 30_000;
+
+/**
+ * The hub refuses the connection and `WatchMyBuses` with a HubException
+ * "FeatureDisabled: …" while the school has bus tracking off. The client
+ * wraps the server's text ("… HubException: FeatureDisabled: …"), so it is
+ * searched for rather than matched at the start.
+ */
+function isFeatureDisabled(error: unknown): boolean {
+  const message = (error as Error | undefined)?.message ?? "";
+  return message.startsWith("FeatureDisabled:") || message.includes("HubException: FeatureDisabled:");
+}
 
 /**
  * Live bus positions for parents over SignalR.
@@ -63,26 +76,44 @@ export function connectBusLive(hubPath: string, handlers: LiveHandlers): () => v
     handlers.onState("live");
   };
 
+  /** Bus tracking is off: stop for good, re-read the switches, show "off". */
+  let off = false;
+  const turnOff = (error: unknown) => {
+    if (off) return;
+    off = true;
+    log.warn("hub refused: bus tracking is turned off by the school", {
+      message: (error as Error)?.message,
+    });
+    if (restartTimer) clearTimeout(restartTimer);
+    restartTimer = null;
+    void connection.stop().catch(() => undefined);
+    refreshFeatures();
+    handlers.onState("off");
+  };
+
   connection.onreconnecting(() => handlers.onState("connecting"));
   connection.onreconnected(() => {
     watch().catch((e) => {
+      if (isFeatureDisabled(e)) return turnOff(e);
       log.warn("WatchMyBuses failed after reconnect", { message: (e as Error)?.message });
       handlers.onState("down");
     });
   });
-  connection.onclose(() => {
-    if (disposed) return;
+  connection.onclose((error) => {
+    if (disposed || off) return;
+    if (isFeatureDisabled(error)) return turnOff(error);
     handlers.onState("down");
     scheduleRestart();
   });
 
   const start = async () => {
-    if (disposed) return;
+    if (disposed || off) return;
     handlers.onState("connecting");
     try {
       await connection.start();
       await watch();
     } catch (e) {
+      if (isFeatureDisabled(e)) return turnOff(e);
       log.warn("hub connection failed — polling instead", { message: (e as Error)?.message });
       handlers.onState("down");
       if (connection.state !== HubConnectionState.Disconnected) {
@@ -93,7 +124,7 @@ export function connectBusLive(hubPath: string, handlers: LiveHandlers): () => v
   };
 
   const scheduleRestart = () => {
-    if (disposed || restartTimer) return;
+    if (disposed || off || restartTimer) return;
     restartTimer = setTimeout(() => {
       restartTimer = null;
       void start();

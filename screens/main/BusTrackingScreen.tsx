@@ -4,15 +4,16 @@ import { BusIcon, CornersOutIcon, HouseLineIcon, MapPinIcon } from "phosphor-rea
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
+import { FeatureOffState } from "@/components/FeatureOffState";
 import { B, ago, busLabel, formatClock, writingDirection } from "@/components/busTracking/strings";
 import { InfoHint, InfoNote } from "@/components/form/FormParts";
 import FormButton from "@/components/FormButton";
 import { HomeMap, HomePinMarker, toLngLat, type LatLng } from "@/components/homeLocation/HomeLocationParts";
 import { QueryState, ScreenTemplate, Text } from "@/components/ui";
-import { FeatureFlags } from "@/constants/featureFlags";
 import { Palette, Radius, Spacing, Type } from "@/constants/tokens";
 import { useTheme } from "@/contexts/ThemeContext";
 import { queryKeys, useNow, useParentBusTracking } from "@/hooks";
+import { useHomeLocationEnabled } from "@/hooks/useHomeLocationFeature";
 import { useRefetchOnRefocus } from "@/hooks/useRefetchOnRefocus";
 import type { RootStackScreenProps } from "@/navigation/types";
 import { connectBusLive, type LiveState } from "@/services/busTracking/live";
@@ -134,6 +135,17 @@ export default function BusTrackingScreen({ navigation, route }: Props) {
     students.find((s) => s.bus.busId != null) ??
     students[0];
   const view = student && data ? busView(student, data, livePositions, now) : null;
+  const homeLocationEnabled = useHomeLocationEnabled();
+
+  // The hub refused with FeatureDisabled: the switches are being re-read (the
+  // FeatureGate around this screen takes over); never retry in the meantime.
+  if (liveState === "off") {
+    return (
+      <ScreenTemplate variant="form" title={B.title} headerStyle={styles.header}>
+        <FeatureOffState onClose={() => navigation.goBack()} />
+      </ScreenTemplate>
+    );
+  }
 
   return (
     <ScreenTemplate variant="form" title={B.title} headerStyle={styles.header}>
@@ -178,7 +190,7 @@ export default function BusTrackingScreen({ navigation, route }: Props) {
               liveState={liveState}
               now={now}
               color={colors.primary}
-              onSetHome={() => navigation.navigate("HomeLocation")}
+              onSetHome={homeLocationEnabled ? () => navigation.navigate("HomeLocation") : undefined}
             />
           ) : null}
         </QueryState>
@@ -200,7 +212,8 @@ function StudentBus({
   liveState: LiveState;
   now: number;
   color: string;
-  onSetHome: () => void;
+  /** Absent when Home location is off (build or school switch). */
+  onSetHome?: () => void;
 }) {
   const bus = student.bus;
 
@@ -294,7 +307,7 @@ function StudentBus({
       {!view.home ? (
         <View style={styles.card}>
           <InfoNote text={B.noHome} />
-          {FeatureFlags.homeLocation ? (
+          {onSetHome ? (
             <FormButton label={B.setHome} Icon={HouseLineIcon} color={color} height={44} onPress={onSetHome} />
           ) : null}
         </View>
