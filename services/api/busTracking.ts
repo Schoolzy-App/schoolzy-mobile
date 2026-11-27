@@ -1,5 +1,7 @@
 import type {
   BusLocationPoint,
+  BusStopStatus,
+  BusTripStopsDto,
   BusPositionDto,
   BusTripDirection,
   BusTripDto,
@@ -45,6 +47,32 @@ export const busTripApi = {
       method: "POST",
       url: ROUTES.busTrip.locations(tripId),
       data: { points },
+    });
+  },
+
+  /** GET /api/mobile/bus-trip/{tripId}/stops — today's riders in order. */
+  stops(tripId: number): Promise<BusTripStopsDto> {
+    if (BUS_TRACKING_MOCK) return busTrackingMock.stops(tripId);
+    return request<BusTripStopsDto>({ method: "GET", url: ROUTES.busTrip.stops(tripId) });
+  },
+
+  /** POST …/stops/{studentId} — Done (picked up / dropped off), Absent, or 0 to undo. */
+  markStop(tripId: number, studentId: number, status: BusStopStatus): Promise<BusTripStopsDto> {
+    if (BUS_TRACKING_MOCK) return busTrackingMock.markStop(tripId, studentId, status);
+    return request<BusTripStopsDto>({
+      method: "POST",
+      url: ROUTES.busTrip.stop(tripId, studentId),
+      data: { status },
+    });
+  },
+
+  /** PUT …/stops/order — today's order only; the school's order stays. */
+  reorderStops(tripId: number, studentIds: number[]): Promise<BusTripStopsDto> {
+    if (BUS_TRACKING_MOCK) return busTrackingMock.reorderStops(tripId, studentIds);
+    return request<BusTripStopsDto>({
+      method: "PUT",
+      url: ROUTES.busTrip.stopsOrder(tripId),
+      data: { studentIds },
     });
   },
 

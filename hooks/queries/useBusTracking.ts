@@ -14,6 +14,16 @@ export function useBusTripOverview() {
   });
 }
 
+/** Today's riders on a running trip, in order. */
+export function useBusTripStops(tripId: number | null) {
+  return useQuery({
+    queryKey: queryKeys.busTracking.stops(tripId ?? 0),
+    queryFn: () => busTripApi.stops(tripId!),
+    enabled: tripId != null,
+    refetchInterval: 30_000,
+  });
+}
+
 /** The location sender's state (queue, last send, GPS), live. */
 export function useBusTracker(): TrackerState {
   return useSyncExternalStore(busTracker.subscribe, busTracker.getState, busTracker.getState);

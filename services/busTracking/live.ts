@@ -9,7 +9,7 @@ import { API_BASE_URL } from "@/services/api/config";
 import { BUS_TRACKING_MOCK } from "@/services/api/busTracking";
 import { mockBusPosition } from "@/services/api/busTrackingMock";
 import { tokenStorage } from "@/services/api/tokenStorage";
-import type { BusPositionDto, BusTripDto } from "@/types/api";
+import type { BusPositionDto, BusStopChangedDto, BusTripDto } from "@/types/api";
 import { createLogger } from "@/utils/logger";
 
 const log = createLogger("bus:live");
@@ -19,6 +19,8 @@ export type LiveState = "connecting" | "live" | "down";
 export interface LiveHandlers {
   onPosition: (position: BusPositionDto) => void;
   onTripChanged: (trip: BusTripDto) => void;
+  /** A child on the bus was picked up, dropped off or marked absent. */
+  onStopChanged: (stop: BusStopChangedDto) => void;
   onState: (state: LiveState) => void;
 }
 
@@ -53,6 +55,7 @@ export function connectBusLive(hubPath: string, handlers: LiveHandlers): () => v
 
   connection.on("BusPosition", (p: BusPositionDto) => handlers.onPosition(p));
   connection.on("BusTripChanged", (t: BusTripDto) => handlers.onTripChanged(t));
+  connection.on("BusStopChanged", (x: BusStopChangedDto) => handlers.onStopChanged(x));
 
   const watch = async () => {
     const busIds = await connection.invoke<number[]>("WatchMyBuses");

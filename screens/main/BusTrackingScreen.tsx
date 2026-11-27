@@ -4,7 +4,7 @@ import { BusIcon, CornersOutIcon, HouseLineIcon, MapPinIcon } from "phosphor-rea
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
-import { B, ago, writingDirection } from "@/components/busTracking/strings";
+import { B, ago, formatClock, writingDirection } from "@/components/busTracking/strings";
 import { InfoHint, InfoNote } from "@/components/form/FormParts";
 import FormButton from "@/components/FormButton";
 import { HomeMap, HomePinMarker, toLngLat, type LatLng } from "@/components/homeLocation/HomeLocationParts";
@@ -17,6 +17,7 @@ import { useRefetchOnRefocus } from "@/hooks/useRefetchOnRefocus";
 import type { RootStackScreenProps } from "@/navigation/types";
 import { connectBusLive, type LiveState } from "@/services/busTracking/live";
 import {
+  BusStopStatus,
   BusTripDirection,
   BusTripStatus,
   type BusPositionDto,
@@ -120,6 +121,8 @@ export default function BusTrackingScreen({ navigation, route }: Props) {
           return { ...prev, [p.busId]: p };
         }),
       onTripChanged: () =>
+        void queryClient.invalidateQueries({ queryKey: queryKeys.busTracking.parent() }),
+      onStopChanged: () =>
         void queryClient.invalidateQueries({ queryKey: queryKeys.busTracking.parent() }),
       onState: setLiveState,
     });
@@ -262,6 +265,7 @@ function StudentBus({
                 {bus.trip.direction === BusTripDirection.Morning ? B.morning : B.afternoon}
               </Text>
             ) : null}
+            <StopLine bus={bus} />
             {view.near ? (
               <View style={[styles.nearBanner, { backgroundColor: Palette.status.success.tint }]}>
                 <MapPinIcon size={18} weight="fill" color={Palette.status.success.fg} />
@@ -296,6 +300,36 @@ function StudentBus({
         </View>
       ) : null}
     </>
+  );
+}
+
+/** "Picked up at 7:12" / "Dropped off at 15:40" / "3 stops before yours". */
+function StopLine({ bus }: { bus: ParentBusStudentDto["bus"] }) {
+  const stop = bus.stop;
+  if (!stop || !bus.trip) return null;
+  const morning = bus.trip.direction === BusTripDirection.Morning;
+  const text =
+    stop.status === BusStopStatus.Done
+      ? morning
+        ? B.pickedUpAt(formatClock(stop.atUtc))
+        : B.droppedOffAt(formatClock(stop.atUtc))
+      : stop.status === BusStopStatus.Absent
+        ? B.markedAbsent
+        : stop.stopsBefore > 0
+          ? B.stopsBefore(stop.stopsBefore)
+          : B.yourStopNext;
+  const tone =
+    stop.status === BusStopStatus.Done
+      ? Palette.status.success
+      : stop.status === BusStopStatus.Absent
+        ? Palette.status.danger
+        : Palette.status.neutral;
+  return (
+    <View style={[styles.stopLine, { backgroundColor: tone.tint }]}>
+      <Text style={[Type.cardHeading, { writingDirection }]} color={tone.fg}>
+        {text}
+      </Text>
+    </View>
   );
 }
 
@@ -479,6 +513,11 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
+  },
+  stopLine: {
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
   nearBanner: {
     flexDirection: "row",

@@ -54,6 +54,28 @@ const en = {
   notificationTitle: "Trip running",
   notificationBody: "Sharing the bus location with parents.",
 
+  // ── Stops ──
+  stopsTitle: "Students",
+  stopsProgress: (done: number, total: number) => `${done} of ${total} done`,
+  nextStop: "Next",
+  pickedUp: "Picked up",
+  droppedOff: "Dropped off",
+  absent: "Absent",
+  undo: "Undo",
+  changeOrder: "Change order",
+  saveOrder: "Save order",
+  orderHint: "Today only. The school's order stays the same for the next trips.",
+  changedToday: "Moved today",
+  noHomePin: "No home pin",
+  call: "Call",
+  stopsError: "Couldn't load the students.",
+  noStops: "No students on this bus.",
+  pickedUpAt: (time: string) => `Picked up at ${time}`,
+  droppedOffAt: (time: string) => `Dropped off at ${time}`,
+  markedAbsent: "Marked absent today",
+  stopsBefore: (n: number) => (n === 1 ? "1 stop before yours" : `${n} stops before yours`),
+  yourStopNext: "Your stop is next",
+
   // ── Parent ──
   title: "Bus",
   accountRowTitle: "Bus tracking",
@@ -132,6 +154,27 @@ const ar: Strings = {
   notificationTitle: "الرحلة جارية",
   notificationBody: "تتم مشاركة موقع الحافلة مع أولياء الأمور.",
 
+  stopsTitle: "الطلاب",
+  stopsProgress: (done: number, total: number) => `تم ${done} من ${total}`,
+  nextStop: "التالي",
+  pickedUp: "تم الركوب",
+  droppedOff: "تم التوصيل",
+  absent: "غائب",
+  undo: "تراجع",
+  changeOrder: "تغيير الترتيب",
+  saveOrder: "حفظ الترتيب",
+  orderHint: "لهذه الرحلة فقط. يظل ترتيب المدرسة كما هو في الرحلات القادمة.",
+  changedToday: "تغيّر اليوم",
+  noHomePin: "لا يوجد موقع منزل",
+  call: "اتصال",
+  stopsError: "تعذّر تحميل الطلاب.",
+  noStops: "لا يوجد طلاب في هذه الحافلة.",
+  pickedUpAt: (time: string) => `ركب الساعة ${time}`,
+  droppedOffAt: (time: string) => `وصل الساعة ${time}`,
+  markedAbsent: "تم تسجيله غائبًا اليوم",
+  stopsBefore: (n: number) => (n === 1 ? "محطة واحدة قبلك" : `${n} محطات قبلك`),
+  yourStopNext: "محطتك هي التالية",
+
   title: "الحافلة",
   accountRowTitle: "تتبع الحافلة",
   accountRowSubtitle: "تابع حافلة ابنك مباشرة",
@@ -171,6 +214,18 @@ export function ago(at: number | null, now: number): string {
   if (s < 5) return B.justNow;
   if (s < 90) return B.secondsAgo(s);
   return B.minutesAgo(Math.round(s / 60));
+}
+
+/** "7:12" / "15:40" in the copy's language. */
+export function formatClock(iso: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  try {
+    return d.toLocaleTimeString(isArabic ? "ar-EG" : "en-GB", { hour: "numeric", minute: "2-digit" });
+  } catch {
+    return d.toISOString().slice(11, 16);
+  }
 }
 
 /** "1:05:09" / "12:04" */

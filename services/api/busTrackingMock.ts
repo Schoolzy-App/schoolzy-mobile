@@ -1,6 +1,7 @@
 import {
   ApiError,
   BUS_POINTS_MAX,
+  BusStopStatus,
   BusTrackingErrorCode,
   BusTripDirection,
   BusTripStatus,
@@ -8,6 +9,8 @@ import {
   type BusPositionDto,
   type BusTripDto,
   type BusTripOverviewDto,
+  type BusTripStopDto,
+  type BusTripStopsDto,
   type ParentBusTrackingDto,
 } from "@/types/api";
 
@@ -48,6 +51,32 @@ function phoneOverview(): BusTripOverviewDto {
   };
 }
 
+// ─── Trip stops (bus phone) ──────────────────────────────────────────────────
+
+const RIDERS: Omit<BusTripStopDto, "order" | "status" | "atUtc">[] = [
+  { studentId: 101, name: "Omar Hassan", className: "Grade 4 - A", plannedOrder: 1, addressNote: "Building 12, 3rd floor", homeLatitude: 30.0626, homeLongitude: 31.2497, guardianPhone: "01012345678" },
+  { studentId: 204, name: "Mariam Adel", className: "Grade 2 - B", plannedOrder: 2, addressNote: "Next to the pharmacy", homeLatitude: 30.0588, homeLongitude: 31.2455, guardianPhone: "01098765432" },
+  { studentId: 311, name: "Ziad Samir", className: "Grade 6 - A", plannedOrder: 3, addressNote: null, homeLatitude: 30.0541, homeLongitude: 31.2421, guardianPhone: null },
+  { studentId: 412, name: "Hana Khaled", className: "KG 2", plannedOrder: 4, addressNote: "Gate 3, villa 8", homeLatitude: 30.0497, homeLongitude: 31.2389, guardianPhone: "01155544433" },
+  { studentId: 518, name: "Youssef Nabil", className: "Grade 1 - A", plannedOrder: 5, addressNote: null, homeLatitude: null, homeLongitude: null, guardianPhone: "01277788899" },
+  { studentId: 620, name: "Laila Tarek", className: "Grade 3 - B", plannedOrder: null, addressNote: "Blue door, ground floor", homeLatitude: 30.0452, homeLongitude: 31.2350, guardianPhone: null },
+];
+
+let tripStops: BusTripStopDto[] = [];
+
+function snapshotStops() {
+  tripStops = [...RIDERS]
+    .sort((a, b) => (a.plannedOrder ?? 999) - (b.plannedOrder ?? 999) || a.name.localeCompare(b.name))
+    .map((r, i) => ({ ...r, order: i + 1, status: BusStopStatus.Waiting, atUtc: null }));
+}
+
+function stopsDto(tripId: number): BusTripStopsDto {
+  if (!phoneTrip || phoneTrip.tripId !== tripId) {
+    fail(409, BusTrackingErrorCode.TripNotActive, "This trip has ended.");
+  }
+  return clone({ tripId, direction: phoneTrip!.direction, stops: tripStops });
+}
+
 // ─── Parent ──────────────────────────────────────────────────────────────────
 
 const HOME = { latitude: 30.0626, longitude: 31.2497 };
@@ -72,6 +101,15 @@ export function mockBusPosition(now = Date.now()): BusPositionDto {
     heading: 25,
     atUtc: new Date(now).toISOString(),
   };
+}
+
+/** Omar's stop on the simulated trip: stops ahead count down, then dropped off. */
+function mockParentStop() {
+  const t = ((Date.now() - tripStartedAt) % LAP_MS) / LAP_MS;
+  if (t > 0.96) {
+    return { status: BusStopStatus.Done, atUtc: new Date().toISOString(), stopsBefore: 0 };
+  }
+  return { status: BusStopStatus.Waiting, atUtc: null, stopsBefore: Math.max(0, 3 - Math.floor(t * 4)) };
 }
 
 function parentOverview(): ParentBusTrackingDto {
@@ -106,6 +144,7 @@ function parentOverview(): ParentBusTrackingDto {
           distanceMeters: null,
           etaMinutes: null,
           nearAlertSent: false,
+          stop: mockParentStop(),
         },
       },
       {
@@ -156,6 +195,7 @@ export const busTrackingMock = {
     if (phoneTrip && phoneTrip.direction !== direction) {
       fail(409, BusTrackingErrorCode.OtherTripActive, "Another trip is already running for this bus.");
     }
+    if (!phoneTrip) snapshotStops();
     phoneTrip ??= {
       tripId: nextTripId++,
       busId: BUS_ID,
@@ -205,4 +245,26 @@ export const busTrackingMock = {
   },
 
   parent: () => delay(parentOverview()),
+
+  stops: (tripId: number) => delay(stopsDto(tripId), 300),
+
+  markStop(tripId: number, studentId: number, status: BusStopStatus): Promise<BusTripStopsDto> {
+    stopsDto(tripId);
+    const stop = tripStops.find((x) => x.studentId === studentId);
+    if (!stop) fail(404, BusTrackingErrorCode.StopNotFound, "This student isn't on the trip.");
+    stop!.status = status;
+    stop!.atUtc = status === BusStopStatus.Waiting ? null : new Date().toISOString();
+    return delay(stopsDto(tripId), 250);
+  },
+
+  reorderStops(tripId: number, studentIds: number[]): Promise<BusTripStopsDto> {
+    stopsDto(tripId);
+    const same =
+      studentIds.length === tripStops.length &&
+      new Set(studentIds).size === studentIds.length &&
+      studentIds.every((id) => tripStops.some((x) => x.studentId === id));
+    if (!same) fail(400, BusTrackingErrorCode.InvalidOrder, "The order must list every student once.");
+    tripStops = studentIds.map((id, i) => ({ ...tripStops.find((x) => x.studentId === id)!, order: i + 1 }));
+    return delay(stopsDto(tripId), 250);
+  },
 };

@@ -38,7 +38,7 @@ function invalidateFor(message: PushMessage) {
   } else if (kind === NotificationType.HomeLocation) {
     // The school decided on a change request: the pin / request state moved.
     queryClient.invalidateQueries({ queryKey: queryKeys.homeLocation.all });
-  } else if (kind === NotificationType.BusNear) {
+  } else if (kind === NotificationType.BusNear || kind === NotificationType.BusStop) {
     queryClient.invalidateQueries({ queryKey: queryKeys.busTracking.parent() });
   } else if (type.includes("newsletter") || type.includes("report")) {
     // A published report shows up in both places.

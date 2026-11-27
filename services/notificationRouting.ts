@@ -134,6 +134,7 @@ export async function resolveNotification(
 
       // "Bus is near" (pickup or drop-off). referenceId is the studentId.
       case NotificationType.BusNear:
+      case NotificationType.BusStop:
         if (!FeatureFlags.busTracking) return null;
         return hasId
           ? { screen: "BusTracking", params: { studentId: id } }

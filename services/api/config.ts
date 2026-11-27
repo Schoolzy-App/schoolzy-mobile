@@ -148,6 +148,10 @@ export const ROUTES = {
     start: "/api/mobile/bus-trip/start",
     locations: (tripId: number) => `/api/mobile/bus-trip/${tripId}/locations`,
     end: (tripId: number) => `/api/mobile/bus-trip/${tripId}/end`,
+    stops: (tripId: number) => `/api/mobile/bus-trip/${tripId}/stops`,
+    stop: (tripId: number, studentId: number) =>
+      `/api/mobile/bus-trip/${tripId}/stops/${studentId}`,
+    stopsOrder: (tripId: number) => `/api/mobile/bus-trip/${tripId}/stops/order`,
   },
   busTracking: {
     parent: "/api/mobile/bus-tracking",

@@ -81,6 +81,7 @@ export const queryKeys = {
     all: ["busTracking"] as const,
     parent: () => [...queryKeys.busTracking.all, "parent"] as const,
     trip: () => [...queryKeys.busTracking.all, "trip"] as const,
+    stops: (tripId: number) => [...queryKeys.busTracking.all, "stops", tripId] as const,
   },
   documentRequests: {
     all: ["documentRequests"] as const,

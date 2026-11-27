@@ -18,6 +18,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Linking, Pressable, StyleSheet, View } from "react-native";
 
 import { B, ago, formatElapsed, writingDirection } from "@/components/busTracking/strings";
+import TripStops from "@/components/busTracking/TripStops";
 import { ErrorBanner, InfoNote } from "@/components/form/FormParts";
 import FormButton from "@/components/FormButton";
 import { QueryState, ScreenTemplate, Text } from "@/components/ui";
@@ -377,6 +378,8 @@ function RunningView({ trip, tracker, color }: { trip: ActiveTrip; tracker: Trac
           <FormButton label={B.openSettings} variant="outline" color={color} onPress={() => void Linking.openSettings()} />
         </>
       ) : null}
+
+      <TripStops tripId={trip.tripId} direction={trip.direction} color={color} />
     </>
   );
 }

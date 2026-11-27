@@ -29,6 +29,8 @@ export const BusTrackingErrorCode = {
   InvalidDirection: "BusTrackingInvalidDirection",
   NoPoints: "BusTrackingNoPoints",
   InvalidPoint: "BusTrackingInvalidPoint",
+  StopNotFound: "BusTrackingStopNotFound",
+  InvalidOrder: "BusTrackingInvalidOrder",
   /** Any non-bus endpoint called with a bus login (and vice versa). */
   AccountTypeNotAllowed: "AccountTypeNotAllowed",
 } as const;
@@ -97,6 +99,8 @@ export interface StudentBusStatusDto {
   distanceMeters: number | null;
   etaMinutes: number | null;
   nearAlertSent: boolean;
+  /** This child's stop on the running trip; null when there is none. */
+  stop?: StudentBusStopDto | null;
 }
 
 export interface ParentBusStudentDto {
@@ -113,4 +117,54 @@ export interface ParentBusTrackingDto {
   nearRadiusMeters: number;
   liveWindowMinutes: number;
   students: ParentBusStudentDto[];
+}
+
+// ─── Trip stops (riders list the bus user ticks off) ─────────────────────────
+
+/** Done = picked up on a Morning trip, dropped off on an Afternoon trip. */
+export const BusStopStatus = {
+  Waiting: 0,
+  Done: 1,
+  Absent: 2,
+} as const;
+export type BusStopStatus = (typeof BusStopStatus)[keyof typeof BusStopStatus];
+
+export interface BusTripStopDto {
+  studentId: number;
+  name: string;
+  className: string | null;
+  /** Today's order on this trip (the bus user may change it). */
+  order: number;
+  /** The school's order (Bus Time screen), for "changed today" hints. */
+  plannedOrder: number | null;
+  status: BusStopStatus;
+  atUtc: string | null;
+  addressNote: string | null;
+  homeLatitude: number | null;
+  homeLongitude: number | null;
+  guardianPhone: string | null;
+}
+
+/** GET/POST/PUT /api/mobile/bus-trip/{tripId}/stops… */
+export interface BusTripStopsDto {
+  tripId: number;
+  direction: BusTripDirection;
+  stops: BusTripStopDto[];
+}
+
+/** Parent view of the child's stop on the running trip. */
+export interface StudentBusStopDto {
+  status: BusStopStatus;
+  atUtc: string | null;
+  /** Waiting stops ordered before this child. */
+  stopsBefore: number;
+}
+
+/** Hub event `BusStopChanged`. */
+export interface BusStopChangedDto {
+  tripId: number;
+  busId: number;
+  studentId: number;
+  status: BusStopStatus;
+  atUtc: string | null;
 }

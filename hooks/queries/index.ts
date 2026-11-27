@@ -56,6 +56,7 @@ export {
 export {
   useBusTracker,
   useBusTripOverview,
+  useBusTripStops,
   useNow,
   useParentBusTracking,
 } from "./useBusTracking";
