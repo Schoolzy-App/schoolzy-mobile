@@ -85,6 +85,12 @@ async function assertSupportedRole(session: AuthSession): Promise<AppRole> {
   throw new ApiError(UNSUPPORTED_ACCOUNT_MESSAGE, 403);
 }
 
+/**
+ * Push is for parents. A bus login gets 403 AccountTypeNotAllowed on the
+ * device endpoints, so it never registers (or unregisters) a device.
+ */
+const wantsPush = (user: AuthUser | null) => resolveAppRole(user) !== "bus";
+
 // ─── Provider ─────────────────────────────────────────────────────────────────
 interface AuthProviderProps {
   children: React.ReactNode;
@@ -138,7 +144,7 @@ export function AuthProvider({
           setUser(session.user);
           setAuthenticated(true);
           // Re-assert the device token — it may have rotated while signed out.
-          void registerForPushNotifications();
+          if (wantsPush(session.user)) void registerForPushNotifications();
         }
       } finally {
         if (!cancelled) setIsRestoring(false);
@@ -158,12 +164,12 @@ export function AuthProvider({
 
   // ── Re-register whenever Firebase rotates the FCM token ─────────────────
   useEffect(() => {
-    if (!authenticated) return;
+    if (!authenticated || !wantsPush(user)) return;
     const unsubscribe = onTokenRefresh((token) => {
       void registerDeviceToken(token);
     });
     return unsubscribe;
-  }, [authenticated]);
+  }, [authenticated, user]);
 
   const login = useCallback(async (email: string, password: string) => {
     setIsLoggingIn(true);
@@ -201,7 +207,7 @@ export function AuthProvider({
       setAuthenticated(true);
 
       // Fire-and-forget: a push-registration failure must not fail the login.
-      void registerForPushNotifications();
+      if (wantsPush(session.user)) void registerForPushNotifications();
     } catch (e) {
       log.error("login failed ✕", { message: (e as Error)?.message });
       throw e;
@@ -243,7 +249,7 @@ export function AuthProvider({
       setAuthenticated(true);
 
       // Fire-and-forget: a push-registration failure must not fail the login.
-      void registerForPushNotifications();
+      if (wantsPush(session.user)) void registerForPushNotifications();
       return "ok" as const;
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
@@ -263,7 +269,7 @@ export function AuthProvider({
     try {
       // Unregister first: the call is authenticated, so it has to happen
       // before the tokens are cleared.
-      await unregisterForPushNotifications();
+      if (wantsPush(user)) await unregisterForPushNotifications();
       await authApi.logout();
       log.info("logout complete ✓");
     } catch (e) {
@@ -273,7 +279,7 @@ export function AuthProvider({
     } finally {
       clearSession();
     }
-  }, [clearSession]);
+  }, [clearSession, user]);
 
   const role = authenticated ? resolveAppRole(user) : null;
 

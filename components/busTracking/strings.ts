@@ -30,7 +30,7 @@ const en = {
   gpsOk: (m: number | null) => (m != null ? `Good (±${Math.round(m)} m)` : "Good"),
   gpsWaiting: "Waiting for GPS…",
   gpsOff: "Location is turned off",
-  queued: (n: number) => `${n} points waiting to send`,
+  queued: (n: number) => (n === 1 ? "1 point waiting to send" : `${n} points waiting to send`),
   offline: "No internet. Points are saved and will be sent when the connection is back.",
   foregroundOnly:
     "Background location is off. Keep this screen open during the trip, or allow \"Always\" in the phone settings.",
