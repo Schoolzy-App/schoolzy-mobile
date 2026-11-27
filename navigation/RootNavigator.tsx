@@ -17,6 +17,8 @@ import GateRequestsScreen from "@/screens/main/GateRequestsScreen";
 import HomeLocationDetailsScreen from "@/screens/main/HomeLocationDetailsScreen";
 import HomeLocationPickerScreen from "@/screens/main/HomeLocationPickerScreen";
 import HomeLocationScreen from "@/screens/main/HomeLocationScreen";
+import BusTrackingScreen from "@/screens/main/BusTrackingScreen";
+import BusTripScreen from "@/screens/bus/BusTripScreen";
 import { FeatureFlags } from "@/constants/featureFlags";
 import ComplaintDetailsScreen from "@/screens/main/ComplaintDetailsScreen";
 import ComplaintsScreen from "@/screens/main/ComplaintsScreen";
@@ -43,11 +45,18 @@ import RequestScreen from "../screens/main/RequestScreen";
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export default function RootNavigator() {
-  const { authenticated } = useAuth();
+  const { authenticated, role } = useAuth();
 
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
-      {authenticated ? (
+      {authenticated && role === "bus" ? (
+        // ─── Bus login: tracking only. The API refuses every other endpoint
+        // for this account, so no parent route is registered. ───────────────
+        <Stack.Group>
+          <Stack.Screen name="BusTrip" component={BusTripScreen} />
+          <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
+        </Stack.Group>
+      ) : authenticated ? (
         // ─── Authenticated: main app + every nested screen ─────────────────
         <Stack.Group>
           <Stack.Screen name="Main" component={TabNavigator} />
@@ -91,6 +100,9 @@ export default function RootNavigator() {
                 options={{ gestureEnabled: false }}
               />
             </>
+          ) : null}
+          {FeatureFlags.busTracking ? (
+            <Stack.Screen name="BusTracking" component={BusTrackingScreen} />
           ) : null}
           <Stack.Screen name="StudentProfile" component={StudentProfileScreen} />
           <Stack.Screen name="Reports" component={ReportsScreen} />

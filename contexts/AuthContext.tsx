@@ -15,6 +15,7 @@ import {
   readBiometricToken,
   setLastLoginIdentifier,
 } from "@/services/biometric";
+import { stopTracking } from "@/services/busTrip/tracker";
 import { getDeviceId } from "@/services/deviceId";
 import {
   onTokenRefresh,
@@ -22,7 +23,8 @@ import {
   registerForPushNotifications,
   unregisterForPushNotifications,
 } from "@/services/notifications";
-import { ApiError, type AuthUser } from "@/types/api";
+import { ApiError, type AppRole, type AuthSession, type AuthUser } from "@/types/api";
+import { resolveAppRole } from "@/utils/appRole";
 import { createLogger } from "@/utils/logger";
 
 const log = createLogger("auth");
@@ -33,6 +35,11 @@ interface AuthContextValue {
   authenticated: boolean;
   /** The signed-in user, when the login response exposed one. */
   user: AuthUser | null;
+  /**
+   * Which app to show: the parent app or the bus tracking mode. Null only
+   * while signed out. Derived from the login response's `UserType`.
+   */
+  role: AppRole | null;
   /** True until the persisted session has been restored on app start. */
   isRestoring: boolean;
   /** True while a login request is in flight. */
@@ -57,6 +64,27 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
+/** Shown when an account type the app has no version for signs in. */
+const UNSUPPORTED_ACCOUNT_MESSAGE =
+  "This account type can't be used in the app yet.";
+
+/**
+ * Refuses a freshly issued session whose account type has no app (teacher,
+ * staff, …). The server refuses those too; this is the app's own check, so a
+ * new server-side type can never land in the parent app by default.
+ */
+async function assertSupportedRole(session: AuthSession): Promise<AppRole> {
+  const role = resolveAppRole(session.user);
+  if (role) return role;
+  log.warn("unsupported account type — discarding session", {
+    userType: session.user?.userType,
+  });
+  await authApi.logout().catch(() => {
+    /* tokens are cleared locally either way */
+  });
+  throw new ApiError(UNSUPPORTED_ACCOUNT_MESSAGE, 403);
+}
+
 // ─── Provider ─────────────────────────────────────────────────────────────────
 interface AuthProviderProps {
   children: React.ReactNode;
@@ -78,6 +106,8 @@ export function AuthProvider({
     log.info("clearing local session + query cache");
     setAuthenticated(false);
     setUser(null);
+    // A bus phone that signs out must not keep sending its location.
+    void stopTracking("signedOut");
     // Drop cached server state so the next account never sees stale data.
     queryClient.clear();
   }, []);
@@ -96,6 +126,13 @@ export function AuthProvider({
             ? `session restored for ${session.user?.email ?? "(unknown user)"}`
             : "no stored session — showing login",
         );
+
+        if (session && !resolveAppRole(session.user)) {
+          // A stored session with a type the app can't show: drop it.
+          log.warn("stored session has an unsupported account type — signing out");
+          await authApi.logout().catch(() => undefined);
+          return;
+        }
 
         if (session) {
           setUser(session.user);
@@ -133,6 +170,7 @@ export function AuthProvider({
     try {
       log.info(`login attempt for ${email}`);
       const session = await authApi.login({ email, password });
+      await assertSupportedRole(session);
       log.info("login succeeded ✓", {
         user: session.user,
         hasRefreshToken: !!session.tokens.refreshToken,
@@ -196,6 +234,7 @@ export function AuthProvider({
         await getDeviceId(),
         read.token,
       );
+      await assertSupportedRole(session);
       log.info("biometric login succeeded ✓", {
         user: session.user,
         hasRefreshToken: !!session.tokens.refreshToken,
@@ -236,10 +275,13 @@ export function AuthProvider({
     }
   }, [clearSession]);
 
+  const role = authenticated ? resolveAppRole(user) : null;
+
   const value = useMemo<AuthContextValue>(
     () => ({
       authenticated,
       user,
+      role,
       isRestoring,
       isLoggingIn,
       login,
@@ -249,6 +291,7 @@ export function AuthProvider({
     [
       authenticated,
       user,
+      role,
       isRestoring,
       isLoggingIn,
       login,

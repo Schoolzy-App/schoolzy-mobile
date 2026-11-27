@@ -77,6 +77,11 @@ export const queryKeys = {
     all: ["homeLocation"] as const,
     overview: () => [...queryKeys.homeLocation.all, "overview"] as const,
   },
+  busTracking: {
+    all: ["busTracking"] as const,
+    parent: () => [...queryKeys.busTracking.all, "parent"] as const,
+    trip: () => [...queryKeys.busTracking.all, "trip"] as const,
+  },
   documentRequests: {
     all: ["documentRequests"] as const,
     list: () => [...queryKeys.documentRequests.all, "list"] as const,

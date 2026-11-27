@@ -132,6 +132,13 @@ export async function resolveNotification(
           ? { screen: "HomeLocationDetails", params: { studentId: id } }
           : { screen: "HomeLocation" };
 
+      // "Bus is near" (pickup or drop-off). referenceId is the studentId.
+      case NotificationType.BusNear:
+        if (!FeatureFlags.busTracking) return null;
+        return hasId
+          ? { screen: "BusTracking", params: { studentId: id } }
+          : { screen: "BusTracking" };
+
       // Exams, homework, timetable, meetings and general notices name no
       // student, so there's no screen they can open on their own.
       default:

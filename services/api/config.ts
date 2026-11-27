@@ -143,6 +143,15 @@ export const ROUTES = {
     cancelRequest: (id: number) =>
       `/api/mobile/home-location/change-requests/${id}/cancel`,
   },
+  busTrip: {
+    current: "/api/mobile/bus-trip/current",
+    start: "/api/mobile/bus-trip/start",
+    locations: (tripId: number) => `/api/mobile/bus-trip/${tripId}/locations`,
+    end: (tripId: number) => `/api/mobile/bus-trip/${tripId}/end`,
+  },
+  busTracking: {
+    parent: "/api/mobile/bus-tracking",
+  },
   documentRequests: {
     createOptions: "/api/mobile/document-requests/create-options",
     list: "/api/mobile/document-requests",

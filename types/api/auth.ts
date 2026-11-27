@@ -63,7 +63,18 @@ export interface AuthUser {
   id: string | null;
   email: string | null;
   name: string | null;
+  /**
+   * `LoginResponseDto.UserType`: "Parent", "Relative" or "Bus". Decides
+   * which app the user gets — see `resolveAppRole`. Null for sessions stored
+   * before this field was read (those are always parents).
+   */
+  userType?: string | null;
+  /** `LoginResponseDto.ProfileId`: Parents.Id, Relative.Id or the bus id. */
+  profileId?: string | null;
 }
+
+/** Which version of the app a signed-in user gets. */
+export type AppRole = "parent" | "bus";
 
 /** Normalized result of a successful login or token refresh. */
 export interface AuthSession {

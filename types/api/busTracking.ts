@@ -1,0 +1,116 @@
+/**
+ * Bus tracking — `/api/mobile/bus-trip` (the bus phone) and
+ * `/api/mobile/bus-tracking` (parents) plus the SignalR hub.
+ *
+ * Shapes follow `BusTrackingDtos.cs` / `BusTrackingMobileDtos.cs`
+ * (Schoolzy-LMS, branch feature/bus-trip-tracking): camelCase, enums as
+ * numbers, timestamps as ISO UTC strings.
+ */
+
+/** Trip direction. Morning = pickup on the way to school, Afternoon = drop-off. */
+export const BusTripDirection = {
+  Morning: 1,
+  Afternoon: 2,
+} as const;
+export type BusTripDirection = (typeof BusTripDirection)[keyof typeof BusTripDirection];
+
+export const BusTripStatus = {
+  Active: 1,
+  Ended: 2,
+} as const;
+export type BusTripStatus = (typeof BusTripStatus)[keyof typeof BusTripStatus];
+
+/** `errors[0]` machine codes. */
+export const BusTrackingErrorCode = {
+  NotABusAccount: "BusTrackingNotABusAccount",
+  TripNotFound: "BusTrackingTripNotFound",
+  TripNotActive: "BusTrackingTripNotActive",
+  OtherTripActive: "BusTrackingOtherTripActive",
+  InvalidDirection: "BusTrackingInvalidDirection",
+  NoPoints: "BusTrackingNoPoints",
+  InvalidPoint: "BusTrackingInvalidPoint",
+  /** Any non-bus endpoint called with a bus login (and vice versa). */
+  AccountTypeNotAllowed: "AccountTypeNotAllowed",
+} as const;
+
+/** Server limits on one locations upload. */
+export const BUS_POINTS_MAX = 100;
+export const BUS_POINT_MAX_AGE_MS = 60 * 60 * 1000;
+
+/** One GPS fix sent by the bus phone. */
+export interface BusLocationPoint {
+  latitude: number;
+  longitude: number;
+  speedKmh?: number | null;
+  /** Degrees from north. */
+  heading?: number | null;
+  /** When the phone took the fix. Missing = now. */
+  recordedAtUtc?: string | null;
+}
+
+/** The latest position of a bus on a trip (also the hub `BusPosition` event). */
+export interface BusPositionDto {
+  busId: number;
+  tripId: number;
+  direction: BusTripDirection;
+  latitude: number;
+  longitude: number;
+  speedKmh: number | null;
+  heading: number | null;
+  atUtc: string;
+}
+
+/** A trip (also the hub `BusTripChanged` event). */
+export interface BusTripDto {
+  tripId: number;
+  busId: number;
+  direction: BusTripDirection;
+  status: BusTripStatus;
+  startedAtUtc: string;
+  endedAtUtc: string | null;
+  position: BusPositionDto | null;
+  /** Active and a position arrived within the live window. */
+  isLive: boolean;
+}
+
+/** GET /api/mobile/bus-trip/current */
+export interface BusTripOverviewDto {
+  busId: number;
+  busName: string;
+  plateNumber: string | null;
+  ridersCount: number;
+  ridersWithHomeCount: number;
+  activeTrip: BusTripDto | null;
+  sendIntervalSeconds: number;
+}
+
+/** Parent view of one child's bus. */
+export interface StudentBusStatusDto {
+  studentId: number;
+  /** Null = the child is not on a bus. */
+  busId: number | null;
+  busName: string | null;
+  plateNumber: string | null;
+  homeLatitude: number | null;
+  homeLongitude: number | null;
+  trip: BusTripDto | null;
+  distanceMeters: number | null;
+  etaMinutes: number | null;
+  nearAlertSent: boolean;
+}
+
+export interface ParentBusStudentDto {
+  studentId: number;
+  name: string;
+  className: string | null;
+  bus: StudentBusStatusDto;
+}
+
+/** GET /api/mobile/bus-tracking */
+export interface ParentBusTrackingDto {
+  /** SignalR hub path, relative to the API base URL. */
+  hubPath: string;
+  nearRadiusMeters: number;
+  liveWindowMinutes: number;
+  students: ParentBusStudentDto[];
+}
