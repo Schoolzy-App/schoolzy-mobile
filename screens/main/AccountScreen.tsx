@@ -34,6 +34,7 @@ import {
   useGuardianStudentsRaw,
   useParentInfo,
   useRelatives,
+  useServerFeature,
   useStudents,
   useStyles,
 } from "@/hooks";
@@ -69,6 +70,9 @@ export default function AccountScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const biometric = useBiometricSetting();
+  // Build flag and the school's switch.
+  const parentsEveningServerOn = useServerFeature("parentsEvening");
+  const parentsEveningOn = FeatureFlags.parentsEvening && parentsEveningServerOn;
 
   // Enrollment can change while Account is in the stack behind another screen
   // (a password change clears it), so re-read it whenever Account is shown.
@@ -316,7 +320,7 @@ export default function AccountScreen() {
         ) : null}
 
         {/* ── Parents' Evening ─────────────────────────────────────── */}
-        {FeatureFlags.parentsEvening ? (
+        {parentsEveningOn ? (
           <Tile
             style={styles.gate}
             onPress={() => navigation.navigate("ParentsEvenings")}

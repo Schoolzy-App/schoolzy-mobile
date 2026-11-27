@@ -3,8 +3,9 @@ import React from "react";
 
 import AuthNavigator from "./AuthNavigator";
 import TabNavigator from "./TabNavigator";
-import type { RootStackParamList } from "./types";
+import type { RootStackParamList, RootStackScreenProps } from "./types";
 
+import { FeatureGate } from "@/components/FeatureOffState";
 import { useAuth } from "@/contexts/AuthContext";
 import AddComplaintScreen from "@/screens/main/AddComplaintScreen";
 import AddRelativeScreen from "@/screens/main/AddRelativeScreen";
@@ -41,6 +42,48 @@ import RequestScreen from "../screens/main/RequestScreen";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+// Parents' Evening screens show the "turned off" state when the school has
+// switched the module off, so an old link or notification lands somewhere.
+function GatedParentsEvenings(props: RootStackScreenProps<"ParentsEvenings">) {
+  return (
+    <FeatureGate
+      feature="parentsEvening"
+      title="Parents' Evening"
+      onBack={props.navigation.goBack}
+    >
+      <ParentsEveningsScreen {...props} />
+    </FeatureGate>
+  );
+}
+
+function GatedParentsEveningTeachers(
+  props: RootStackScreenProps<"ParentsEveningTeachers">,
+) {
+  return (
+    <FeatureGate
+      feature="parentsEvening"
+      title="Book meetings"
+      onBack={props.navigation.goBack}
+    >
+      <ParentsEveningTeachersScreen {...props} />
+    </FeatureGate>
+  );
+}
+
+function GatedParentsEveningBookings(
+  props: RootStackScreenProps<"ParentsEveningBookings">,
+) {
+  return (
+    <FeatureGate
+      feature="parentsEvening"
+      title="My bookings"
+      onBack={props.navigation.goBack}
+    >
+      <ParentsEveningBookingsScreen />
+    </FeatureGate>
+  );
+}
+
 export default function RootNavigator() {
   const { authenticated } = useAuth();
 
@@ -76,14 +119,14 @@ export default function RootNavigator() {
             name="GateRequestDetails"
             component={GateRequestDetailsScreen}
           />
-          <Stack.Screen name="ParentsEvenings" component={ParentsEveningsScreen} />
+          <Stack.Screen name="ParentsEvenings" component={GatedParentsEvenings} />
           <Stack.Screen
             name="ParentsEveningTeachers"
-            component={ParentsEveningTeachersScreen}
+            component={GatedParentsEveningTeachers}
           />
           <Stack.Screen
             name="ParentsEveningBookings"
-            component={ParentsEveningBookingsScreen}
+            component={GatedParentsEveningBookings}
           />
           <Stack.Screen name="StudentProfile" component={StudentProfileScreen} />
           <Stack.Screen name="Reports" component={ReportsScreen} />

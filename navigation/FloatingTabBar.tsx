@@ -20,6 +20,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/ui";
 import { FeatureFlags } from "@/constants";
 import { IconSize, Palette, Radius, Shadow, Size, Spacing } from "@/constants/tokens";
+import { useServerFeature } from "@/hooks/queries/useFeatures";
 import { useGateEligibility } from "@/hooks/queries/useGateRequests";
 
 import type { MainTabParamList, RootStackParamList } from "./types";
@@ -154,9 +155,13 @@ export function FloatingTabBar({ active, onSelect }: FloatingTabBarProps) {
   const { data: gateEligibility } = useGateEligibility({
     enabled: FeatureFlags.gateRequestsTab,
   });
-  const tabs = gateEligibility?.canUse
-    ? TABS
-    : TABS.filter((tab) => tab.name !== "GateTab");
+  // Parents' Evening also needs the school's switch (TABS only has the build flag).
+  const parentsEveningOn = useServerFeature("parentsEvening");
+  const tabs = TABS.filter(
+    (tab) =>
+      (tab.name !== "GateTab" || gateEligibility?.canUse) &&
+      (tab.name !== "ParentsEvenings" || parentsEveningOn),
+  );
   // Home, Newsletters and Account stay on the bar; the rest sit under "More".
   const barTabs = tabs.filter((tab) => !tab.more);
   const moreTabs = tabs.filter((tab) => tab.more);
