@@ -14,6 +14,10 @@ import AddRequestScreen from "@/screens/main/AddRequestScreen";
 import AddGateRequestScreen from "@/screens/main/AddGateRequestScreen";
 import GateRequestDetailsScreen from "@/screens/main/GateRequestDetailsScreen";
 import GateRequestsScreen from "@/screens/main/GateRequestsScreen";
+import HomeLocationDetailsScreen from "@/screens/main/HomeLocationDetailsScreen";
+import HomeLocationPickerScreen from "@/screens/main/HomeLocationPickerScreen";
+import HomeLocationScreen from "@/screens/main/HomeLocationScreen";
+import { FeatureFlags } from "@/constants/featureFlags";
 import ComplaintDetailsScreen from "@/screens/main/ComplaintDetailsScreen";
 import ComplaintsScreen from "@/screens/main/ComplaintsScreen";
 import AgendaScreen from "@/screens/main/AgendaScreen";
@@ -73,6 +77,21 @@ export default function RootNavigator() {
             name="GateRequestDetails"
             component={GateRequestDetailsScreen}
           />
+          {FeatureFlags.homeLocation ? (
+            <>
+              <Stack.Screen name="HomeLocation" component={HomeLocationScreen} />
+              <Stack.Screen
+                name="HomeLocationDetails"
+                component={HomeLocationDetailsScreen}
+              />
+              <Stack.Screen
+                name="HomeLocationPicker"
+                component={HomeLocationPickerScreen}
+                // The map pans horizontally; an edge swipe would fight it.
+                options={{ gestureEnabled: false }}
+              />
+            </>
+          ) : null}
           <Stack.Screen name="StudentProfile" component={StudentProfileScreen} />
           <Stack.Screen name="Reports" component={ReportsScreen} />
           <Stack.Screen name="Wellness" component={WellnessScreen} />

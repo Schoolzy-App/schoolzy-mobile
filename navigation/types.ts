@@ -212,6 +212,9 @@ export type RootStackParamList = {
   GateRequests: undefined;
   AddGateRequest: undefined;
   GateRequestDetails: { requestId: number };
+  HomeLocation: undefined;
+  HomeLocationDetails: { studentId: number };
+  HomeLocationPicker: { studentId: number; mode: "set" | "change" };
   StudentProfile: StudentProfileParams;
   Reports: ReportsParams;
   Wellness: WellnessParams;
