@@ -294,9 +294,22 @@ export default function HomeScreen() {
       await setQuickActionsCleared(items.length === 0);
       setCleared(items.length === 0);
 
+      // While Behaviour is switched off its actions are hidden from the
+      // editor, not removed: keep any the parent had pinned at the end, so
+      // they come back when the school switches it on again.
+      const hidden =
+        behaviourEnabled || items.length === 0
+          ? []
+          : (data?.quickActions ?? [])
+              .filter((action) => BEHAVIOUR_CODES.has(action.code))
+              .map((action) => ({
+                code: action.code,
+                pinnedStudentId: action.pinnedStudentId,
+              }));
+
       try {
         await saveQuickActions({
-          items: items.map((item, index) => ({
+          items: [...items, ...hidden].map((item, index) => ({
             code: item.code,
             order: index + 1,
             pinnedStudentId: item.pinnedStudentId,
@@ -309,7 +322,7 @@ export default function HomeScreen() {
       }
       setEditing(false);
     },
-    [saveQuickActions],
+    [saveQuickActions, behaviourEnabled, data?.quickActions],
   );
 
   const handleResetActions = useCallback(async () => {
