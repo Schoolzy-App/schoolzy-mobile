@@ -26,14 +26,18 @@ import { QueryState, ScreenTemplate, Text } from "@/components/ui";
 import { Palette, Radius, Size, Spacing, Type } from "@/constants/tokens";
 import { useCreateSafeSpaceCase, useSafeSpaceCategories } from "@/hooks";
 import type { StudentStackParamList } from "@/navigation/types";
-import { SAFE_SPACE_MAX_ATTACHMENTS } from "@/services/api";
+import {
+  SAFE_SPACE_MAX_ATTACHMENTS,
+  SAFE_SPACE_MAX_PHOTO_BYTES,
+  SAFE_SPACE_MAX_TEXT_LENGTH,
+} from "@/services/api";
 import type { UploadFile } from "@/services/api/multipart";
 import { ApiError } from "@/types/api";
 import { confirmAction } from "@/utils/confirm";
 
 type Props = NativeStackScreenProps<StudentStackParamList, "NewSafeSpaceCase">;
 
-const DESCRIPTION_MAX_LENGTH = 3000;
+const DESCRIPTION_MAX_LENGTH = SAFE_SPACE_MAX_TEXT_LENGTH;
 
 /** Egypt's national child helpline (NCCM), free and open around the clock. */
 const CHILD_HELPLINE = "16000";
@@ -79,6 +83,8 @@ export default function NewSafeSpaceCaseScreen({ navigation }: Props) {
     }
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
+      // Below 1 makes the picker re-encode to JPEG, so an iPhone's HEIC photo
+      // arrives in a format the server accepts (JPEG or PNG only).
       quality: 0.8,
       // No location or camera details from the app's side. The server strips
       // metadata again, since the library can still pass the original file.
@@ -87,6 +93,16 @@ export default function NewSafeSpaceCaseScreen({ navigation }: Props) {
     if (result.canceled || !result.assets?.length) return;
     const asset = result.assets[0];
     const extension = asset.uri.split(".").pop()?.toLowerCase();
+    const mime =
+      asset.mimeType ?? (extension === "png" ? "image/png" : "image/jpeg");
+    if (mime !== "image/jpeg" && mime !== "image/png") {
+      Alert.alert("Can't add this photo", "Please choose a JPEG or PNG photo.");
+      return;
+    }
+    if (asset.fileSize && asset.fileSize > SAFE_SPACE_MAX_PHOTO_BYTES) {
+      Alert.alert("Photo too large", "Please choose a photo under 8 MB.");
+      return;
+    }
     setPhotos((current) =>
       [
         ...current,
@@ -94,7 +110,7 @@ export default function NewSafeSpaceCaseScreen({ navigation }: Props) {
           uri: asset.uri,
           // A generic name: the original file name can carry a date or name.
           name: `photo-${current.length + 1}.${extension === "png" ? "png" : "jpg"}`,
-          type: asset.mimeType ?? (extension === "png" ? "image/png" : "image/jpeg"),
+          type: mime,
         },
       ].slice(0, SAFE_SPACE_MAX_ATTACHMENTS),
     );
@@ -139,8 +155,8 @@ You can't change this later.`,
           </View>
           <Text style={Type.cardHeading}>Thank you for telling us</Text>
           <Text style={styles.successBody} color={Palette.text.secondary}>
-            The people who look after these cases will read it. You&apos;ll
-            see their reply in Safe Space.
+            The school&apos;s wellbeing team will read it. You&apos;ll see
+            their reply in Safe Space.
           </Text>
 
           {sent.urgent ? (
@@ -206,7 +222,7 @@ You can't change this later.`,
                 <View key={category.id} style={styles.half}>
                   <OptionTile
                     label={category.name}
-                    Icon={categoryIcon(category.name)}
+                    Icon={categoryIcon(category.name, category.id)}
                     selected={categoryId === category.id}
                     onPress={() => setCategoryId(category.id)}
                     invalid={!!show("category")}
@@ -297,7 +313,7 @@ You can't change this later.`,
           />
           <InfoHint text="Urgent cases go to the top of the list for the people who handle them." />
 
-          <LockNote text="Only the people the school chose for these cases can read this. Teachers, other staff and your parents can't." />
+          <LockNote text="Only the school's named wellbeing team reads this. If you hide your name, nobody at school can see who sent it." />
         </View>
       </QueryState>
     </ScreenTemplate>

@@ -78,10 +78,10 @@ $env:EXPO_WEB_PREVIEW="1"; $env:EXPO_PUBLIC_DEMO_MODE="student"; $env:EXPO_PUBLI
 | 0.5 | Mobile | `role` in `AuthContext`; refuse unknown types; old stored sessions count as parent | done |
 | 0.6 | Mobile | `RootNavigator` switches between parent app and student app | done |
 | 0.7 | Mobile | Student shell: tabs (Home, To-do, Calendar, Account) with placeholder screens | done |
-| 0.8 | Mobile | Push notifications: student notification routing (homework/exam/grade) | todo |
+| 0.8 | Mobile | Push notifications: student notification routing (homework/exam/grade) | done: Homework (4) and Exam (3) open the To-do tab until phases 2–3 add their screens; the server sends no grade notification yet |
 | 0.9 | Backend | Student tokens can register a push device (Notifications is open to both account types) | done (Schoolzy-LMS branch `feature/wellbeing-safe-space`) |
 | 0.10 | Backend | `GET api/mobile/student/me` (name, code, class, year) + end-to-end login tests | done (merged into `feature/wellbeing-safe-space`) |
-| 0.11 | Mobile | Account screen reads `student/me` | todo |
+| 0.11 | Mobile | Account screen reads `student/me` | done |
 
 Phase 0 on the backend ships with the Wellbeing branch:
 [Bennu-Tech/Schoolzy-LMS PR 266](https://github.com/Bennu-Tech/Schoolzy-LMS/pull/266),
@@ -296,8 +296,8 @@ the backend for reports, threads and notifications are all **Wellbeing task
 |---|---|---|---|---|
 | S.1 | Mobile | API types, service, hooks | — | done |
 | S.2 | Mobile | Safe Space home (my reports), New report form, Report detail with thread | — | done |
-| S.3 | Mobile | Switch to the final Wellbeing routes and shapes (see `wellbeing-api-spec.md`); test end to end | Wellbeing mobile API (built, PR to Dev) | todo |
-| S.4 | Mobile | Push routing for "reply in Safe Space" | Wellbeing student push | todo |
+| S.3 | Mobile | Switch to the final Wellbeing routes and shapes (see `wellbeing-api-spec.md`); test end to end | Wellbeing mobile API (built, PR to Dev) | done in the app (`canReply`, `data: true` on reply, JPEG/PNG ≤ 8 MB, 4000-char limit, server category ids). End-to-end test waits for PR 266 on a server |
+| S.4 | Mobile | Push routing for "reply in Safe Space" | Wellbeing student push | done (type 31 → the case; not tested on a device) |
 | S.5 | Mobile | Turn on `safeSpace` per app | S.3 | todo |
 
 ### Open questions for the school

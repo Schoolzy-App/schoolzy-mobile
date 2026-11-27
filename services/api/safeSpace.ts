@@ -4,7 +4,6 @@ import type {
   SafeSpaceCaseDetailDto,
   SafeSpaceCaseListItemDto,
   SafeSpaceCategoryDto,
-  SafeSpaceMessageDto,
 } from "@/types/api";
 
 import { request } from "./client";
@@ -14,6 +13,10 @@ import { appendFile } from "./multipart";
 
 /** Matches the server limit; the form stops at this many photos. */
 export const SAFE_SPACE_MAX_ATTACHMENTS = 3;
+/** Server limit per photo. */
+export const SAFE_SPACE_MAX_PHOTO_BYTES = 8 * 1024 * 1024;
+/** Server limit for a description or a message. */
+export const SAFE_SPACE_MAX_TEXT_LENGTH = 4000;
 
 /**
  * Student wellbeing cases. Every call is student-only on the server, which
@@ -80,8 +83,8 @@ export const safeSpaceApi = {
     caseId: number,
     text: string,
     idempotencyKey: string,
-  ): Promise<SafeSpaceMessageDto> {
-    return request<SafeSpaceMessageDto>({
+  ): Promise<boolean> {
+    return request<boolean>({
       method: "POST",
       url: ROUTES.safeSpace.messages(caseId),
       data: { text },

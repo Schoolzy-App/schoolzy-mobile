@@ -1,9 +1,9 @@
 /**
  * Safe Space DTOs — `/api/mobile/safe-space/*` (student wellbeing cases).
  *
- * ⚠️ Planned contract: the backend doesn't exist yet. These shapes are the
- * proposal in docs/student-app-plan.md ("Safe Space module"); confirm them
- * against the real API when it lands.
+ * Matches the built contract in docs/wellbeing-api-spec.md (Schoolzy-LMS
+ * branch `feature/wellbeing-safe-space`). Student tokens only; the server
+ * resolves the student from the token.
  */
 
 /** 1 Sent, 2 Seen, 3 In progress, 4 Closed. */
@@ -62,7 +62,10 @@ export interface SafeSpaceCaseDetailDto {
   shareIdentity: boolean;
   isUrgent: boolean;
   createdAt: string;
+  /** False once the case is Closed; the server refuses messages then. */
+  canReply: boolean;
   attachments: SafeSpaceAttachmentDto[];
+  /** Oldest first. */
   messages: SafeSpaceMessageDto[];
 }
 
@@ -73,7 +76,7 @@ export interface CreateSafeSpaceCaseInput {
   /** Chosen explicitly by the student on every case — there is no default. */
   shareIdentity: boolean;
   isUrgent: boolean;
-  /** Up to 3 images. */
+  /** Up to 3 images, JPEG or PNG only (HEIC is refused), ≤ 8 MB each. */
   attachments: { uri: string; name: string; type: string }[];
 }
 
@@ -82,7 +85,10 @@ export interface CreateSafeSpaceCaseResponseDto {
   id: number;
 }
 
-/** Body for POST /api/mobile/safe-space/cases/{id}/messages */
+/**
+ * POST /api/mobile/safe-space/cases/{id}/messages. `caseId` goes in the route
+ * only; the body is `{ text }` and the response is `data: true`.
+ */
 export interface SendSafeSpaceMessageInput {
   caseId: number;
   text: string;

@@ -102,3 +102,4 @@ export {
   useCreateSafeSpaceCase,
   useSendSafeSpaceMessage,
 } from "./useSafeSpace";
+export { useStudentMe, selectStudentMe, type StudentMe } from "./useStudentMe";

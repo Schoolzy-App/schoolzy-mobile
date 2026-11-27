@@ -18,3 +18,4 @@ export * from "./currentUser";
 export * from "./reports";
 export * from "./notifications";
 export * from "./safeSpace";
+export * from "./studentSelf";

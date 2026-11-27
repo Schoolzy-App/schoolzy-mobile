@@ -161,6 +161,12 @@ export const queryKeys = {
     all: ["home"] as const,
   },
 
+  /** The student app's own data (student tokens only). */
+  student: {
+    all: ["student"] as const,
+    me: () => [...queryKeys.student.all, "me"] as const,
+  },
+
   safeSpace: {
     all: ["safeSpace"] as const,
     categories: () => [...queryKeys.safeSpace.all, "categories"] as const,

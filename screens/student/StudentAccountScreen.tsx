@@ -2,25 +2,29 @@ import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
   BellIcon,
-  IdentificationCardIcon,
   LockKeyIcon,
   SignOutIcon,
   type Icon,
 } from "phosphor-react-native";
 import React, { useCallback } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/ui";
-import { Palette, Radius, Shadow } from "@/constants/tokens";
+import { Palette, Radius, Shadow, Type } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
+import { useTheme } from "@/contexts/ThemeContext";
+import { useStudentMe } from "@/hooks";
 import type { StudentStackParamList } from "@/navigation/types";
 import { confirmAction } from "@/utils/confirm";
 
 import StudentPlaceholder from "./StudentPlaceholder";
 
-/** Profile, notifications, password and sign-out. Phase 5 of the plan. */
+/**
+ * Who the student is (from `student/me`), password and sign-out. The
+ * notifications inbox comes with phase 5 of the plan.
+ */
 export default function StudentAccountScreen() {
-  const { logout, user } = useAuth();
+  const { logout } = useAuth();
   const navigation =
     useNavigation<NativeStackNavigationProp<StudentStackParamList>>();
 
@@ -37,13 +41,8 @@ export default function StudentAccountScreen() {
   return (
     <StudentPlaceholder
       title="Account"
-      subtitle={user?.name ?? undefined}
+      top={<ProfileCard />}
       sections={[
-        {
-          title: "My profile",
-          description: "Your details, class, grade and parents.",
-          Icon: IdentificationCardIcon,
-        },
         {
           title: "Notifications",
           description: "New homework, exams and grades.",
@@ -58,6 +57,56 @@ export default function StudentAccountScreen() {
       />
       <Row label="Log out" Icon={SignOutIcon} onPress={confirmLogout} danger />
     </StudentPlaceholder>
+  );
+}
+
+function ProfileCard() {
+  const { user } = useAuth();
+  const { colors } = useTheme();
+  const me = useStudentMe();
+
+  // Until `student/me` answers, the name from the login response stands in.
+  const name = me.data?.name ?? user?.name ?? "Student";
+  const initial = name.trim().charAt(0).toUpperCase() || "S";
+  const classLine = [me.data?.className, me.data?.academicYear]
+    .filter(Boolean)
+    .join(" · ");
+
+  return (
+    <View style={[styles.profile, Shadow.card]}>
+      <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
+        <Text style={styles.avatarText} color={Palette.text.onBrand}>
+          {initial}
+        </Text>
+      </View>
+      <View style={styles.profileText}>
+        <Text style={Type.cardHeading} color={Palette.text.primary} numberOfLines={2}>
+          {name}
+        </Text>
+        {me.isLoading ? (
+          <ActivityIndicator size="small" color={Palette.text.tertiary} style={styles.loading} />
+        ) : me.error ? (
+          <Pressable onPress={() => me.refetch()} accessibilityRole="button">
+            <Text style={Type.caption} color={Palette.text.secondary}>
+              Couldn&apos;t load your class. Tap to try again.
+            </Text>
+          </Pressable>
+        ) : (
+          <>
+            {classLine ? (
+              <Text style={Type.meta} color={Palette.text.secondary}>
+                {classLine}
+              </Text>
+            ) : null}
+            {me.data?.code ? (
+              <Text style={Type.caption} color={Palette.text.tertiary}>
+                Student code: {me.data.code}
+              </Text>
+            ) : null}
+          </>
+        )}
+      </View>
+    </View>
   );
 }
 
@@ -90,6 +139,24 @@ function Row({
 }
 
 const styles = StyleSheet.create({
+  profile: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    padding: 16,
+    borderRadius: Radius.moduleTile,
+    backgroundColor: Palette.surface.card,
+  },
+  avatar: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: { fontSize: 22, fontWeight: "700" },
+  profileText: { flex: 1, gap: 3 },
+  loading: { alignSelf: "flex-start", marginTop: 4 },
   row: {
     padding: 16,
     borderRadius: Radius.moduleTile,

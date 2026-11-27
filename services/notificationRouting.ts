@@ -1,6 +1,7 @@
+import { FeatureFlags } from "@/constants/featureFlags";
 import { newslettersApi, studentsApi } from "@/services/api";
 import { selectStudentReports } from "@/services/mappers";
-import { NotificationType } from "@/types/api";
+import { NotificationType, type AppRole } from "@/types/api";
 import { createLogger } from "@/utils/logger";
 
 const log = createLogger("notification:route");
@@ -54,17 +55,57 @@ async function findReport(reportId: number, category: number) {
   return null;
 }
 
+const studentTab = (screen: "StudentTodo" | "StudentCalendar") => ({
+  screen: "StudentMain",
+  params: { screen },
+});
+
+/**
+ * The student app's destinations. Only screens in `StudentNavigator` — the
+ * parent screens aren't mounted for a student, and the parent API refuses a
+ * student token, so nothing here calls it.
+ *
+ * Homework and exams open the To-do tab until phases 2 and 3 add their own
+ * screens; then they open the record by `referenceId`.
+ */
+function resolveStudentNotification(
+  kind: number | null,
+  id: number | null,
+): NotificationDestination | null {
+  switch (kind) {
+    case NotificationType.Homework:
+    case NotificationType.Exam:
+      return studentTab("StudentTodo");
+
+    case NotificationType.SafeSpaceReply:
+      if (!FeatureFlags.safeSpace) return null;
+      return id !== null
+        ? { screen: "SafeSpaceCase", params: { caseId: id } }
+        : { screen: "SafeSpace" };
+
+    // Counsellor booking, newsletters, timetable, meetings and general
+    // notices have no student screen yet.
+    default:
+      return null;
+  }
+}
+
 /**
  * Where tapping a notification should go — the specific record when the
- * notification names one, its list otherwise, or nowhere (null).
+ * notification names one, its list otherwise, or nowhere (null). `role` is
+ * the app the user is in: each has its own screens and API.
  */
 export async function resolveNotification(
   type: number | string | null | undefined,
   referenceId: number | string | null | undefined,
+  role: AppRole | null = "parent",
 ): Promise<NotificationDestination | null> {
   const kind = toNotificationType(type);
   const id = referenceId == null || referenceId === "" ? null : Number(referenceId);
   const hasId = id !== null && !Number.isNaN(id) && id > 0;
+
+  if (role === "student") return resolveStudentNotification(kind, hasId ? id : null);
+  if (role !== "parent") return null;
 
   try {
     // ── Reports: clinic, monthly, dynamic, admin forms ────────────────

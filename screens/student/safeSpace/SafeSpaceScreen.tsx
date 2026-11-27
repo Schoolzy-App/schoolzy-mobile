@@ -48,7 +48,7 @@ export default function SafeSpaceScreen({ navigation }: Props) {
           unsafe or down, you can tell the school here. You choose whether
           they know it&apos;s you.
         </Text>
-        <LockNote text="Only the one or two people the school chose to look after these cases can read them. Teachers and other staff can't." />
+        <LockNote text="Only the school's named wellbeing team reads these. If you hide your name, nobody at school can see who sent it." />
 
         <Text style={[Type.sectionTitle, styles.sectionTitle]}>My cases</Text>
 
@@ -61,7 +61,7 @@ export default function SafeSpaceScreen({ navigation }: Props) {
         >
           <View style={styles.list}>
             {(cases.data ?? []).map((item) => {
-              const Icon = categoryIcon(item.categoryName);
+              const Icon = categoryIcon(item.categoryName, item.categoryId);
               return (
                 <Pressable
                   key={item.id}

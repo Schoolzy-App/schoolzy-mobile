@@ -1,13 +1,13 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { safeSpaceApi } from "@/services/api";
+import { ApiError } from "@/types/api";
 import type {
   CreateSafeSpaceCaseInput,
   CreateSafeSpaceCaseResponseDto,
   SafeSpaceCaseDetailDto,
   SafeSpaceCaseListItemDto,
   SafeSpaceCategoryDto,
-  SafeSpaceMessageDto,
   SendSafeSpaceMessageInput,
 } from "@/types/api";
 
@@ -63,7 +63,7 @@ export function useCreateSafeSpaceCase(
 /** POST /api/mobile/safe-space/cases/{id}/messages */
 export function useSendSafeSpaceMessage(onSuccess?: () => void) {
   const queryClient = useQueryClient();
-  return useIdempotentMutation<SendSafeSpaceMessageInput, SafeSpaceMessageDto>({
+  return useIdempotentMutation<SendSafeSpaceMessageInput, boolean>({
     operation: "SafeSpace.Message",
     mutationFn: ({ caseId, text }, key) =>
       safeSpaceApi.sendMessage(caseId, text, key),
@@ -73,6 +73,14 @@ export function useSendSafeSpaceMessage(onSuccess?: () => void) {
       });
       queryClient.invalidateQueries({ queryKey: queryKeys.safeSpace.list() });
       onSuccess?.();
+    },
+    onError: (error, { caseId }) => {
+      // Closed while the student was typing: reload so the composer goes away.
+      if (error instanceof ApiError && error.errors[0] === "WellbeingCaseClosed") {
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.safeSpace.detail(caseId),
+        });
+      }
     },
   });
 }

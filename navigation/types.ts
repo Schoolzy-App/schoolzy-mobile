@@ -1,4 +1,5 @@
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type { NavigatorScreenParams } from '@react-navigation/native';
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { StudentReport } from '@/services/mappers';
 import type { ChildAvatarIcon } from '@/types/child';
@@ -247,7 +248,8 @@ export type StudentTabParamList = {
 };
 
 export type StudentStackParamList = {
-  StudentMain: undefined;
+  /** The tabs; a push notification can name the tab to open. */
+  StudentMain: NavigatorScreenParams<StudentTabParamList> | undefined;
   ChangePassword: undefined;
   Pdf: PdfParams;
   /** Safe Space — student wellbeing cases. */

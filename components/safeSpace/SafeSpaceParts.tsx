@@ -20,7 +20,23 @@ import type { SafeSpaceCaseStatus } from "@/types/api";
  * Category ids come from the server, so the icon is picked from the name.
  * An unknown category still gets a sensible icon.
  */
-export function categoryIcon(name: string): Icon {
+/** The server's category ids (docs/wellbeing-api-spec.md). */
+const ICON_BY_ID: Record<number, Icon> = {
+  3: UsersThreeIcon, // Bullying
+  7: HandHeartIcon, // Harassment
+  8: ShieldCheckIcon, // Feeling unsafe
+  9: CloudRainIcon, // Stress or anxiety
+  2: HouseIcon, // Family or home
+  10: WifiHighIcon, // Online safety
+};
+
+/**
+ * Icon for a category. The id is checked first, since the name comes back in
+ * the request's language; the English name is the fallback.
+ */
+export function categoryIcon(name: string, id?: number): Icon {
+  const byId = id !== undefined ? ICON_BY_ID[id] : undefined;
+  if (byId) return byId;
   const n = name.toLowerCase();
   if (n.includes("bull")) return UsersThreeIcon;
   if (n.includes("harass") || n.includes("abuse")) return HandHeartIcon;

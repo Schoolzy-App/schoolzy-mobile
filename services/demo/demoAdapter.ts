@@ -6,6 +6,7 @@ import {
 } from "axios";
 
 import type {
+  StudentMeDto,
   SafeSpaceCaseDetailDto,
   SafeSpaceCaseListItemDto,
   SafeSpaceCategoryDto,
@@ -19,22 +20,35 @@ import type {
  * Every case below is invented for the preview.
  */
 
+/** Same ids and order as the real server (docs/wellbeing-api-spec.md). */
 const CATEGORIES: SafeSpaceCategoryDto[] = [
-  { id: 1, name: "Bullying" },
-  { id: 2, name: "Harassment" },
-  { id: 3, name: "Feeling unsafe" },
-  { id: 4, name: "Stress or anxiety" },
-  { id: 5, name: "Family or home" },
-  { id: 6, name: "Online safety" },
-  { id: 7, name: "Something else" },
+  { id: 3, name: "Bullying" },
+  { id: 7, name: "Harassment" },
+  { id: 8, name: "Feeling unsafe" },
+  { id: 9, name: "Stress or anxiety" },
+  { id: 2, name: "Family or home" },
+  { id: 10, name: "Online safety" },
+  { id: 99, name: "Something else" },
 ];
+
+const ME: StudentMeDto = {
+  studentId: 4021,
+  studentSeasonId: 9150,
+  code: "S-24-0187",
+  nameEn: "Malek Demo",
+  nameAr: "مالك",
+  classNameEn: "Year 8 · B",
+  classNameAr: "الصف الثامن · ب",
+  academicYearEn: "2026/2027",
+  academicYearAr: "2026/2027",
+};
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
 
 const cases: SafeSpaceCaseDetailDto[] = [
   {
     id: 102,
-    categoryId: 6,
+    categoryId: 10,
     categoryName: "Online safety",
     description:
       "Someone made a group chat about me and keeps posting edited photos. I don't know who started it.",
@@ -42,6 +56,7 @@ const cases: SafeSpaceCaseDetailDto[] = [
     shareIdentity: false,
     isUrgent: false,
     createdAt: hoursAgo(30),
+    canReply: true,
     attachments: [],
     messages: [
       {
@@ -69,13 +84,14 @@ const cases: SafeSpaceCaseDetailDto[] = [
   },
   {
     id: 101,
-    categoryId: 4,
+    categoryId: 9,
     categoryName: "Stress or anxiety",
     description: "I can't sleep before exams and I feel sick every morning.",
     status: 4,
     shareIdentity: true,
     isUrgent: false,
     createdAt: hoursAgo(24 * 9),
+    canReply: false,
     attachments: [],
     messages: [
       {
@@ -142,6 +158,23 @@ function notFound(config: InternalAxiosRequestConfig): Promise<never> {
   );
 }
 
+function badRequest(
+  config: InternalAxiosRequestConfig,
+  key: string,
+  message: string,
+): Promise<never> {
+  const response: AxiosResponse = {
+    data: { success: false, message, errors: [key] },
+    status: 400,
+    statusText: "Bad Request",
+    headers: {},
+    config,
+  };
+  return Promise.reject(
+    new AxiosError(message, "ERR_BAD_REQUEST", config, null, response),
+  );
+}
+
 const delay = () => new Promise((r) => setTimeout(r, 350));
 
 export const demoAdapter: AxiosAdapter = async (config) => {
@@ -149,12 +182,14 @@ export const demoAdapter: AxiosAdapter = async (config) => {
   const url = (config.url ?? "").replace(/^https?:\/\/[^/]+/, "");
   const method = (config.method ?? "get").toLowerCase();
 
+  if (url === "/api/mobile/student/me" && method === "get") return ok(config, ME);
+
   if (url === "/api/mobile/safe-space/categories") return ok(config, CATEGORIES);
 
   if (url === "/api/mobile/safe-space/cases") {
     if (method === "get") return ok(config, cases.map(toListItem));
     if (method === "post") {
-      const categoryId = Number(formValue(config.data, "categoryId") ?? 7);
+      const categoryId = Number(formValue(config.data, "categoryId") ?? 99);
       const created: SafeSpaceCaseDetailDto = {
         id: nextId++,
         categoryId,
@@ -164,6 +199,7 @@ export const demoAdapter: AxiosAdapter = async (config) => {
         shareIdentity: formValue(config.data, "shareIdentity") === "true",
         isUrgent: formValue(config.data, "isUrgent") === "true",
         createdAt: new Date().toISOString(),
+        canReply: true,
         attachments: [],
         messages: [],
       };
@@ -182,6 +218,7 @@ export const demoAdapter: AxiosAdapter = async (config) => {
   if (messages && method === "post") {
     const found = cases.find((c) => c.id === Number(messages[1]));
     if (!found) return notFound(config);
+    if (!found.canReply) return badRequest(config, "WellbeingCaseClosed", "This case is closed.");
     const body = typeof config.data === "string" ? JSON.parse(config.data) : config.data;
     const message = {
       id: nextMessageId++,
@@ -191,7 +228,7 @@ export const demoAdapter: AxiosAdapter = async (config) => {
       sentAt: new Date().toISOString(),
     };
     found.messages.push(message);
-    return ok(config, message);
+    return ok(config, true);
   }
 
   return notFound(config);

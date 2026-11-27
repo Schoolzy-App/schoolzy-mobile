@@ -224,7 +224,14 @@ export const ROUTES = {
     /** Idempotency-protected, multipart with payment proof. */
     checkoutInsta: "/api/mobile/cafeteriaa/checkout/insta",
   },
-  /** Student wellbeing cases — planned, see docs/student-app-plan.md. */
+  /**
+   * The student app's own endpoints (`Student` policy). No student id is ever
+   * sent: the server resolves the student from the token.
+   */
+  student: {
+    me: "/api/mobile/student/me",
+  },
+  /** Student wellbeing cases — contract in docs/wellbeing-api-spec.md. */
   safeSpace: {
     categories: "/api/mobile/safe-space/categories",
     /** GET the student's own cases; POST (multipart) a new one. */

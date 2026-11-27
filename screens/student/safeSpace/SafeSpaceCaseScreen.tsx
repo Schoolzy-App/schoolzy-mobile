@@ -17,21 +17,20 @@ import { QueryState, ScreenTemplate, Text } from "@/components/ui";
 import { Palette, Radius, Shadow, Spacing, Type } from "@/constants/tokens";
 import { useSafeSpaceCase, useSendSafeSpaceMessage } from "@/hooks";
 import type { StudentStackParamList } from "@/navigation/types";
-import { safeSpaceApi } from "@/services/api";
+import { SAFE_SPACE_MAX_TEXT_LENGTH, safeSpaceApi } from "@/services/api";
 
 type Props = NativeStackScreenProps<StudentStackParamList, "SafeSpaceCase">;
-
-const MESSAGE_MAX_LENGTH = 2000;
 
 /** One case: what the student sent, its status, and the thread with the school. */
 export default function SafeSpaceCaseScreen({ navigation, route }: Props) {
   const { caseId } = route.params;
   const detail = useSafeSpaceCase(caseId);
   const [text, setText] = useState("");
-  const { submit, isPending } = useSendSafeSpaceMessage(() => setText(""));
+  const { submit, isPending, error } = useSendSafeSpaceMessage(() => setText(""));
 
   const data = detail.data;
-  const closed = data?.status === 4;
+  // `canReply` is the server's word; the status check covers an older server.
+  const closed = data ? data.canReply === false || data.status === 4 : false;
   const canSend = text.trim().length > 0 && !isPending && !closed;
 
   return (
@@ -48,13 +47,19 @@ export default function SafeSpaceCaseScreen({ navigation, route }: Props) {
               </Text>
             </View>
           ) : (
-            <View style={[styles.footer, styles.composer]}>
+            <View style={styles.footer}>
+              {error ? (
+                <Text style={styles.sendError} color={Palette.status.danger.fg}>
+                  {error.message || "Couldn't send. Please try again."}
+                </Text>
+              ) : null}
+              <View style={styles.composer}>
               <TextInput
                 value={text}
                 onChangeText={setText}
                 placeholder="Write a message"
                 placeholderTextColor={Palette.text.tertiary}
-                maxLength={MESSAGE_MAX_LENGTH}
+                maxLength={SAFE_SPACE_MAX_TEXT_LENGTH}
                 multiline
                 style={styles.input}
               />
@@ -67,6 +72,7 @@ export default function SafeSpaceCaseScreen({ navigation, route }: Props) {
               >
                 <PaperPlaneTiltIcon size={20} weight="fill" color={Palette.text.onBrand} />
               </Pressable>
+              </View>
             </View>
           )
         ) : undefined
@@ -207,5 +213,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   sendDisabled: { opacity: 0.4 },
+  sendError: { fontSize: 13, lineHeight: 18, marginBottom: 6 },
   closedText: { textAlign: "center", fontSize: 13, lineHeight: 19 },
 });

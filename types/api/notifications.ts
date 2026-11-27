@@ -80,6 +80,12 @@ export const NotificationType = {
   GateRequestSubmitted: 14,
   GateRequestConfirmed: 15,
   GateRequestCancelled: 16,
+  ExamReport: 17,
+  /** Counsellor appointment confirmed or answered; referenceId = appointment id. */
+  Wellbeing: 30,
+  /** "You have a reply in Safe Space" (student); referenceId = case id. */
+  SafeSpaceReply: 31,
+  ParentEvening: 45,
 } as const;
 
 export type NotificationType =
