@@ -22,7 +22,6 @@ import { Alert, Pressable, StyleSheet, Switch, View } from "react-native";
 import type { ColorPalette } from "@/apps";
 import SegmentedControl from "@/components/SegmentedControl";
 import { ScreenTemplate, Text } from "@/components/ui";
-import { FeatureFlags } from "@/constants/featureFlags";
 import { Palette, Radius, Spacing, Type } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
@@ -40,6 +39,7 @@ import {
   useStudents,
   useStyles,
 } from "@/hooks";
+import { useBehaviourEnabled } from "@/hooks/useBehaviourFeature";
 import { behaviourStrings } from "@/i18n/behaviour";
 import type { RootStackParamList } from "@/navigation/types";
 import type { BehaviourNotificationMode } from "@/types/api";
@@ -92,6 +92,7 @@ export default function AccountScreen() {
   const { data: complaints } = useComplaints();
   const { data: requests } = useDocumentRequests();
   const { data: gateEligibility } = useGateEligibility();
+  const behaviourEnabled = useBehaviourEnabled();
 
   // ── Header ────────────────────────────────────────────────────────────
   const name = info?.name || currentUser?.name || "";
@@ -320,7 +321,7 @@ export default function AccountScreen() {
           </Tile>
         ) : null}
 
-        {FeatureFlags.behaviour ? <BehaviourNotificationsCard /> : null}
+        {behaviourEnabled ? <BehaviourNotificationsCard /> : null}
 
         <View style={styles.row}>
           <RequestsTile

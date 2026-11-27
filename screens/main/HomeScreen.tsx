@@ -17,7 +17,6 @@ import {
   UpcomingList,
 } from "@/components/home/HomeSections";
 import { QueryState, ScreenTemplate } from "@/components/ui";
-import { FeatureFlags } from "@/constants/featureFlags";
 import { Radius, Spacing } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -28,6 +27,7 @@ import {
   useSaveQuickActions,
   useStyles,
 } from "@/hooks";
+import { BEHAVIOUR_CODES, useBehaviourEnabled } from "@/hooks/useBehaviourFeature";
 import type { RootStackParamList } from "@/navigation/types";
 import {
   isQuickActionsCleared,
@@ -69,6 +69,15 @@ export default function HomeScreen() {
   const { data: currentUser } = useCurrentUser();
 
   const { data, isLoading, error, refetch } = useParentDashboard();
+
+  // Behaviour switched off (by the app or the school): leave its actions and
+  // tiles out, and send any stray Behaviour code to the profile instead.
+  const behaviourEnabled = useBehaviourEnabled();
+  const withoutBehaviour = useCallback(
+    <T extends { code: string }>(items: T[]): T[] =>
+      behaviourEnabled ? items : items.filter((item) => !BEHAVIOUR_CODES.has(item.code)),
+    [behaviourEnabled],
+  );
 
   const [editing, setEditing] = useState(false);
   /**
@@ -156,7 +165,7 @@ export default function HomeScreen() {
         case "behaviour":
         case "behavior":
         case "house-points":
-          if (FeatureFlags.behaviour) {
+          if (behaviourEnabled) {
             navigation.navigate("Behaviour", params);
             return;
           }
@@ -173,7 +182,7 @@ export default function HomeScreen() {
           });
       }
     },
-    [navigation],
+    [navigation, behaviourEnabled],
   );
 
   const openForParent = useCallback(
@@ -372,7 +381,7 @@ export default function HomeScreen() {
                   parent who cleared their list gets the empty line, not the
                   defaults the server returns for them. */}
               <QuickActionsRow
-                actions={cleared ? [] : data.quickActions}
+                actions={cleared ? [] : withoutBehaviour(data.quickActions)}
                 ready={cleared !== undefined}
                 pinnedNames={pinnedNames}
                 onSelect={handleQuickAction}
@@ -385,8 +394,8 @@ export default function HomeScreen() {
                 onSelect={handleChild}
               />
 
-              {data.glance.length ? (
-                <GlanceGrid tiles={data.glance} onSelect={handleTile} />
+              {withoutBehaviour(data.glance).length ? (
+                <GlanceGrid tiles={withoutBehaviour(data.glance)} onSelect={handleTile} />
               ) : null}
 
               <NewsletterList
@@ -396,7 +405,7 @@ export default function HomeScreen() {
               />
 
               <TodayList
-                tiles={data.today}
+                tiles={withoutBehaviour(data.today)}
                 date={data.todayDate}
                 onSelect={handleTile}
               />
@@ -412,8 +421,8 @@ export default function HomeScreen() {
 
       <CustomizeQuickActions
         visible={editing}
-        current={cleared ? [] : (data?.quickActions ?? [])}
-        catalog={catalog.data ?? []}
+        current={cleared ? [] : withoutBehaviour(data?.quickActions ?? [])}
+        catalog={withoutBehaviour(catalog.data ?? [])}
         students={children}
         isSaving={isSavingActions}
         onSave={handleSaveActions}

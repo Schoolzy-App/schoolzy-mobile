@@ -3,9 +3,11 @@ import React from "react";
 
 import AuthNavigator from "./AuthNavigator";
 import TabNavigator from "./TabNavigator";
-import type { RootStackParamList } from "./types";
+import type { RootStackParamList, RootStackScreenProps } from "./types";
 
+import { FeatureGate } from "@/components/FeatureOffState";
 import { useAuth } from "@/contexts/AuthContext";
+import { behaviourStrings } from "@/i18n/behaviour";
 import AddComplaintScreen from "@/screens/main/AddComplaintScreen";
 import AddRelativeScreen from "@/screens/main/AddRelativeScreen";
 import EditParentInfoScreen from "@/screens/main/EditParentInfoScreen";
@@ -38,6 +40,19 @@ import RequestDetailsScreen from "../screens/main/RequestDetailsScreen";
 import RequestScreen from "../screens/main/RequestScreen";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+
+/**
+ * Behaviour is registered without a check so an old link or notification
+ * still lands somewhere; when the school has it off that's the "turned off"
+ * state rather than the screen.
+ */
+function GatedBehaviourScreen(props: RootStackScreenProps<"Behaviour">) {
+  return (
+    <FeatureGate feature="behaviour" title={behaviourStrings().module} onBack={props.navigation.goBack}>
+      <BehaviourScreen {...props} />
+    </FeatureGate>
+  );
+}
 
 export default function RootNavigator() {
   const { authenticated } = useAuth();
@@ -82,7 +97,7 @@ export default function RootNavigator() {
           <Stack.Screen name="Timesheet" component={TimesheetScreen} />
           <Stack.Screen name="Meals" component={MealsScreen} />
           <Stack.Screen name="Finances" component={FinancesScreen} />
-          <Stack.Screen name="Behaviour" component={BehaviourScreen} />
+          <Stack.Screen name="Behaviour" component={GatedBehaviourScreen} />
           <Stack.Screen name="PaymentDetails" component={PaymentDetailsScreen} />
           <Stack.Screen name="ConfirmDeposit" component={ConfirmDepositScreen} />
           <Stack.Screen name="Pdf" component={PdfScreen} />

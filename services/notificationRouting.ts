@@ -1,6 +1,7 @@
 import { behaviourApi, newslettersApi, studentsApi } from "@/services/api";
 import { selectStudentReports } from "@/services/mappers";
-import { FeatureFlags } from "@/constants/featureFlags";
+import { ensureFeatures } from "@/hooks/queries/useFeatures";
+import { isBehaviourEnabled } from "@/hooks/useBehaviourFeature";
 import { NotificationType } from "@/types/api";
 import { createLogger } from "@/utils/logger";
 
@@ -208,7 +209,11 @@ export async function resolveNotification(
         return null;
 
       case NotificationType.Behaviour:
-        if (!FeatureFlags.behaviour) return null;
+        // Switched off (by the app or the school): open Home rather than a
+        // screen that's gone. A cold-start tap may arrive before the switches
+        // are known, so make sure they are first.
+        await ensureFeatures();
+        if (!isBehaviourEnabled()) return { screen: "Main", params: { screen: "Home" } };
         return resolveBehaviour(hasId ? id : null, actionUrl);
 
       // Staff-only; a parent has nowhere to go.

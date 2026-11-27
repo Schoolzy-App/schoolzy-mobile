@@ -25,7 +25,6 @@ import {
 } from "@/components";
 import { BottomSection, QueryState, ScreenTemplate, Text } from "@/components/ui";
 import { Icons } from "@/constants";
-import { FeatureFlags } from "@/constants/featureFlags";
 import { TAB_BAR_HEIGHT } from "@/constants/layout";
 import {
   IconSize,
@@ -46,6 +45,7 @@ import {
   useWalletBalance,
 } from "@/hooks";
 import { useStyles } from "@/hooks";
+import { useBehaviourEnabled } from "@/hooks/useBehaviourFeature";
 import { StackTabBar } from "@/navigation/FloatingTabBar";
 import type { RootStackScreenProps } from "@/navigation/types";
 import { behaviourStrings } from "@/i18n/behaviour";
@@ -113,13 +113,14 @@ export default function StudentProfileScreen({ navigation, route }: Props) {
 
   // Modules the school hasn't switched on are left out. Until the profile
   // loads everything shows, so nothing flickers out of a correct grid.
+  const behaviourEnabled = useBehaviourEnabled();
   const showMeals = profile?.features.meals ?? true;
   const showFinance = profile?.features.finance ?? true;
   const modules = QUICK_ACTIONS.filter(
     (action) =>
       (action.key !== "meals" || showMeals) &&
       (action.key !== "finances" || showFinance) &&
-      (action.key !== "behaviour" || FeatureFlags.behaviour),
+      (action.key !== "behaviour" || behaviourEnabled),
   );
 
   const finance = useStudentFinancialSummary(studentSeasonId, showFinance);
