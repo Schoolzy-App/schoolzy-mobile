@@ -31,6 +31,7 @@ export const BusTrackingErrorCode = {
   InvalidPoint: "BusTrackingInvalidPoint",
   StopNotFound: "BusTrackingStopNotFound",
   InvalidOrder: "BusTrackingInvalidOrder",
+  InvalidStopStatus: "BusTrackingInvalidStopStatus",
   /** Any non-bus endpoint called with a bus login (and vice versa). */
   AccountTypeNotAllowed: "AccountTypeNotAllowed",
 } as const;
