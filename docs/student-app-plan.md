@@ -80,10 +80,12 @@ $env:EXPO_WEB_PREVIEW="1"; $env:EXPO_PUBLIC_DEMO_MODE="student"; $env:EXPO_PUBLI
 | 0.7 | Mobile | Student shell: tabs (Home, To-do, Calendar, Account) with placeholder screens | done |
 | 0.8 | Mobile | Push notifications: student notification routing (homework/exam/grade) | todo |
 | 0.9 | Backend | Student tokens can register a push device (Notifications is open to both account types) | done (Schoolzy-LMS branch `feature/wellbeing-safe-space`) |
-| 0.10 | Backend | `GET api/mobile/student/me` (name, code, class, year) + end-to-end login tests | done (Schoolzy-LMS branch `feature/student-me`, on top of `feature/wellbeing-safe-space`) |
+| 0.10 | Backend | `GET api/mobile/student/me` (name, code, class, year) + end-to-end login tests | done (merged into `feature/wellbeing-safe-space`) |
 | 0.11 | Mobile | Account screen reads `student/me` | todo |
 
-Phase 0 on the backend ships with the Wellbeing branch. Nothing is merged
+Phase 0 on the backend ships with the Wellbeing branch:
+[Bennu-Tech/Schoolzy-LMS PR 266](https://github.com/Bennu-Tech/Schoolzy-LMS/pull/266),
+which needs PR 264 (shared booking picker) merged first. Nothing is merged
 to `Dev` or deployed yet, so no student can sign in on a real server until
 then. A student with no active season is refused at login ("This student
 account is not active.").
