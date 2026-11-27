@@ -17,7 +17,7 @@ import {
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Linking, Pressable, StyleSheet, View } from "react-native";
 
-import { B, ago, formatElapsed, writingDirection } from "@/components/busTracking/strings";
+import { B, ago, busLabel, formatElapsed, writingDirection } from "@/components/busTracking/strings";
 import TripStops from "@/components/busTracking/TripStops";
 import { ErrorBanner, InfoNote } from "@/components/form/FormParts";
 import FormButton from "@/components/FormButton";
@@ -254,7 +254,7 @@ function BusCard({ bus, color }: { bus: BusTripOverviewDto; color: string }) {
         </View>
         <View style={styles.flex}>
           <Text style={[Type.cardTitle, { writingDirection }]} numberOfLines={1}>
-            {bus.busName}
+            {busLabel(bus)}
           </Text>
           {bus.plateNumber ? (
             <Text style={Type.meta} color={Palette.text.secondary}>

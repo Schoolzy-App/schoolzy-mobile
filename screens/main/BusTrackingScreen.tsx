@@ -4,7 +4,7 @@ import { BusIcon, CornersOutIcon, HouseLineIcon, MapPinIcon } from "phosphor-rea
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
-import { B, ago, formatClock, writingDirection } from "@/components/busTracking/strings";
+import { B, ago, busLabel, formatClock, writingDirection } from "@/components/busTracking/strings";
 import { InfoHint, InfoNote } from "@/components/form/FormParts";
 import FormButton from "@/components/FormButton";
 import { HomeMap, HomePinMarker, toLngLat, type LatLng } from "@/components/homeLocation/HomeLocationParts";
@@ -238,7 +238,7 @@ function StudentBus({
           </View>
           <View style={styles.flex}>
             <Text style={[Type.cardTitle, { writingDirection }]} numberOfLines={1}>
-              {bus.busName}
+              {busLabel(bus)}
             </Text>
             {bus.plateNumber ? (
               <Text style={Type.meta} color={Palette.text.secondary}>

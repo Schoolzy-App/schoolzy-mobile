@@ -42,7 +42,9 @@ let phoneTrip: BusTripDto | null = null;
 function phoneOverview(): BusTripOverviewDto {
   return {
     busId: BUS_ID,
-    busName: "Bus 7 — Maadi",
+    busName: "7",
+    busLabel: "Bus 7",
+    busLabelAr: "باص 7",
     plateNumber: "ABC 1234",
     ridersCount: 14,
     ridersWithHomeCount: 11,
@@ -136,7 +138,9 @@ function parentOverview(): ParentBusTrackingDto {
         bus: {
           studentId: 101,
           busId: BUS_ID,
-          busName: "Bus 7 — Maadi",
+          busName: "7",
+          busLabel: "Bus 7",
+          busLabelAr: "باص 7",
           plateNumber: "ABC 1234",
           homeLatitude: HOME.latitude,
           homeLongitude: HOME.longitude,
@@ -154,7 +158,9 @@ function parentOverview(): ParentBusTrackingDto {
         bus: {
           studentId: 102,
           busId: 9,
-          busName: "Bus 9 — Zamalek",
+          busName: "Zamalek",
+          busLabel: "Bus Zamalek",
+          busLabelAr: "باص الزمالك",
           plateNumber: "XYZ 5678",
           homeLatitude: null,
           homeLongitude: null,

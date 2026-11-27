@@ -216,6 +216,27 @@ export function ago(at: number | null, now: number): string {
   return B.minutesAgo(Math.round(s / 60));
 }
 
+/** A bus name that already starts with the word "bus" (whole word). */
+const BUS_WORD = /^(bus|باص|الباص|أتوبيس|اتوبيس|حافلة|الحافلة)(\s|$)/i;
+
+/**
+ * "Bus 1" / "باص 1" — never a bare number or area name. Uses the server's
+ * ready label; builds the same label from the raw name only as a fallback
+ * (older server): prefix "Bus " / "باص " unless the name already starts
+ * with that word ("Busra" still becomes "Bus Busra").
+ */
+export function busLabel(bus: {
+  busName?: string | null;
+  busLabel?: string | null;
+  busLabelAr?: string | null;
+}): string {
+  const ready = isArabic ? bus.busLabelAr : bus.busLabel;
+  if (ready?.trim()) return ready.trim();
+  const raw = bus.busName?.trim();
+  if (!raw) return "";
+  return BUS_WORD.test(raw) ? raw : `${isArabic ? "باص" : "Bus"} ${raw}`;
+}
+
 /** "7:12" / "15:40" in the copy's language. */
 export function formatClock(iso: string | null): string {
   if (!iso) return "";
