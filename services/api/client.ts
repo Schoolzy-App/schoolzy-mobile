@@ -5,7 +5,13 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from "axios";
 
-import { ApiError, type ApiResponse, type AuthTokens } from "@/types/api";
+import {
+  ApiError,
+  FEATURE_DISABLED_ERROR,
+  FEATURE_DISABLED_MESSAGE,
+  type ApiResponse,
+  type AuthTokens,
+} from "@/types/api";
 import { createIdempotencyKey } from "@/utils/idempotency";
 import { createLogger } from "@/utils/logger";
 
@@ -49,6 +55,17 @@ let onUnauthorized: UnauthorizedHandler | null = null;
 
 export function setUnauthorizedHandler(handler: UnauthorizedHandler | null) {
   onUnauthorized = handler;
+}
+
+/**
+ * Called when any endpoint answers 403 FeatureDisabled, so the app re-reads
+ * the school's switches and hides the module. Registered by the query layer.
+ */
+type FeatureDisabledHandler = (feature: string) => void;
+let onFeatureDisabled: FeatureDisabledHandler | null = null;
+
+export function setFeatureDisabledHandler(handler: FeatureDisabledHandler | null) {
+  onFeatureDisabled = handler;
 }
 
 export const api: AxiosInstance = axios.create({
@@ -256,6 +273,18 @@ api.interceptors.response.use(
     }
 
     const envelope = data as Partial<ApiResponse<unknown>> | undefined;
+
+    // The school switched this module off: one clear message everywhere
+    // instead of a generic error, and the switches are re-read so the module
+    // disappears from the app.
+    if (status === 403 && envelope?.errors?.includes(FEATURE_DISABLED_ERROR)) {
+      const feature =
+        (envelope.data as { feature?: string } | null | undefined)?.feature ?? "unknown";
+      log.warn(`feature "${feature}" is turned off by the school`);
+      onFeatureDisabled?.(feature);
+      throw new ApiError(FEATURE_DISABLED_MESSAGE, status, envelope.errors, false, feature);
+    }
+
     const message =
       envelope?.message ||
       envelope?.errors?.[0] ||

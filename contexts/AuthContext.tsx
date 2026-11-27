@@ -7,6 +7,7 @@ import React, {
   useState,
 } from "react";
 
+import { queryKeys } from "@/hooks/queries/queryKeys";
 import { queryClient } from "@/providers/QueryProvider";
 import { authApi, setUnauthorizedHandler } from "@/services/api";
 import {
@@ -115,7 +116,11 @@ export function AuthProvider({
     // A bus phone that signs out must not keep sending its location.
     void stopTracking("signedOut");
     // Drop cached server state so the next account never sees stale data.
+    // The feature switches are the school's, not the account's: keep them so
+    // the login screen doesn't lose them (useFeatureSwitchesSync refetches).
+    const features = queryClient.getQueryData(queryKeys.features.all);
     queryClient.clear();
+    if (features) queryClient.setQueryData(queryKeys.features.all, features);
   }, []);
 
   // ── Restore a persisted session on start ────────────────────────────────

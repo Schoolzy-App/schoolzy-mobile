@@ -20,6 +20,8 @@ import HomeLocationScreen from "@/screens/main/HomeLocationScreen";
 import BusTrackingScreen from "@/screens/main/BusTrackingScreen";
 import BusTripScreen from "@/screens/bus/BusTripScreen";
 import { FeatureFlags } from "@/constants/featureFlags";
+import { S as HomeLocationStrings } from "@/components/homeLocation/strings";
+import { withFeatureGate } from "@/components/withFeatureGate";
 import ComplaintDetailsScreen from "@/screens/main/ComplaintDetailsScreen";
 import ComplaintsScreen from "@/screens/main/ComplaintsScreen";
 import AgendaScreen from "@/screens/main/AgendaScreen";
@@ -43,6 +45,24 @@ import RequestDetailsScreen from "../screens/main/RequestDetailsScreen";
 import RequestScreen from "../screens/main/RequestScreen";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+
+// Registered on the build flag alone so an old link or notification still
+// lands somewhere; the school's `homeLocation` switch is checked inside.
+const GatedHomeLocationScreen = withFeatureGate(
+  HomeLocationScreen,
+  "homeLocation",
+  HomeLocationStrings.title,
+);
+const GatedHomeLocationDetailsScreen = withFeatureGate(
+  HomeLocationDetailsScreen,
+  "homeLocation",
+  HomeLocationStrings.title,
+);
+const GatedHomeLocationPickerScreen = withFeatureGate(
+  HomeLocationPickerScreen,
+  "homeLocation",
+  HomeLocationStrings.title,
+);
 
 export default function RootNavigator() {
   const { authenticated, role } = useAuth();
@@ -88,14 +108,14 @@ export default function RootNavigator() {
           />
           {FeatureFlags.homeLocation ? (
             <>
-              <Stack.Screen name="HomeLocation" component={HomeLocationScreen} />
+              <Stack.Screen name="HomeLocation" component={GatedHomeLocationScreen} />
               <Stack.Screen
                 name="HomeLocationDetails"
-                component={HomeLocationDetailsScreen}
+                component={GatedHomeLocationDetailsScreen}
               />
               <Stack.Screen
                 name="HomeLocationPicker"
-                component={HomeLocationPickerScreen}
+                component={GatedHomeLocationPickerScreen}
                 // The map pans horizontally; an edge swipe would fight it.
                 options={{ gestureEnabled: false }}
               />

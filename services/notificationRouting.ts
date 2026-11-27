@@ -1,4 +1,4 @@
-import { FeatureFlags } from "@/constants/featureFlags";
+import { checkHomeLocationEnabled } from "@/hooks/useHomeLocationFeature";
 import { newslettersApi, studentsApi } from "@/services/api";
 import { selectStudentReports } from "@/services/mappers";
 import { NotificationType } from "@/types/api";
@@ -22,6 +22,9 @@ const REPORT_CATEGORY: Partial<Record<number, number>> = {
   [NotificationType.MonthlyExamReport]: 7,
   [NotificationType.StudentDynamicReport]: 8,
 };
+
+/** The parent's Home tab: where a notification of a switched-off module lands. */
+const PARENT_HOME: NotificationDestination = { screen: "Main", params: { screen: "Home" } };
 
 const BY_NAME = NotificationType as Record<string, number>;
 
@@ -125,9 +128,10 @@ export async function resolveNotification(
         return null;
 
       // Approved / rejected / replaced by the school. referenceId is the
-      // studentId. The screens only exist when the per-app flag is on.
+      // studentId. When the build lacks the module or the school switched
+      // it off, the parent lands on Home instead of a dead screen.
       case NotificationType.HomeLocation:
-        if (!FeatureFlags.homeLocation) return null;
+        if (!(await checkHomeLocationEnabled())) return PARENT_HOME;
         return hasId
           ? { screen: "HomeLocationDetails", params: { studentId: id } }
           : { screen: "HomeLocation" };
