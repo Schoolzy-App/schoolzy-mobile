@@ -1,4 +1,10 @@
-export { api, request, requestRaw, setUnauthorizedHandler } from "./client";
+export {
+  api,
+  request,
+  requestRaw,
+  setFeatureDisabledHandler,
+  setUnauthorizedHandler,
+} from "./client";
 export { API_BASE_URL, API_VERSION, ROUTES } from "./config";
 export { tokenStorage } from "./tokenStorage";
 
@@ -25,3 +31,4 @@ export {
   SAFE_SPACE_MAX_TEXT_LENGTH,
 } from "./safeSpace";
 export { studentSelfApi } from "./studentSelf";
+export { featuresApi } from "./features";

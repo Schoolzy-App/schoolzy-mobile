@@ -181,4 +181,9 @@ export const queryKeys = {
     list: () => [...queryKeys.safeSpace.all, "list"] as const,
     detail: (id: number) => [...queryKeys.safeSpace.all, "detail", id] as const,
   },
+
+  /** The school's mobile feature switches (GET /api/v1/features). */
+  features: {
+    all: ["features"] as const,
+  },
 } as const;
