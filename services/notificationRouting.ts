@@ -1,3 +1,4 @@
+import { FeatureFlags } from "@/constants/featureFlags";
 import { newslettersApi, studentsApi } from "@/services/api";
 import { selectStudentReports } from "@/services/mappers";
 import { NotificationType } from "@/types/api";
@@ -122,6 +123,11 @@ export async function resolveNotification(
 
       case NotificationType.GateRequestSubmitted:
         return null;
+
+      // The reference is a booking id, or an evening id for "booking open",
+      // and nothing says which: the list covers both.
+      case NotificationType.ParentEvening:
+        return FeatureFlags.parentsEvening ? { screen: "ParentsEvenings" } : null;
 
       // Exams, homework, timetable, meetings and general notices name no
       // student, so there's no screen they can open on their own.

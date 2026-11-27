@@ -81,6 +81,18 @@ export const FeatureFlags = {
   ),
 
   /**
+   * Whether Parents' Evening booking is offered (More menu, Account tile,
+   * quick action, notification taps). On by default; a school without
+   * parents' evenings simply sees an empty list.
+   *
+   * Override with `EXPO_PUBLIC_ENABLE_PARENTS_EVENING=0`.
+   */
+  parentsEvening: envFlag(
+    process.env.EXPO_PUBLIC_ENABLE_PARENTS_EVENING,
+    appFeatures.parentsEvening,
+  ),
+
+  /**
    * Which payment methods are offered on the Payment Details screen.
    *
    * Only InstaPay is live today — Apple Pay and the in-app wallet have no

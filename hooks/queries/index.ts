@@ -95,3 +95,11 @@ export { useTimetable } from "./useTimetable";
 export { useWalletBalance, useWalletBalances } from "./useWallet";
 export { useCurrentUser } from "./useCurrentUser";
 export { useStudentReports } from "./useStudentReports";
+export {
+  useParentsEvenings,
+  useParentsEveningTeachers,
+  useParentsEveningBookings,
+  useBookParentsEvening,
+  useChangeParentsEveningBooking,
+  useCancelParentsEveningBooking,
+} from "./useParentsEvening";

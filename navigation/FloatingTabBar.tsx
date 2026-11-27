@@ -1,6 +1,7 @@
 import { CommonActions, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
+  ChalkboardTeacherIcon,
   ChatCircleTextIcon,
   ClipboardTextIcon,
   GearSixIcon,
@@ -42,7 +43,7 @@ export type TabName = Exclude<keyof MainTabParamList, "Add">;
 
 type TabEntry = {
   /** A tab route, or a key for entries that only push a root screen. */
-  name: TabName | "Newsletters" | "Relatives" | "Complaints";
+  name: TabName | "Newsletters" | "Relatives" | "Complaints" | "ParentsEvenings";
   label: string;
   Icon: Icon;
   /** Inactive weight; the active pill always uses fill. */
@@ -101,6 +102,18 @@ export const TABS: TabEntry[] = [
           Icon: DoorIcon,
           weight: "fill" as const,
           pushesRoute: "GateRequests" as const,
+          more: true,
+        },
+      ]
+    : []),
+  ...(FeatureFlags.parentsEvening
+    ? [
+        {
+          name: "ParentsEvenings" as const,
+          label: "Parents' Evening",
+          Icon: ChalkboardTeacherIcon,
+          weight: "fill" as const,
+          pushesRoute: "ParentsEvenings" as const,
           more: true,
         },
       ]

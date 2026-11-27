@@ -17,6 +17,7 @@ import {
   UpcomingList,
 } from "@/components/home/HomeSections";
 import { QueryState, ScreenTemplate } from "@/components/ui";
+import { FeatureFlags } from "@/constants/featureFlags";
 import { Radius, Spacing } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -184,6 +185,11 @@ export default function HomeScreen() {
           return true;
         case "newsletter":
           navigation.navigate("Newsletter");
+          return true;
+        case "parents-evening":
+        case "parents-evenings":
+          if (!FeatureFlags.parentsEvening) return false;
+          navigation.navigate("ParentsEvenings");
           return true;
         case "update-data":
           navigation.navigate("EditParentInfo");

@@ -14,6 +14,9 @@ import AddRequestScreen from "@/screens/main/AddRequestScreen";
 import AddGateRequestScreen from "@/screens/main/AddGateRequestScreen";
 import GateRequestDetailsScreen from "@/screens/main/GateRequestDetailsScreen";
 import GateRequestsScreen from "@/screens/main/GateRequestsScreen";
+import ParentsEveningBookingsScreen from "@/screens/main/ParentsEveningBookingsScreen";
+import ParentsEveningsScreen from "@/screens/main/ParentsEveningsScreen";
+import ParentsEveningTeachersScreen from "@/screens/main/ParentsEveningTeachersScreen";
 import ComplaintDetailsScreen from "@/screens/main/ComplaintDetailsScreen";
 import ComplaintsScreen from "@/screens/main/ComplaintsScreen";
 import AgendaScreen from "@/screens/main/AgendaScreen";
@@ -72,6 +75,15 @@ export default function RootNavigator() {
           <Stack.Screen
             name="GateRequestDetails"
             component={GateRequestDetailsScreen}
+          />
+          <Stack.Screen name="ParentsEvenings" component={ParentsEveningsScreen} />
+          <Stack.Screen
+            name="ParentsEveningTeachers"
+            component={ParentsEveningTeachersScreen}
+          />
+          <Stack.Screen
+            name="ParentsEveningBookings"
+            component={ParentsEveningBookingsScreen}
           />
           <Stack.Screen name="StudentProfile" component={StudentProfileScreen} />
           <Stack.Screen name="Reports" component={ReportsScreen} />
