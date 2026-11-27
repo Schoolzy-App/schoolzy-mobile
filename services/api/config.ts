@@ -59,6 +59,8 @@ export const ROUTES = {
   /** Name, user type and gender of the signed-in parent/relative. */
   currentUser: "/api/v1/home/current-user",
   ping: "/api/v1/Ping",
+  /** The school's mobile feature switches; anonymous. */
+  features: "/api/v1/features",
   students: {
     list: "/api/mobile/students",
     profile: (studentSeasonId: number) =>

@@ -43,17 +43,33 @@ export class ApiError extends Error {
   readonly errors: string[];
   /** True when the failure was a network/timeout issue rather than an HTTP error. */
   readonly isNetworkError: boolean;
+  /**
+   * The school switched this module off (403 `FeatureDisabled`): the
+   * server's feature key, e.g. "busTracking". Null for every other error.
+   */
+  readonly disabledFeature: string | null;
 
   constructor(
     message: string,
     status: number,
     errors: string[] = [],
     isNetworkError = false,
+    disabledFeature: string | null = null,
   ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.errors = errors;
     this.isNetworkError = isNetworkError;
+    this.disabledFeature = disabledFeature;
+  }
+
+  /** True when the school has turned this module off. */
+  get isFeatureDisabled(): boolean {
+    return this.disabledFeature !== null;
   }
 }
+
+/** Shown wherever a module the school switched off is reached anyway. */
+export const FEATURE_DISABLED_MESSAGE =
+  "This is turned off by your school. Contact the school if you need it.";
