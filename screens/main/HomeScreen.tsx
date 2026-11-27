@@ -321,9 +321,22 @@ export default function HomeScreen() {
       await setQuickActionsCleared(items.length === 0);
       setCleared(items.length === 0);
 
+      // While consent forms is switched off its action is hidden from the
+      // editor, not removed: keep it if the parent had it pinned, so it comes
+      // back when the school switches it on again.
+      const hidden =
+        consentForms || items.length === 0
+          ? []
+          : (data?.quickActions ?? [])
+              .filter((action) => action.code === CONSENT_FORMS_CODE)
+              .map((action) => ({
+                code: action.code,
+                pinnedStudentId: action.pinnedStudentId,
+              }));
+
       try {
         await saveQuickActions({
-          items: items.map((item, index) => ({
+          items: [...items, ...hidden].map((item, index) => ({
             code: item.code,
             order: index + 1,
             pinnedStudentId: item.pinnedStudentId,
@@ -336,7 +349,7 @@ export default function HomeScreen() {
       }
       setEditing(false);
     },
-    [saveQuickActions],
+    [saveQuickActions, consentForms, data?.quickActions],
   );
 
   const handleResetActions = useCallback(async () => {
