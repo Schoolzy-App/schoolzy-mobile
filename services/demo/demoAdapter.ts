@@ -1,0 +1,198 @@
+import {
+  AxiosError,
+  type AxiosAdapter,
+  type AxiosResponse,
+  type InternalAxiosRequestConfig,
+} from "axios";
+
+import type {
+  SafeSpaceCaseDetailDto,
+  SafeSpaceCaseListItemDto,
+  SafeSpaceCategoryDto,
+} from "@/types/api";
+
+/**
+ * Answers API calls in demo mode (see `demoMode.ts`) from in-memory data, so
+ * no request leaves the device. Only the routes the student app uses are
+ * here; anything else gets a 404, like a missing endpoint would.
+ *
+ * Every case below is invented for the preview.
+ */
+
+const CATEGORIES: SafeSpaceCategoryDto[] = [
+  { id: 1, name: "Bullying" },
+  { id: 2, name: "Harassment" },
+  { id: 3, name: "Feeling unsafe" },
+  { id: 4, name: "Stress or anxiety" },
+  { id: 5, name: "Family or home" },
+  { id: 6, name: "Online safety" },
+  { id: 7, name: "Something else" },
+];
+
+const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
+
+const cases: SafeSpaceCaseDetailDto[] = [
+  {
+    id: 102,
+    categoryId: 6,
+    categoryName: "Online safety",
+    description:
+      "Someone made a group chat about me and keeps posting edited photos. I don't know who started it.",
+    status: 3,
+    shareIdentity: false,
+    isUrgent: false,
+    createdAt: hoursAgo(30),
+    attachments: [],
+    messages: [
+      {
+        id: 1,
+        fromStudent: false,
+        senderLabel: "School counsellor",
+        text: "Thank you for telling us. You did the right thing. Can you tell us the name of the group, so we can look into it?",
+        sentAt: hoursAgo(26),
+      },
+      {
+        id: 2,
+        fromStudent: true,
+        senderLabel: null,
+        text: "It's called \"Grade 8 memes\".",
+        sentAt: hoursAgo(25),
+      },
+      {
+        id: 3,
+        fromStudent: false,
+        senderLabel: "School counsellor",
+        text: "Thanks. We're working on it with the IT team. We'll update you here.",
+        sentAt: hoursAgo(4),
+      },
+    ],
+  },
+  {
+    id: 101,
+    categoryId: 4,
+    categoryName: "Stress or anxiety",
+    description: "I can't sleep before exams and I feel sick every morning.",
+    status: 4,
+    shareIdentity: true,
+    isUrgent: false,
+    createdAt: hoursAgo(24 * 9),
+    attachments: [],
+    messages: [
+      {
+        id: 4,
+        fromStudent: false,
+        senderLabel: "School counsellor",
+        text: "Let's meet on Sunday at break time in room 12. We'll make a plan together.",
+        sentAt: hoursAgo(24 * 8),
+      },
+    ],
+  },
+];
+
+let nextId = 103;
+let nextMessageId = 10;
+
+function toListItem(c: SafeSpaceCaseDetailDto): SafeSpaceCaseListItemDto {
+  const last = c.messages[c.messages.length - 1];
+  return {
+    id: c.id,
+    categoryId: c.categoryId,
+    categoryName: c.categoryName,
+    preview: c.description,
+    status: c.status,
+    shareIdentity: c.shareIdentity,
+    isUrgent: c.isUrgent,
+    createdAt: c.createdAt,
+    lastActivityAt: last?.sentAt ?? null,
+    unreadCount: c.id === 102 ? 1 : 0,
+  };
+}
+
+/** Reads a field from a FormData body (web) or returns undefined. */
+function formValue(data: unknown, key: string): string | undefined {
+  if (data && typeof (data as FormData).get === "function") {
+    const value = (data as FormData).get(key);
+    return typeof value === "string" ? value : undefined;
+  }
+  return undefined;
+}
+
+function ok<T>(config: InternalAxiosRequestConfig, data: T): AxiosResponse {
+  return {
+    // A fresh copy each time, like JSON from a server. Handing out the live
+    // objects would let react-query see "no change" after a mutation.
+    data: { success: true, data: JSON.parse(JSON.stringify(data)) },
+    status: 200,
+    statusText: "OK",
+    headers: {},
+    config,
+  };
+}
+
+function notFound(config: InternalAxiosRequestConfig): Promise<never> {
+  const response: AxiosResponse = {
+    data: { success: false, message: "Not available in demo mode." },
+    status: 404,
+    statusText: "Not Found",
+    headers: {},
+    config,
+  };
+  return Promise.reject(
+    new AxiosError("Not available in demo mode.", "ERR_BAD_REQUEST", config, null, response),
+  );
+}
+
+const delay = () => new Promise((r) => setTimeout(r, 350));
+
+export const demoAdapter: AxiosAdapter = async (config) => {
+  await delay();
+  const url = (config.url ?? "").replace(/^https?:\/\/[^/]+/, "");
+  const method = (config.method ?? "get").toLowerCase();
+
+  if (url === "/api/mobile/safe-space/categories") return ok(config, CATEGORIES);
+
+  if (url === "/api/mobile/safe-space/cases") {
+    if (method === "get") return ok(config, cases.map(toListItem));
+    if (method === "post") {
+      const categoryId = Number(formValue(config.data, "categoryId") ?? 7);
+      const created: SafeSpaceCaseDetailDto = {
+        id: nextId++,
+        categoryId,
+        categoryName: CATEGORIES.find((c) => c.id === categoryId)?.name ?? "Something else",
+        description: formValue(config.data, "description") ?? "",
+        status: 1,
+        shareIdentity: formValue(config.data, "shareIdentity") === "true",
+        isUrgent: formValue(config.data, "isUrgent") === "true",
+        createdAt: new Date().toISOString(),
+        attachments: [],
+        messages: [],
+      };
+      cases.unshift(created);
+      return ok(config, { id: created.id });
+    }
+  }
+
+  const detail = url.match(/^\/api\/mobile\/safe-space\/cases\/(\d+)$/);
+  if (detail && method === "get") {
+    const found = cases.find((c) => c.id === Number(detail[1]));
+    return found ? ok(config, found) : notFound(config);
+  }
+
+  const messages = url.match(/^\/api\/mobile\/safe-space\/cases\/(\d+)\/messages$/);
+  if (messages && method === "post") {
+    const found = cases.find((c) => c.id === Number(messages[1]));
+    if (!found) return notFound(config);
+    const body = typeof config.data === "string" ? JSON.parse(config.data) : config.data;
+    const message = {
+      id: nextMessageId++,
+      fromStudent: true,
+      senderLabel: null,
+      text: String(body?.text ?? ""),
+      sentAt: new Date().toISOString(),
+    };
+    found.messages.push(message);
+    return ok(config, message);
+  }
+
+  return notFound(config);
+};

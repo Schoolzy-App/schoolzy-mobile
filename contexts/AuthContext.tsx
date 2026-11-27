@@ -23,6 +23,7 @@ import {
   unregisterForPushNotifications,
 } from "@/services/notifications";
 import { ApiError, type AppRole, type AuthSession, type AuthUser } from "@/types/api";
+import { DEMO_MODE, DEMO_STUDENT } from "@/services/demo/demoMode";
 import { resolveAppRole } from "@/utils/appRole";
 import { createLogger } from "@/utils/logger";
 
@@ -114,6 +115,14 @@ export function AuthProvider({
     let cancelled = false;
 
     (async () => {
+      // Demo mode (dev bundles only): start signed in as a made-up student.
+      if (DEMO_MODE) {
+        log.info("demo mode — signed in as a demo student, no server");
+        setUser(DEMO_STUDENT);
+        setAuthenticated(true);
+        setIsRestoring(false);
+        return;
+      }
       try {
         const session = await authApi.restoreSession();
         if (cancelled) return;

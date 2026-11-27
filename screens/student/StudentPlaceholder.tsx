@@ -36,7 +36,7 @@ export default function StudentPlaceholder({
   const { colors } = useTheme();
 
   return (
-    <ScreenTemplate title={title} scrollHeader>
+    <ScreenTemplate title={title} scrollHeader hideBack>
       <View style={styles.content}>
         {subtitle ? (
           <Text style={styles.subtitle} color={Palette.text.secondary}>

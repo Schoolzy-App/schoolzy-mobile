@@ -17,6 +17,8 @@ import {
   isMobileRoute,
 } from "./config";
 import { tokenStorage } from "./tokenStorage";
+import { demoAdapter } from "../demo/demoAdapter";
+import { DEMO_MODE } from "../demo/demoMode";
 
 const log = createLogger("api");
 
@@ -56,6 +58,9 @@ export const api: AxiosInstance = axios.create({
   timeout: API_TIMEOUT_MS,
   headers: { Accept: "application/json" },
 });
+
+// Demo mode (dev bundles only): answer from local made-up data, no network.
+if (DEMO_MODE) api.defaults.adapter = demoAdapter;
 
 // ─── Request: attach bearer token + api-version ──────────────────────────────
 api.interceptors.request.use((config) => {

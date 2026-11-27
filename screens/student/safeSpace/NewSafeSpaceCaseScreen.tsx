@@ -29,6 +29,7 @@ import type { StudentStackParamList } from "@/navigation/types";
 import { SAFE_SPACE_MAX_ATTACHMENTS } from "@/services/api";
 import type { UploadFile } from "@/services/api/multipart";
 import { ApiError } from "@/types/api";
+import { confirmAction } from "@/utils/confirm";
 
 type Props = NativeStackScreenProps<StudentStackParamList, "NewSafeSpaceCase">;
 
@@ -112,20 +113,20 @@ export default function NewSafeSpaceCaseScreen({ navigation }: Props) {
         ? "The school will see your name and class."
         : "The school will not see your name. You can still follow up here.";
 
-    Alert.alert("Send to the school?", `${who}\nYou can't change this later.`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Send",
-        onPress: () =>
-          submit({
-            categoryId: categoryId as number,
-            description: description.trim(),
-            shareIdentity: identity === "share",
-            isUrgent,
-            attachments: photos,
-          }),
-      },
-    ]);
+    confirmAction(
+      "Send to the school?",
+      `${who}
+You can't change this later.`,
+      "Send",
+      () =>
+        submit({
+          categoryId: categoryId as number,
+          description: description.trim(),
+          shareIdentity: identity === "share",
+          isUrgent,
+          attachments: photos,
+        }),
+    );
   };
 
   // ── Sent ─────────────────────────────────────────────────────────────────

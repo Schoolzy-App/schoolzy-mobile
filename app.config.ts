@@ -380,6 +380,15 @@ const configs: Record<string, ExpoConfig> = {
 export default ({ config }: ConfigContext): ExpoConfig => {
   const variant = process.env.APP_VARIANT ?? 'brighton';
   const appConfig = configs[variant] ?? configs.brighton;
+  // Local browser preview only (`EXPO_WEB_PREVIEW=1 npx expo start --web`).
+  // Store builds never set it, so they stay iOS + Android.
+  if (process.env.EXPO_WEB_PREVIEW === '1') {
+    return {
+      ...config,
+      ...appConfig,
+      platforms: [...(appConfig.platforms ?? []), 'web'],
+    };
+  }
   return { ...config, ...appConfig };
 };
 

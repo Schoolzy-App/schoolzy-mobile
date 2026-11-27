@@ -187,7 +187,12 @@ export function FloatingTabBar<Name extends string = TabName>({
           const onPress = () => openTab(tab);
 
           return (
-            <TabButton key={tab.name} isActive={isActive} onPress={onPress}>
+            <TabButton
+              key={tab.name}
+              label={tab.label}
+              isActive={isActive}
+              onPress={onPress}
+            >
               {isActive ? (
                 <View style={styles.activePill}>
                   <tab.Icon
@@ -289,10 +294,13 @@ export function StackTabBar({ active = "Home" }: { active?: TabName }) {
 
 function TabButton({
   children,
+  label,
   isActive,
   onPress,
 }: {
   children: React.ReactNode;
+  /** Read by screen readers — inactive tabs show only an icon. */
+  label?: string;
   isActive: boolean;
   onPress: () => void;
 }) {
@@ -309,7 +317,13 @@ function TabButton({
 
   return (
     <Animated.View style={{ transform: [{ scale }] }}>
-      <Pressable onPress={onPress} hitSlop={6}>
+      <Pressable
+        onPress={onPress}
+        hitSlop={6}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ selected: isActive }}
+      >
         {children}
       </Pressable>
     </Animated.View>

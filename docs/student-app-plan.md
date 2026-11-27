@@ -27,6 +27,21 @@ So the work is two tracks: **backend** (Schoolzy-LMS repo, mobile API) and
 **mobile** (this repo). Mobile screens for a feature can't ship before that
 feature's endpoints exist.
 
+## Demo mode (see the screens without a server)
+
+Run the student app in a browser with made-up data. No login, nothing is sent
+to any server:
+
+```
+$env:EXPO_WEB_PREVIEW="1"; $env:EXPO_PUBLIC_DEMO_MODE="student"; $env:EXPO_PUBLIC_ENABLE_STUDENT_APP="1"; $env:EXPO_PUBLIC_ENABLE_SAFE_SPACE="1"; npx expo start --web --port 19006
+```
+
+- `EXPO_WEB_PREVIEW` turns on web and stubs the native-only libraries
+  (`app.config.ts`, `metro.config.js`). Store builds never set it.
+- Demo mode only works in a development bundle (`__DEV__`), so a release
+  build can't start in it. The data is in `services/demo/demoAdapter.ts`.
+- Screenshots and a recording of the flow are in `docs/demo/student-app/`.
+
 ## Security model
 
 1. **The server decides, the app only routes.** The app reads `UserType` from
@@ -56,9 +71,9 @@ feature's endpoints exist.
 
 | # | Track | Task | Status |
 |---|---|---|---|
-| 0.1 | Backend | Allow `Student` in `ResolveMobileProfileAsync`; `ProfileId` = `Student.Id`, `ProfileName` = student name | todo |
-| 0.2 | Backend | `Student` / `Parent` authorization policies; apply `Parent` to all existing parent controllers | todo |
-| 0.3 | Backend | `StudentSelfResolver`: token → current `StudentSeason` (shared by all student endpoints) | todo |
+| 0.1 | Backend | Allow `Student` in `ResolveMobileProfileAsync`; `ProfileId` = `Student.Id`, `ProfileName` = student name | done (Schoolzy-LMS branch `feature/wellbeing-safe-space`) |
+| 0.2 | Backend | `Student` / `Parent` authorization policies; apply `Parent` to all existing parent controllers | done (Schoolzy-LMS branch `feature/wellbeing-safe-space`) |
+| 0.3 | Backend | `StudentSelfResolver`: token → current `StudentSeason` (shared by all student endpoints) | done (Schoolzy-LMS branch `feature/wellbeing-safe-space`) |
 | 0.4 | Mobile | Read `UserType`/`ProfileName` from login; store with the session | done |
 | 0.5 | Mobile | `role` in `AuthContext`; refuse unknown types; old stored sessions count as parent | done |
 | 0.6 | Mobile | `RootNavigator` switches between parent app and student app | done |
@@ -154,7 +169,7 @@ feature's endpoints exist.
 | 2.10 | Mobile | Attach files (PDF) — adds `expo-document-picker`, next store build |
 | 5.8 | Both | Newsletters for students (same screens as the parent app, student endpoint) |
 
-## Safe Space module (student wellbeing cases)
+## Safe Space (student side of the Wellbeing task)
 
 A private channel where a student tells the school about something affecting
 their wellbeing — bullying, harassment, abuse, feeling unsafe or down — and
@@ -163,102 +178,126 @@ chooses whether the school knows who they are.
 It's separate from the parent app's **Wellness** screens, which are the
 medical/health profile. Different module, different name.
 
+**Where it lives.** Safe Space has no web backend of its own. It's the
+student-facing source of **one Wellbeing task**: A4 in
+`Schoolzy-LMS/WebApp/docs/product/2026-11-27-uae-gap-tasks.md`. That task
+builds everything once:
+- one handler list
+- one case inbox with two sources: staff concerns, and student Safe Space
+  reports
+- case file (sessions, referral, closing)
+- mood check-in and surveys
+- counsellor booking
+- an aggregate report
+
+The student app only consumes that task's API. (Decided 2026-11-27 with the
+owner, so the base isn't built twice.)
+
 ### What the student can do (mobile)
 
-1. **Open Safe Space:** a card on Home. Their own cases, plus a short "who
+1. **Open Safe Space:** a card on Home. Their own reports, plus a short "who
    reads this" note.
-2. **New case:**
+2. **New report:**
    - Pick a category: Bullying, Harassment, Feeling unsafe, Stress or anxiety,
      Family or home, Online safety, Something else.
    - Write what happened.
    - Add up to 3 photos (optional).
    - Mark it urgent: "I need help today".
-3. **Choose who they are**, explicitly, for each case; there's no default:
+3. **Choose who they are**, explicitly, for each report; there's no default:
    - **Share my name.** The school sees name and class.
-   - **Hide my name.** The school sees the case but never who sent it.
-4. **Follow up:** the case has a status (Sent, Seen, In progress, Closed) and a
-   message thread with the school, which works for hidden-name cases too.
-5. **Urgent cases** show who to contact right away (school number, child
-   helpline 16000) on the confirmation screen, because a hidden-name case can't
-   be acted on in person.
+   - **Hide my name.** The school sees the report but never who sent it.
+4. **Follow up:** the report has a status (Sent, Seen, In progress, Closed)
+   and a message thread with the school, which works for hidden-name reports
+   too.
+5. **Urgent reports** show who to contact right away (school number, child
+   helpline 16000) on the confirmation screen, because a hidden-name report
+   can't be acted on in person.
 
-### Who can see cases (web)
+### Requirements on the shared Wellbeing backend
 
-- **Assigned people only, not a role.** A new `SafeSpaceHandlers` table
-  (`UserId`, `SchoolId`, `AddedByUserId`, `AddedAt`).
-  - A custom authorization requirement checks membership on every case
-    endpoint and page.
-  - Roles and screen permissions don't grant access. Being an admin or super
-    admin is not enough; you have to be on the list.
-- **Who manages the list:** one owner-level setting page.
+These student-side rules are requirements of the Wellbeing task. They aren't
+built separately here.
+
+**Who can see reports (built once under Wellbeing)**
+- **Named people only, not a role.** One handler list for all of Wellbeing.
+  This plan's earlier `SafeSpaceHandlers` table is now the shared list, for
+  example `WellbeingHandlers` (`UserId`, `SchoolId`, `AddedByUserId`,
+  `AddedAt`).
+  - A membership check runs on every case endpoint and page.
+  - Admins and super admins don't get in by role; they have to be on the list.
+- **The list** is managed on one owner-level page.
   - Every add or remove is written to the system log.
-  - The handlers already on the list get a notification, so nobody can add
-    themselves quietly.
-- **Every time a case is opened, it's logged** (who, when). Handlers can see
-  that log for their school.
-- **Handler web pages:**
-  - Case inbox: urgent first, then new; filter by status and category.
-  - Case detail: thread, status change, internal notes only handlers see.
-  - Handler list (owner only).
-- **Notifications to handlers** (web, plus e-mail if wanted) never include the
-  case text or the student's name, only "New Safe Space case (urgent)".
+  - The handlers already on the list are notified.
+- **Opening a case is logged** (who, when), and handlers can see that log.
+- **Safe Space reports land in the Wellbeing inbox.** Their source is
+  `SafeSpace`, next to the staff-concern source. They follow the same inbox
+  rules: urgent first, status and category filters, a thread, internal notes.
+- **Handler notifications never carry report text or a student's name.**
+- **Naming of tables, policies and the source value** is decided in the
+  Wellbeing task. The names here are suggestions.
 
-### How "hide my name" is kept
-
-- **The case row has no student id.** Ownership goes in a separate
-  `SafeSpaceCaseOwners` table as `HMAC(userId, server secret)`. A
-  handler's query never joins it.
-  - The student's "my cases" query hashes their own id to find their cases.
+**How "hide my name" is kept**
+- **A hidden-name report has no student id on its row.** Ownership goes in a
+  separate owner table as `HMAC(userId, server secret)`, which handler queries
+  never join.
+  - The student's "my reports" query hashes their own id to find them.
   - Replies reach the student the same way.
 - **Nothing else gives the student away:**
-  - No class, grade or device info is stored on a hidden-name case.
+  - No class, grade or device info is stored on a hidden-name report.
   - Photos are re-encoded on the server to strip EXIF, since photos carry GPS
     location and phone model.
   - The created time is shown to handlers rounded to the hour.
 - **Push notifications to the student** say only "You have a reply in Safe
-  Space", with no case text, in case someone else sees the lock screen.
+  Space", with no report text, in case someone else sees the lock screen.
 - **What this does not protect against:** someone with both the database and
-  the server secret could match hashes to students. The note in the app says
-  "the school can't see your name". It doesn't promise more than that.
-- **Shared-name cases** store the student id normally, so handlers can act in
-  person.
+  the server secret could match hashes to students. The app says "the school
+  can't see your name" and promises nothing more.
+- **Shared-name reports** store the student id normally. A handler can
+  attach one to that student's Wellbeing case file.
+- **Hidden-name reports are never attached to a case file.**
 
-### API (mobile, `Student` policy)
+### API the student app expects (mobile, `Student` policy)
+
+> **Built (2026-11-27):** the final contract is in [`wellbeing-api-spec.md`](wellbeing-api-spec.md)
+> (Schoolzy-LMS branch `feature/wellbeing-safe-space`). Routes below are unchanged; shapes differ
+> slightly (`canReply`, `caseId` only in the route). Mood, surveys and counsellor booking are under
+> `api/mobile/wellbeing`; push types 30/31 are listed there.
+
+Served by the Wellbeing backend. The routes below are what the mobile screens
+are built against; if the Wellbeing task picks other routes, only
+`services/api/safeSpace.ts` and `types/api/safeSpace.ts` change.
 
 | Method | Route | Notes |
 |---|---|---|
 | GET | `api/mobile/safe-space/categories` | `[{ id, name }]` |
-| GET | `api/mobile/safe-space/cases` | the student's own cases, newest first |
+| GET | `api/mobile/safe-space/cases` | the student's own reports, newest first |
 | GET | `api/mobile/safe-space/cases/{id}` | detail + messages; 404 if not theirs |
 | POST | `api/mobile/safe-space/cases` | multipart: `categoryId`, `description`, `shareIdentity`, `isUrgent`, `attachments[]` (≤3 images); `Idempotency-Key` |
 | POST | `api/mobile/safe-space/cases/{id}/messages` | `{ text }`; refused when Closed |
 | GET | `api/mobile/safe-space/cases/{id}/attachments/{attachmentId}` | binary |
 
-Shapes are in `types/api/safeSpace.ts`; the mobile screens are built against
-them.
-
 ### Tasks
 
-| # | Track | Task | Status |
-|---|---|---|---|
-| S.1 | Backend | Entities: `SafeSpaceCase`, `SafeSpaceCaseOwner` (HMAC), `SafeSpaceMessage`, `SafeSpaceAttachment`, `SafeSpaceHandler`, `SafeSpaceAccessLog`, categories lookup; migration | todo |
-| S.2 | Backend | `SafeSpaceHandlerRequirement` authorization handler (membership, not role) | todo |
-| S.3 | Backend | Mobile student endpoints above; EXIF strip; idempotent create | todo |
-| S.4 | Web | Handler inbox, case detail (thread, status, internal notes), access log | todo |
-| S.5 | Web | Owner page to assign handlers; audit + notify existing handlers | todo |
-| S.6 | Backend | Notifications without case content (handlers + student push) | todo |
-| S.7 | Mobile | API types, service, hooks | done |
-| S.8 | Mobile | Safe Space home (my cases), New case form, Case detail with thread | done |
-| S.9 | Mobile | Push routing for "reply in Safe Space" | todo |
+The handler list, inbox, case detail, access log, handler-list page, and
+the backend for reports, threads and notifications are all **Wellbeing task
+(A4) work**, so they aren't listed here. What stays here is the student app.
+
+| # | Track | Task | Depends on | Status |
+|---|---|---|---|---|
+| S.1 | Mobile | API types, service, hooks | — | done |
+| S.2 | Mobile | Safe Space home (my reports), New report form, Report detail with thread | — | done |
+| S.3 | Mobile | Switch to the final Wellbeing routes and shapes (see `wellbeing-api-spec.md`); test end to end | Wellbeing mobile API (built, PR to Dev) | todo |
+| S.4 | Mobile | Push routing for "reply in Safe Space" | Wellbeing student push | todo |
+| S.5 | Mobile | Turn on `safeSpace` per app | S.3 | todo |
 
 ### Open questions for the school
 
-- **Child protection.** If a hidden-name case says a child is in danger, what
-  does the school's policy say? The design can't reveal the name, so the
+- **Child protection.** If a hidden-name report says a child is in danger,
+  what does the school's policy say? The design can't reveal the name, so the
   urgent screen points the student to people who can act right away. Someone
   at the school should approve that wording.
-- **Who handles cases when the assigned people are away.** A second handler,
-  or e-mail forwarding?
+- **Who handles reports when the assigned people are away.** A second handler,
+  or e-mail forwarding? (Shared with the Wellbeing task.)
 - **Should parents ever be told?** As designed, never automatically.
 - **Arabic copy** for the whole module. The wording here matters more than
   anywhere else in the app.

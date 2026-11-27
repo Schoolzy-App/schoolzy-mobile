@@ -8,12 +8,13 @@ import {
   type Icon,
 } from "phosphor-react-native";
 import React, { useCallback } from "react";
-import { Alert, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/ui";
 import { Palette, Radius, Shadow } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import type { StudentStackParamList } from "@/navigation/types";
+import { confirmAction } from "@/utils/confirm";
 
 import StudentPlaceholder from "./StudentPlaceholder";
 
@@ -24,10 +25,13 @@ export default function StudentAccountScreen() {
     useNavigation<NativeStackNavigationProp<StudentStackParamList>>();
 
   const confirmLogout = useCallback(() => {
-    Alert.alert("Log out", "Are you sure you want to log out?", [
-      { text: "Cancel", style: "cancel" },
-      { text: "Log out", style: "destructive", onPress: () => logout() },
-    ]);
+    confirmAction(
+      "Log out",
+      "Are you sure you want to log out?",
+      "Log out",
+      () => logout(),
+      true,
+    );
   }, [logout]);
 
   return (
