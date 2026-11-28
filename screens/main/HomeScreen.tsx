@@ -47,6 +47,16 @@ import type {
 const PARENTS_EVENING_CODES = new Set(["parents-evening", "parents-evenings"]);
 
 /**
+ * True for a Home item (alert, glance tile, upcoming row) that belongs to
+ * Parents' Evening: by its catalogue code, its type, or the route it opens.
+ */
+function isParentsEveningItem(item: { code?: string; type?: string; route?: string }): boolean {
+  if (item.code && PARENTS_EVENING_CODES.has(item.code.toLowerCase())) return true;
+  const text = `${item.type ?? ""} ${item.route ?? ""}`.toLowerCase();
+  return /parents?[-_ ]?evening/.test(text);
+}
+
+/**
  * Catalogue codes that don't need a child.
  *
  * The payload's `scope` is authoritative; this is only the fallback for a
@@ -84,6 +94,24 @@ export default function HomeScreen() {
         (action) => parentsEveningOn || !PARENTS_EVENING_CODES.has(action.code),
       ),
     [data?.quickActions, parentsEveningOn],
+  );
+  // While off, its alerts, tiles and upcoming rows (and the counts they
+  // carry) are hidden too, not just made inert.
+  const attention = useMemo(
+    () =>
+      (data?.attention ?? []).filter(
+        (item) =>
+          parentsEveningOn || !isParentsEveningItem({ code: item.actionCode, type: item.type }),
+      ),
+    [data?.attention, parentsEveningOn],
+  );
+  const glance = useMemo(
+    () => (data?.glance ?? []).filter((tile) => parentsEveningOn || !isParentsEveningItem(tile)),
+    [data?.glance, parentsEveningOn],
+  );
+  const upcoming = useMemo(
+    () => (data?.upcoming ?? []).filter((item) => parentsEveningOn || !isParentsEveningItem(item)),
+    [data?.upcoming, parentsEveningOn],
   );
 
   const [editing, setEditing] = useState(false);
@@ -304,9 +332,22 @@ export default function HomeScreen() {
       await setQuickActionsCleared(items.length === 0);
       setCleared(items.length === 0);
 
+      // While Parents' Evening is switched off its actions are hidden from
+      // the editor, not removed: keep any the parent had pinned at the end,
+      // so they come back when the school switches it on again.
+      const hidden =
+        parentsEveningOn || items.length === 0
+          ? []
+          : (data?.quickActions ?? [])
+              .filter((action) => PARENTS_EVENING_CODES.has(action.code))
+              .map((action) => ({
+                code: action.code,
+                pinnedStudentId: action.pinnedStudentId,
+              }));
+
       try {
         await saveQuickActions({
-          items: items.map((item, index) => ({
+          items: [...items, ...hidden].map((item, index) => ({
             code: item.code,
             order: index + 1,
             pinnedStudentId: item.pinnedStudentId,
@@ -319,7 +360,7 @@ export default function HomeScreen() {
       }
       setEditing(false);
     },
-    [saveQuickActions],
+    [saveQuickActions, parentsEveningOn, data?.quickActions],
   );
 
   const handleResetActions = useCallback(async () => {
@@ -377,7 +418,7 @@ export default function HomeScreen() {
           {/* Held back until the dashboard loads, so the quiet state doesn't
               flash before real attention items arrive. */}
           {data ? (
-            <AttentionCard items={data.attention} onAction={handleAttention} />
+            <AttentionCard items={attention} onAction={handleAttention} />
           ) : null}
         </View>
       }
@@ -404,8 +445,8 @@ export default function HomeScreen() {
                 onSelect={handleChild}
               />
 
-              {data.glance.length ? (
-                <GlanceGrid tiles={data.glance} onSelect={handleTile} />
+              {glance.length ? (
+                <GlanceGrid tiles={glance} onSelect={handleTile} />
               ) : null}
 
               <NewsletterList
@@ -421,7 +462,7 @@ export default function HomeScreen() {
               />
 
               <UpcomingList
-                items={data.upcoming}
+                items={upcoming}
                 onSelect={handleUpcoming}
               />
             </>
