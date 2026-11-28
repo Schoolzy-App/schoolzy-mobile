@@ -1,10 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { studentSelfApi } from "@/services/api";
 import type {
+  StudentDashboardDto,
   StudentGradesDto,
   StudentHomeDto,
   StudentTodoDto,
+  StudentWeekTimetableDto,
   SubjectPageDto,
   SubjectPeopleDto,
 } from "@/types/api";
@@ -16,6 +18,32 @@ export function useStudentHome() {
   return useQuery<StudentHomeDto, Error>({
     queryKey: queryKeys.student.home(),
     queryFn: () => studentSelfApi.home(),
+  });
+}
+
+/**
+ * GET /api/mobile/student/dashboard — the whole Home page. Always re-checked
+ * on focus: attendance, the next lesson and the bell badge change during the day.
+ */
+export function useStudentDashboard() {
+  return useQuery<StudentDashboardDto, Error>({
+    queryKey: queryKeys.student.dashboard(),
+    queryFn: () => studentSelfApi.dashboard(),
+    staleTime: 30_000,
+  });
+}
+
+/**
+ * GET /api/mobile/student/timetable/week — `date` is any day of the week
+ * ("yyyy-MM-dd"), undefined for this week. The previous week stays on screen
+ * while the next one loads.
+ */
+export function useStudentTimetableWeek(date?: string) {
+  return useQuery<StudentWeekTimetableDto, Error>({
+    queryKey: queryKeys.student.timetableWeek(date),
+    queryFn: () => studentSelfApi.timetableWeek(date),
+    placeholderData: keepPreviousData,
+    staleTime: 10 * 60_000,
   });
 }
 

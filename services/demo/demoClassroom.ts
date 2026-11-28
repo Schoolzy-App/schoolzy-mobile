@@ -1,6 +1,7 @@
 import type {
   ClassworkItemDto,
   ClassworkStatus,
+  StudentDashboardDto,
   StudentGradesDto,
   StudentHomeDto,
   StudentTodoDto,
@@ -187,4 +188,85 @@ export function demoGrades(): StudentGradesDto {
       };
     }),
   };
+}
+
+/** Today's lessons for the demo Home: period 2 is running, period 3 is next. */
+const DEMO_PERIODS = [
+  { periodNumber: 1, startTime: "08:00", endTime: "08:45", subjectName: "Science", teacherName: "Ms. Nour Samir", colorKey: "green" },
+  { periodNumber: 2, startTime: "08:50", endTime: "09:35", subjectName: "English", teacherName: "Ms. Sarah Lewis", colorKey: "amber" },
+  { periodNumber: 3, startTime: "10:15", endTime: "11:00", subjectName: "Mathematics", teacherName: "Mr. Karim Adel", colorKey: "blue" },
+  { periodNumber: 4, startTime: "11:05", endTime: "11:50", subjectName: "Arabic", teacherName: "Mr. Hany Fathy", colorKey: "purple" },
+  { periodNumber: 5, startTime: "12:20", endTime: "13:05", subjectName: "Science", teacherName: "Ms. Nour Samir", colorKey: "green" },
+  { periodNumber: 6, startTime: "13:10", endTime: "13:55", subjectName: "PE", teacherName: "Mr. Ali Samy", colorKey: "grey" },
+];
+
+/**
+ * GET student/dashboard in demo mode, picked with the server's rules
+ * (StudentDashboardSelfController): due soon = missing first, then nearest;
+ * latest results = newest graded first; average over everything graded.
+ *
+ * Try the edge cases from the browser console, then pull to refresh:
+ * `__schoolzyDemoDashboard = { behaviour: null, failedSections: ["today"] }`.
+ */
+export function demoDashboard(): StudentDashboardDto {
+  const todo = demoTodo();
+  const dueSoon = [
+    ...todo.missing.sort((a, b) => (a.item.endDate ?? "9").localeCompare(b.item.endDate ?? "9")),
+    ...todo.assigned,
+  ].slice(0, 3);
+  const graded = ITEMS.filter((i) => i.score != null);
+  const latestResults = [...graded]
+    .sort((a, b) => (b.endDate ?? b.postedAt).localeCompare(a.endDate ?? a.postedAt))
+    .slice(0, 3)
+    .map((i) => ({ item: i, subjectName: subjectOf(i.subjectId).name, colorHex: subjectOf(i.subjectId).color }));
+  const home = demoHome("");
+  const avg = averagePercent(ITEMS);
+
+  const base: StudentDashboardDto = {
+    header: {
+      fullName: "Malek Ahmed Hassan",
+      initials: "MA",
+      code: "S-24-0187",
+      yearGroup: "Year 8",
+      className: "8B",
+      academicYear: "2026/2027",
+      photoUrl: null,
+    },
+    today: {
+      date: schoolDate(0, 0, 0),
+      attendance: "present",
+      periods: DEMO_PERIODS,
+      currentPeriodNumber: 2,
+      nextPeriodNumber: 3,
+    },
+    attendance: { percentage: 96, presentDays: 48, absentDays: 2, recordedDays: 50 },
+    behaviour: {
+      net: 34,
+      merit: 40,
+      demerit: 6,
+      lastSevenDays: 5,
+      houseName: "Falcons",
+      houseColour: "#2E9E6B",
+      houseRank: 1,
+      houseCount: 4,
+    },
+    unreadNotifications: 3,
+    work: { dueThisWeek: home.dueThisWeek, missing: home.missing },
+    dueSoon,
+    latestResults,
+    averagePercent: avg == null ? null : Math.round(avg * 10) / 10,
+    subjects: home.subjects.map((s) => ({
+      subjectId: s.subjectId,
+      name: s.name,
+      colorHex: s.colorHex,
+      iconKey: s.iconKey,
+      doneCount: s.doneCount,
+      totalCount: s.totalCount,
+    })),
+    failedSections: [],
+  };
+  const overrides =
+    (globalThis as { __schoolzyDemoDashboard?: Partial<StudentDashboardDto> })
+      .__schoolzyDemoDashboard ?? {};
+  return { ...base, ...overrides };
 }

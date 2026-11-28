@@ -1,8 +1,10 @@
 import type {
+  StudentDashboardDto,
   StudentGradesDto,
   StudentHomeDto,
   StudentMeDto,
   StudentTodoDto,
+  StudentWeekTimetableDto,
   SubjectPageDto,
   SubjectPeopleDto,
 } from "@/types/api";
@@ -21,6 +23,19 @@ export const studentSelfApi = {
 
   home(): Promise<StudentHomeDto> {
     return request<StudentHomeDto>({ method: "GET", url: ROUTES.student.home });
+  },
+
+  dashboard(): Promise<StudentDashboardDto> {
+    return request<StudentDashboardDto>({ method: "GET", url: ROUTES.student.dashboard });
+  },
+
+  /** `date` is any day of the wanted week, "yyyy-MM-dd"; omitted = this week. */
+  timetableWeek(date?: string): Promise<StudentWeekTimetableDto> {
+    return request<StudentWeekTimetableDto>({
+      method: "GET",
+      url: ROUTES.student.timetableWeek,
+      params: date ? { date } : undefined,
+    });
   },
 
   subject(subjectId: number): Promise<SubjectPageDto> {

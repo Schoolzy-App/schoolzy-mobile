@@ -113,6 +113,8 @@ export {
 export { useStudentMe, selectStudentMe, type StudentMe } from "./useStudentMe";
 export {
   useStudentHome,
+  useStudentDashboard,
+  useStudentTimetableWeek,
   useStudentSubject,
   useStudentSubjectPeople,
   useStudentTodo,
