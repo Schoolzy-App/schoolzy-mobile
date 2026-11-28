@@ -118,7 +118,7 @@ homework and exam screens come with phases 2 and 3.
 | 2.1 | Backend | `GET student/homeworks` (paged), `GET student/homeworks/{id}` (instructions, attachments, questions without answers) |
 | 2.2 | Backend | `POST student/homeworks/{id}/submit` — same DTO as the web (`StudentHomeworkSubmitDto`), idempotent, one submission |
 | 2.3 | Backend | `GET student/homeworks/submissions/{id}/grade` |
-| 2.4 | Mobile | Question components for all 7 types: MCQ, True/False, Short answer, Essay, True/False with correction, Multiple answers, Sentence matching |
+| 2.4 | Mobile | Question components for all 7 types: MCQ, True/False, Short answer, Essay, True/False with correction, Multiple answers, Sentence matching — in review: `components/questions/QuestionView.tsx`, app model `types/questions.ts`, answer → web `StudentAnswerItemDto` in `utils/questionAnswers.ts`; demo-only preview from Account. The API mapper comes with the homework hand-off doc |
 | 2.5 | Mobile | Homework list + details + attachments (reuse `PdfScreen`) |
 | 2.6 | Mobile | Answer and submit flow (draft kept locally until submit, confirm dialog, `useIdempotentMutation`) |
 | 2.7 | Mobile | My grade screen (score, feedback, answer vs correct) |

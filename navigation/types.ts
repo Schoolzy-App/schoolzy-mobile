@@ -258,6 +258,8 @@ export type StudentStackParamList = {
   /** Name and colour come from the Home card so the header shows at once. */
   StudentSubject: { subjectId: number; name: string; colorHex: string };
   StudentGrades: undefined;
+  /** Demo mode only: every question type (shared question components). */
+  QuestionsPreview: undefined;
   /** Safe Space — student wellbeing cases. */
   SafeSpace: undefined;
   NewSafeSpaceCase: undefined;

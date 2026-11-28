@@ -2,6 +2,7 @@ import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
   BellIcon,
+  ListNumbersIcon,
   LockKeyIcon,
   SignOutIcon,
   type Icon,
@@ -15,6 +16,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useStudentMe } from "@/hooks";
 import type { StudentStackParamList } from "@/navigation/types";
+import { DEMO_MODE } from "@/services/demo/demoMode";
 import { confirmAction } from "@/utils/confirm";
 
 import StudentPlaceholder from "./StudentPlaceholder";
@@ -55,6 +57,13 @@ export default function StudentAccountScreen() {
         Icon={LockKeyIcon}
         onPress={() => navigation.navigate("ChangePassword")}
       />
+      {DEMO_MODE ? (
+        <Row
+          label="Question types (demo)"
+          Icon={ListNumbersIcon}
+          onPress={() => navigation.navigate("QuestionsPreview")}
+        />
+      ) : null}
       <Row label="Log out" Icon={SignOutIcon} onPress={confirmLogout} danger />
     </StudentPlaceholder>
   );
