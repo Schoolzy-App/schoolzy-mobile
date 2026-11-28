@@ -103,3 +103,13 @@ export {
   ensureFeatures,
 } from "./useFeatures";
 export { useStudentReports } from "./useStudentReports";
+export {
+  useCounsellorAppointmentsEnabled,
+  isCounsellorAppointmentsEnabled,
+  useCounsellorAppointments,
+  useCounsellors,
+  useCounsellorSlots,
+  useCounsellorAppointment,
+  useBookCounsellorAppointment,
+  useCancelCounsellorAppointment,
+} from "./useCounsellorAppointments";

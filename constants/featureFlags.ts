@@ -81,6 +81,19 @@ export const FeatureFlags = {
   ),
 
   /**
+   * Whether counsellor appointments are offered to parents (More menu,
+   * Account tile, quick action, notification taps). On by default; the
+   * school's `wellbeing` switch must also be on — read the effective value
+   * with `useCounsellorAppointmentsEnabled()` / `isCounsellorAppointmentsEnabled()`.
+   *
+   * Override with `EXPO_PUBLIC_ENABLE_COUNSELLOR_APPOINTMENTS=0`.
+   */
+  counsellorAppointments: envFlag(
+    process.env.EXPO_PUBLIC_ENABLE_COUNSELLOR_APPOINTMENTS,
+    appFeatures.counsellorAppointments,
+  ),
+
+  /**
    * Which payment methods are offered on the Payment Details screen.
    *
    * Only InstaPay is live today — Apple Pay and the in-app wallet have no

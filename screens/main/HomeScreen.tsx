@@ -20,6 +20,7 @@ import { QueryState, ScreenTemplate } from "@/components/ui";
 import { Radius, Spacing } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import {
+  useCounsellorAppointmentsEnabled,
   useCurrentUser,
   useParentDashboard,
   useQuickActionsCatalog,
@@ -40,6 +41,17 @@ import type {
   GlanceTile,
   QuickAction,
 } from "@/services/mappers";
+
+/**
+ * Catalogue codes that open Counsellor appointments. The server catalogue
+ * has none yet; these are accepted so a code added later works and is
+ * hidden with the school's Wellbeing switch.
+ */
+const COUNSELLOR_CODES = new Set([
+  "counsellor",
+  "counsellor-appointment",
+  "counsellor-appointments",
+]);
 
 /**
  * Catalogue codes that don't need a child.
@@ -69,6 +81,18 @@ export default function HomeScreen() {
 
   const { data, isLoading, error, refetch } = useParentDashboard();
 
+  // Counsellor appointments need the build flag and the school's Wellbeing
+  // switch; while off, their quick action is hidden and a stale tap goes
+  // nowhere.
+  const counsellorOn = useCounsellorAppointmentsEnabled();
+  const quickActions = useMemo(
+    () =>
+      (data?.quickActions ?? []).filter(
+        (action) => counsellorOn || !COUNSELLOR_CODES.has(action.code),
+      ),
+    [data?.quickActions, counsellorOn],
+  );
+
   const [editing, setEditing] = useState(false);
   /**
    * `undefined` until the stored preference is read. The server hands back
@@ -89,6 +113,13 @@ export default function HomeScreen() {
 
   // Only fetched once the editor is open — nothing on Home needs it.
   const catalog = useQuickActionsCatalog(editing);
+  const catalogActions = useMemo(
+    () =>
+      (catalog.data ?? []).filter(
+        (action) => counsellorOn || !COUNSELLOR_CODES.has(action.code),
+      ),
+    [catalog.data, counsellorOn],
+  );
   const { mutateAsync: saveQuickActions, isPending: isSavingActions } =
     useSaveQuickActions();
   const { mutateAsync: resetQuickActions } = useResetQuickActions();
@@ -207,6 +238,16 @@ export default function HomeScreen() {
    */
   const runAction = useCallback(
     (code: string, label: string, studentId: number | null) => {
+      if (COUNSELLOR_CODES.has(code)) {
+        // Off: swallow the tap instead of falling through to a child. The
+        // screen has its own child switcher, so a pin only preselects.
+        if (counsellorOn) {
+          navigation.navigate("CounsellorAppointments", {
+            studentId: childBySeason(studentId)?.studentId,
+          });
+        }
+        return;
+      }
       if (openForParent(code)) return;
 
       const direct =
@@ -223,7 +264,7 @@ export default function HomeScreen() {
         run: (child) => openForChild(code, child),
       });
     },
-    [openForParent, childBySeason, children, openForChild],
+    [openForParent, childBySeason, children, openForChild, counsellorOn, navigation],
   );
 
   const handleQuickAction = useCallback(
@@ -275,9 +316,22 @@ export default function HomeScreen() {
       await setQuickActionsCleared(items.length === 0);
       setCleared(items.length === 0);
 
+      // While Counsellor is switched off its actions are hidden from the
+      // editor, not removed: keep any the parent had pinned at the end, so
+      // they come back when the school switches it on again.
+      const hidden =
+        counsellorOn || items.length === 0
+          ? []
+          : (data?.quickActions ?? [])
+              .filter((action) => COUNSELLOR_CODES.has(action.code))
+              .map((action) => ({
+                code: action.code,
+                pinnedStudentId: action.pinnedStudentId,
+              }));
+
       try {
         await saveQuickActions({
-          items: items.map((item, index) => ({
+          items: [...items, ...hidden].map((item, index) => ({
             code: item.code,
             order: index + 1,
             pinnedStudentId: item.pinnedStudentId,
@@ -290,7 +344,7 @@ export default function HomeScreen() {
       }
       setEditing(false);
     },
-    [saveQuickActions],
+    [saveQuickActions, counsellorOn, data?.quickActions],
   );
 
   const handleResetActions = useCallback(async () => {
@@ -362,7 +416,7 @@ export default function HomeScreen() {
                   parent who cleared their list gets the empty line, not the
                   defaults the server returns for them. */}
               <QuickActionsRow
-                actions={cleared ? [] : data.quickActions}
+                actions={cleared ? [] : quickActions}
                 ready={cleared !== undefined}
                 pinnedNames={pinnedNames}
                 onSelect={handleQuickAction}
@@ -402,8 +456,8 @@ export default function HomeScreen() {
 
       <CustomizeQuickActions
         visible={editing}
-        current={cleared ? [] : (data?.quickActions ?? [])}
-        catalog={catalog.data ?? []}
+        current={cleared ? [] : quickActions}
+        catalog={catalogActions}
         students={children}
         isSaving={isSavingActions}
         onSave={handleSaveActions}

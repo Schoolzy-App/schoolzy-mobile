@@ -80,6 +80,11 @@ export const NotificationType = {
   GateRequestSubmitted: 14,
   GateRequestConfirmed: 15,
   GateRequestCancelled: 16,
+  /**
+   * Wellbeing. A parent gets it only for their counsellor appointments
+   * (booked / answered); the reference is the appointment id.
+   */
+  Wellbeing: 30,
 } as const;
 
 export type NotificationType =

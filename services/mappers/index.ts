@@ -194,3 +194,14 @@ export {
   selectStudentReports,
 } from "./reports";
 export type { ReportChip, StudentReport, StudentReports } from "./reports";
+
+export {
+  counsellorStatusLabel,
+  counsellorStatusTone,
+  counsellorPeriodLabel,
+  counsellorDayLabel,
+  counsellorAppointmentWhen,
+  localDatePart,
+  localTimePart,
+} from "./counsellorAppointments";
+export type { CounsellorTone } from "./counsellorAppointments";
