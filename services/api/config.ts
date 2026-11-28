@@ -59,6 +59,8 @@ export const ROUTES = {
   /** Name, user type and gender of the signed-in parent/relative. */
   currentUser: "/api/v1/home/current-user",
   ping: "/api/v1/Ping",
+  /** The school's mobile feature switches; anonymous. */
+  features: "/api/v1/features",
   students: {
     list: "/api/mobile/students",
     profile: (studentSeasonId: number) =>
@@ -88,6 +90,13 @@ export const ROUTES = {
       `/api/mobile/reports/${reportId}/file`,
     reportFile: (studentSeasonId: number, reportId: number) =>
       `/api/mobile/students/${studentSeasonId}/reports/${reportId}/file`,
+    /** Points, house, certificates and paged history for the year. */
+    behaviour: (studentSeasonId: number) =>
+      `/api/mobile/students/${studentSeasonId}/behaviour`,
+  },
+  settings: {
+    /** GET / PUT — which behaviour pushes this parent gets. */
+    behaviourNotifications: "/api/mobile/settings/behaviour-notifications",
   },
   parentDashboard: {
     /** The whole Home screen in one request. `date` is optional. */

@@ -1,4 +1,10 @@
-export { api, request, requestRaw, setUnauthorizedHandler } from "./client";
+export {
+  api,
+  request,
+  requestRaw,
+  setFeatureDisabledHandler,
+  setUnauthorizedHandler,
+} from "./client";
 export { API_BASE_URL, API_VERSION, ROUTES } from "./config";
 export { tokenStorage } from "./tokenStorage";
 
@@ -18,3 +24,5 @@ export { notificationsApi } from "./notifications";
 export { homeApi, pingApi, currentUserApi } from "./misc";
 export { timetableApi } from "./timetable";
 export { walletApi } from "./wallet";
+export { behaviourApi, BEHAVIOUR_PAGE_SIZE } from "./behaviour";
+export { featuresApi } from "./features";
