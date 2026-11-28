@@ -138,6 +138,16 @@ export const ROUTES = {
     cancel: (id: number) => `/api/mobile/gate-requests/${id}/cancel`,
     otp: (id: number) => `/api/mobile/gate-requests/${id}/otp`,
   },
+  /** Parents' Evening booking. Not under /api/mobile, so no api-version param. */
+  parentsEvening: {
+    list: "/api/v1/parent/parents-evenings",
+    teachers: (eveningId: number, studentId: number) =>
+      `/api/v1/parent/parents-evenings/${eveningId}/students/${studentId}/teachers`,
+    myBookings: "/api/v1/parent/parents-evenings/my-bookings",
+    book: "/api/v1/parent/parents-evenings/bookings",
+    booking: (bookingId: number) =>
+      `/api/v1/parent/parents-evenings/bookings/${bookingId}`,
+  },
   documentRequests: {
     createOptions: "/api/mobile/document-requests/create-options",
     list: "/api/mobile/document-requests",

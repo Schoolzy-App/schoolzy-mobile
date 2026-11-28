@@ -103,3 +103,11 @@ export {
   ensureFeatures,
 } from "./useFeatures";
 export { useStudentReports } from "./useStudentReports";
+export {
+  useParentsEvenings,
+  useParentsEveningTeachers,
+  useParentsEveningBookings,
+  useBookParentsEvening,
+  useChangeParentsEveningBooking,
+  useCancelParentsEveningBooking,
+} from "./useParentsEvening";

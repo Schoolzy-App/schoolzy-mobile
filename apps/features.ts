@@ -23,6 +23,12 @@ export interface AppFeatures {
    * stays either way.
    */
   gateRequestsTab: boolean;
+  /**
+   * Parents' Evening booking: the More-menu and Account entries, the
+   * quick action and opening type-30 notifications. The screens stay
+   * registered either way.
+   */
+  parentsEvening: boolean;
   /** Payment methods offered on the Payment Details screen. */
   paymentMethods: {
     applePay: boolean;
@@ -40,6 +46,7 @@ export const DEFAULT_FEATURES: AppFeatures = {
   chatTab: false,
   requestsTab: true,
   gateRequestsTab: true,
+  parentsEvening: true,
   paymentMethods: {
     // InstaPay -> POST /student-payments/online (proof upload, starts Pending).
     // Wallet   -> POST /student-payments/wallet (completes immediately).

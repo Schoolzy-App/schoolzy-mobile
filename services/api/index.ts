@@ -14,6 +14,7 @@ export { agendaApi } from "./agenda";
 export { complaintsApi, COMPLAINTS_PAGE_SIZE } from "./complaints";
 export { gateRequestsApi, GATE_REQUESTS_PAGE_SIZE } from "./gateRequests";
 export { documentRequestsApi } from "./documentRequests";
+export { parentsEveningApi } from "./parentsEvening";
 export { newslettersApi } from "./newsletters";
 export { parentDashboardApi } from "./parentDashboard";
 export { parentProfileApi, resolvePhotoUrl } from "./parentProfile";

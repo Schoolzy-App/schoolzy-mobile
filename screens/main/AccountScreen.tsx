@@ -4,6 +4,7 @@ import {
   ArrowUUpLeftIcon,
   BellSimpleIcon,
   CaretRightIcon,
+  ChalkboardTeacherIcon,
   ChatCircleTextIcon,
   ClipboardTextIcon,
   DoorOpenIcon,
@@ -20,6 +21,7 @@ import { Alert, Pressable, StyleSheet, Switch, View } from "react-native";
 
 import type { ColorPalette } from "@/apps";
 import { ScreenTemplate, Text } from "@/components/ui";
+import { FeatureFlags } from "@/constants/featureFlags";
 import { Palette, Radius, Spacing, Type } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
@@ -32,6 +34,7 @@ import {
   useGuardianStudentsRaw,
   useParentInfo,
   useRelatives,
+  useServerFeature,
   useStudents,
   useStyles,
 } from "@/hooks";
@@ -67,6 +70,9 @@ export default function AccountScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const biometric = useBiometricSetting();
+  // Build flag and the school's switch.
+  const parentsEveningServerOn = useServerFeature("parentsEvening");
+  const parentsEveningOn = FeatureFlags.parentsEvening && parentsEveningServerOn;
 
   // Enrollment can change while Account is in the stack behind another screen
   // (a password change clears it), so re-read it whenever Account is shown.
@@ -307,6 +313,27 @@ export default function AccountScreen() {
               </Text>
               <Text style={Type.caption} color={Palette.text.tertiary} numberOfLines={1}>
                 Early pickup & who collects
+              </Text>
+            </View>
+            <CaretRightIcon weight="bold" size={14} color={Palette.text.chevron} />
+          </Tile>
+        ) : null}
+
+        {/* ── Parents' Evening ─────────────────────────────────────── */}
+        {parentsEveningOn ? (
+          <Tile
+            style={styles.gate}
+            onPress={() => navigation.navigate("ParentsEvenings")}
+          >
+            <View style={[styles.iconTile, { backgroundColor: Palette.status.info.tint }]}>
+              <ChalkboardTeacherIcon weight="fill" size={22} color={Palette.status.info.fg} />
+            </View>
+            <View style={[styles.flex, styles.titleBlock]}>
+              <Text style={styles.tileTitle} numberOfLines={1}>
+                Parents&apos; Evening
+              </Text>
+              <Text style={Type.caption} color={Palette.text.tertiary} numberOfLines={1}>
+                Book meetings with teachers
               </Text>
             </View>
             <CaretRightIcon weight="bold" size={14} color={Palette.text.chevron} />
