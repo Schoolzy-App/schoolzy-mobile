@@ -41,6 +41,11 @@ $env:EXPO_WEB_PREVIEW="1"; $env:EXPO_PUBLIC_DEMO_MODE="student"; $env:EXPO_PUBLI
 - Demo mode only works in a development bundle (`__DEV__`), so a release
   build can't start in it. The data is in `services/demo/demoAdapter.ts`.
 - Screenshots and a recording of the flow are in `docs/demo/student-app/`.
+- Home edge cases from the browser console, then switch tab and back:
+  `__schoolzyDemoDashboard = { behaviour: null, today: null, failedSections: ["today"] }`.
+- `process.env.APP_VARIANT` isn't inlined into the web bundle, so the browser
+  demo is always Brighton unless you change the fallback in `apps/index.ts`
+  locally (the `home-*.jpg` screenshots were taken that way, in Schoolzy purple).
 
 ## Security model
 
@@ -77,7 +82,7 @@ $env:EXPO_WEB_PREVIEW="1"; $env:EXPO_PUBLIC_DEMO_MODE="student"; $env:EXPO_PUBLI
 | 0.4 | Mobile | Read `UserType`/`ProfileName` from login; store with the session | done |
 | 0.5 | Mobile | `role` in `AuthContext`; refuse unknown types; old stored sessions count as parent | done |
 | 0.6 | Mobile | `RootNavigator` switches between parent app and student app | done |
-| 0.7 | Mobile | Student shell: tabs (Home, To-do, Calendar, Account) with placeholder screens | done |
+| 0.7 | Mobile | Student shell: tabs (Home, To-do, Timetable, Account) with placeholder screens | done (Calendar tab renamed Timetable on 2026-11-29) |
 | 0.8 | Mobile | Push notifications: student notification routing (homework/exam/grade) | done: Homework (4) and Exam (3) open the To-do tab until phases 2–3 add their screens; the server sends no grade notification yet |
 | 0.9 | Backend | Student tokens can register a push device (Notifications is open to both account types) | done (Schoolzy-LMS branch `feature/wellbeing-safe-space`) |
 | 0.10 | Backend | `GET api/mobile/student/me` (name, code, class, year) + end-to-end login tests | done (merged into `feature/wellbeing-safe-space`) |
@@ -102,6 +107,8 @@ account is not active.").
 | 1.6 | Mobile | Subject screen with Classwork / People / Grades segmented tabs | done |
 | 1.7 | Mobile | To-do screen (Assigned / Missing / Done) | done |
 | 1.8 | Mobile | Grades screen (from a "My grades" card on Home) | done |
+| 1.9 | Backend | `GET api/mobile/student/dashboard` + `GET student/me/photo` (header, today, attendance, behaviour, bell count, due soon, latest results, average, subjects; `failedSections`) | done (Schoolzy-LMS PR 274, branch `feat/student-dashboard-api`) |
+| 1.10 | Mobile | Home redesign approved by the owner on 2026-11-29: header with photo, full name, Year/Class/code chips and bell; Today; 4 stat tiles (behaviour hidden when off); Due soon; Latest results; subject strip; Safe Space. Bell opens the notifications inbox. Calendar tab renamed Timetable | in review (PR into `feature/student-app`); screenshots `docs/demo/student-app/home-*.jpg` |
 
 Phase 1 on the backend is on Schoolzy-LMS branch `feature/student-classroom` (from
 `feature/wellbeing-safe-space`, because it needs the student login and
@@ -147,11 +154,11 @@ homework and exam screens come with phases 2 and 3.
 | # | Track | Task |
 |---|---|---|
 | 5.1 | Both | Materials list + details with attachments |
-| 5.2 | Both | Calendar (homework/exam due dates + class meetings) — reuse `WeekCalendar` |
-| 5.3 | Both | Timetable (reuse parent `TimesheetScreen` components) |
-| 5.4 | Both | Class meetings (detail, online link) — with the membership check |
-| 5.5 | Both | Attendance (filters, paged) |
-| 5.6 | Both | Notifications (list, unread count, mark read) |
+| 5.2 | Both | Calendar (`student/calendar`): month grid with dots, the day's homework/exams/meetings — in review |
+| 5.3 | Both | Timetable tab: the week (`student/timetable/week`, Schoolzy-LMS PR 275), substitutes, holidays, previous/next week — in review |
+| 5.4 | Both | Class meetings (`student/class-meetings`): upcoming/past, detail with Join online, cancelled banner; membership check done on the server — in review |
+| 5.5 | Both | Attendance (`student/attendance`): range + status chips, totals, paged; opens from the Timetable tab and the Home tile — in review |
+| 5.6 | Both | Notifications (list, unread count, mark read) — inbox reachable from the Home bell since 1.10; taps open student screens |
 | 5.7 | Both | Profile (read-only) + change password + biometric |
 
 ### Phase 6 — release

@@ -233,6 +233,18 @@ export const ROUTES = {
   student: {
     me: "/api/mobile/student/me",
     home: "/api/mobile/student/home",
+    /** The Home page in one call (header, today, stats, due soon, results, subjects). */
+    dashboard: "/api/mobile/student/dashboard",
+    /** The student's photo; binary, needs the bearer header. 404 when none. */
+    photo: "/api/mobile/student/me/photo",
+    /** `?date=yyyy-MM-dd` (default today); 7 days from the week start. */
+    timetableWeek: "/api/mobile/student/timetable/week",
+    /** Paged; `status` repeats or is comma-separated. */
+    attendance: "/api/mobile/student/attendance",
+    /** `from` and `to` required, at most 120 days. */
+    calendar: "/api/mobile/student/calendar",
+    classMeetings: "/api/mobile/student/class-meetings",
+    classMeeting: (id: number) => `/api/mobile/student/class-meetings/${id}`,
     subject: (subjectId: number) => `/api/mobile/student/subjects/${subjectId}`,
     subjectPeople: (subjectId: number) =>
       `/api/mobile/student/subjects/${subjectId}/people`,

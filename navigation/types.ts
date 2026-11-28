@@ -246,7 +246,8 @@ export type StudentTabParamList = {
   StudentHome: undefined;
   /** Home's counters open a given segment. */
   StudentTodo: { tab?: StudentTodoTab } | undefined;
-  StudentCalendar: undefined;
+  /** Week timetable, attendance, due dates and meetings (was Calendar). */
+  StudentTimetable: undefined;
   StudentAccount: undefined;
 };
 
@@ -258,6 +259,15 @@ export type StudentStackParamList = {
   /** Name and colour come from the Home card so the header shows at once. */
   StudentSubject: { subjectId: number; name: string; colorHex: string };
   StudentGrades: undefined;
+  /** This year's attendance records and totals. */
+  StudentAttendance: undefined;
+  /** Homework/exam due dates and class meetings by month. */
+  StudentCalendar: undefined;
+  StudentClassMeetings: undefined;
+  /** `title` shows while the meeting loads; a notification sends only the id. */
+  StudentClassMeeting: { id: number; title?: string };
+  /** The notifications inbox (the Home bell). */
+  Notification: undefined;
   /** Safe Space — student wellbeing cases. */
   SafeSpace: undefined;
   NewSafeSpaceCase: undefined;
