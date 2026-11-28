@@ -4,10 +4,10 @@ import {
 } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import {
-  CalendarBlankIcon,
   GearSixIcon,
   HouseIcon,
   ListChecksIcon,
+  TableIcon,
 } from "phosphor-react-native";
 import React from "react";
 
@@ -17,15 +17,17 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useFeatures } from "@/hooks/queries/useFeatures";
 import { useSafeSpaceEnabled } from "@/hooks/useStudentFeatures";
 import ChangePasswordScreen from "@/screens/main/ChangePasswordScreen";
+import NotificationScreen from "@/screens/main/NotificationScreen";
 import PdfScreen from "@/screens/main/PdfScreen";
 import NewSafeSpaceCaseScreen from "@/screens/student/safeSpace/NewSafeSpaceCaseScreen";
 import SafeSpaceCaseScreen from "@/screens/student/safeSpace/SafeSpaceCaseScreen";
 import SafeSpaceScreen from "@/screens/student/safeSpace/SafeSpaceScreen";
 import StudentAccountScreen from "@/screens/student/StudentAccountScreen";
-import StudentCalendarScreen from "@/screens/student/StudentCalendarScreen";
+import StudentAttendanceScreen from "@/screens/student/StudentAttendanceScreen";
 import StudentGradesScreen from "@/screens/student/StudentGradesScreen";
 import StudentHomeScreen from "@/screens/student/StudentHomeScreen";
 import StudentSubjectScreen from "@/screens/student/StudentSubjectScreen";
+import StudentTimetableScreen from "@/screens/student/StudentTimetableScreen";
 import StudentTodoScreen from "@/screens/student/StudentTodoScreen";
 
 import { FloatingTabBar, type TabEntry } from "./FloatingTabBar";
@@ -37,7 +39,7 @@ import type { StudentStackParamList, StudentTabParamList } from "./types";
  * parent app, but none of its screens — every parent screen assumes a parent
  * token, and the parent API refuses student tokens.
  *
- * Home, To-do, Subject and Grades are live (phase 1); Calendar is still a
+ * Home, To-do, Subject and Grades are live (phase 1); Timetable is still a
  * placeholder. See docs/student-app-plan.md for the phases.
  */
 
@@ -47,9 +49,9 @@ const STUDENT_TABS: TabEntry[] = [
   { name: "StudentHome", label: "Home", Icon: HouseIcon, weight: "fill" },
   { name: "StudentTodo", label: "To-do", Icon: ListChecksIcon, weight: "regular" },
   {
-    name: "StudentCalendar",
-    label: "Calendar",
-    Icon: CalendarBlankIcon,
+    name: "StudentTimetable",
+    label: "Timetable",
+    Icon: TableIcon,
     weight: "regular",
   },
   {
@@ -94,7 +96,7 @@ function StudentTabs() {
     >
       <Tab.Screen name="StudentHome" component={StudentHomeScreen} />
       <Tab.Screen name="StudentTodo" component={StudentTodoScreen} />
-      <Tab.Screen name="StudentCalendar" component={StudentCalendarScreen} />
+      <Tab.Screen name="StudentTimetable" component={StudentTimetableScreen} />
       <Tab.Screen name="StudentAccount" component={StudentAccountScreen} />
     </Tab.Navigator>
   );
@@ -128,7 +130,13 @@ export default function StudentNavigator() {
       <Stack.Screen name="StudentMain" component={StudentTabs} />
       <Stack.Screen name="StudentSubject" component={StudentSubjectScreen} />
       <Stack.Screen name="StudentGrades" component={StudentGradesScreen} />
+      <Stack.Screen name="StudentAttendance" component={StudentAttendanceScreen} />
       <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
+      {/* Typed for the parent stack; it routes taps by the signed-in role. */}
+      <Stack.Screen
+        name="Notification"
+        component={NotificationScreen as React.ComponentType<object>}
+      />
       {/* PdfScreen is typed for the parent stack; it only reads route.params. */}
       <Stack.Screen name="Pdf" component={PdfScreen as React.ComponentType<object>} />
       {safeSpace ? (

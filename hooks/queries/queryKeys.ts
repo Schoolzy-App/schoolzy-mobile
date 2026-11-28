@@ -166,6 +166,11 @@ export const queryKeys = {
     all: ["student"] as const,
     me: () => [...queryKeys.student.all, "me"] as const,
     home: () => [...queryKeys.student.all, "home"] as const,
+    dashboard: () => [...queryKeys.student.all, "dashboard"] as const,
+    attendance: (from?: string, to?: string, status?: string) =>
+      [...queryKeys.student.all, "attendance", from ?? "", to ?? "", status ?? "all"] as const,
+    timetableWeek: (date?: string) =>
+      [...queryKeys.student.all, "timetableWeek", date ?? "current"] as const,
     subject: (subjectId: number) =>
       [...queryKeys.student.all, "subject", subjectId] as const,
     people: (subjectId: number) =>

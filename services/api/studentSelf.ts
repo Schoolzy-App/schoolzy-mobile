@@ -1,8 +1,12 @@
 import type {
+  StudentDashboardDto,
   StudentGradesDto,
   StudentHomeDto,
   StudentMeDto,
   StudentTodoDto,
+  StudentAttendancePageDto,
+  StudentAttendanceQuery,
+  StudentWeekTimetableDto,
   SubjectPageDto,
   SubjectPeopleDto,
 } from "@/types/api";
@@ -21,6 +25,34 @@ export const studentSelfApi = {
 
   home(): Promise<StudentHomeDto> {
     return request<StudentHomeDto>({ method: "GET", url: ROUTES.student.home });
+  },
+
+  dashboard(): Promise<StudentDashboardDto> {
+    return request<StudentDashboardDto>({ method: "GET", url: ROUTES.student.dashboard });
+  },
+
+  /** `date` is any day of the wanted week, "yyyy-MM-dd"; omitted = this week. */
+  timetableWeek(date?: string): Promise<StudentWeekTimetableDto> {
+    return request<StudentWeekTimetableDto>({
+      method: "GET",
+      url: ROUTES.student.timetableWeek,
+      params: date ? { date } : undefined,
+    });
+  },
+
+  attendance(q: StudentAttendanceQuery): Promise<StudentAttendancePageDto> {
+    return request<StudentAttendancePageDto>({
+      method: "GET",
+      url: ROUTES.student.attendance,
+      params: {
+        from: q.from,
+        to: q.to,
+        // Comma-separated: axios would otherwise send status[]=… brackets.
+        status: q.status?.length ? q.status.join(",") : undefined,
+        page: q.page,
+        pageSize: q.pageSize,
+      },
+    });
   },
 
   subject(subjectId: number): Promise<SubjectPageDto> {
