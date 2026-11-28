@@ -92,6 +92,17 @@ export const FeatureFlags = {
   ),
 
   /**
+   * Live bus tracking: the parent Bus screen and the bus phone's tracking
+   * mode. When off, a bus login is refused like any other unsupported type.
+   *
+   * Override with `EXPO_PUBLIC_ENABLE_BUS_TRACKING=1`.
+   */
+  busTracking: envFlag(
+    process.env.EXPO_PUBLIC_ENABLE_BUS_TRACKING,
+    appFeatures.busTracking,
+  ),
+
+  /**
    * Which payment methods are offered on the Payment Details screen.
    *
    * Only InstaPay is live today — Apple Pay and the in-app wallet have no

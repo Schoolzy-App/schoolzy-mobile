@@ -83,6 +83,10 @@ export const NotificationType = {
   ExamReport: 17,
   /** School approved, rejected or replaced a home-location request; referenceId = studentId. */
   HomeLocation: 18,
+  /** "Bus is near" (morning pickup or afternoon drop-off). referenceId = studentId. */
+  BusNear: 19,
+  /** A child was picked up, dropped off or marked absent. referenceId = studentId. */
+  BusStop: 20,
 } as const;
 
 export type NotificationType =

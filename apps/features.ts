@@ -29,6 +29,13 @@ export interface AppFeatures {
    * dev/production build that includes MapLibre and expo-location.
    */
   homeLocation: boolean;
+  /**
+   * Live bus tracking: the parent "Bus" screen, bus-near notifications, and
+   * the bus phone's tracking mode (a login of type "Bus"). Off: bus logins are
+   * refused like any other unsupported account type. Needs a dev/production
+   * build with expo-task-manager and background location.
+   */
+  busTracking: boolean;
   /** Payment methods offered on the Payment Details screen. */
   paymentMethods: {
     applePay: boolean;
@@ -47,6 +54,9 @@ export const DEFAULT_FEATURES: AppFeatures = {
   requestsTab: true,
   gateRequestsTab: true,
   homeLocation: false,
+  // Off until the backend (feature/bus-trip-tracking) ships; try it locally
+  // with EXPO_PUBLIC_ENABLE_BUS_TRACKING=1 (and EXPO_PUBLIC_BUS_TRACKING_MOCK=1).
+  busTracking: false,
   paymentMethods: {
     // InstaPay -> POST /student-payments/online (proof upload, starts Pending).
     // Wallet   -> POST /student-payments/wallet (completes immediately).
