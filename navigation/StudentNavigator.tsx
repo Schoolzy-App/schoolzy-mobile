@@ -24,6 +24,9 @@ import SafeSpaceCaseScreen from "@/screens/student/safeSpace/SafeSpaceCaseScreen
 import SafeSpaceScreen from "@/screens/student/safeSpace/SafeSpaceScreen";
 import StudentAccountScreen from "@/screens/student/StudentAccountScreen";
 import StudentAttendanceScreen from "@/screens/student/StudentAttendanceScreen";
+import StudentCalendarScreen from "@/screens/student/StudentCalendarScreen";
+import StudentClassMeetingScreen from "@/screens/student/StudentClassMeetingScreen";
+import StudentClassMeetingsScreen from "@/screens/student/StudentClassMeetingsScreen";
 import StudentGradesScreen from "@/screens/student/StudentGradesScreen";
 import StudentHomeScreen from "@/screens/student/StudentHomeScreen";
 import StudentSubjectScreen from "@/screens/student/StudentSubjectScreen";
@@ -131,6 +134,9 @@ export default function StudentNavigator() {
       <Stack.Screen name="StudentSubject" component={StudentSubjectScreen} />
       <Stack.Screen name="StudentGrades" component={StudentGradesScreen} />
       <Stack.Screen name="StudentAttendance" component={StudentAttendanceScreen} />
+      <Stack.Screen name="StudentCalendar" component={StudentCalendarScreen} />
+      <Stack.Screen name="StudentClassMeetings" component={StudentClassMeetingsScreen} />
+      <Stack.Screen name="StudentClassMeeting" component={StudentClassMeetingScreen} />
       <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
       {/* Typed for the parent stack; it routes taps by the signed-in role. */}
       <Stack.Screen

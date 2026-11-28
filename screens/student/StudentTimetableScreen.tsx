@@ -221,11 +221,13 @@ export default function StudentTimetableScreen() {
           title="Calendar"
           description="Homework, exams and meetings by date."
           Icon={CalendarDotsIcon}
+          onPress={() => navigation.navigate("StudentCalendar")}
         />
         <LinkRow
           title="Class meetings"
           description="In-person or online meetings with their link and agenda."
           Icon={VideoCameraIcon}
+          onPress={() => navigation.navigate("StudentClassMeetings")}
         />
       </View>
     </ScreenTemplate>

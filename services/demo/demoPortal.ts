@@ -1,11 +1,16 @@
 import type {
   AttendanceRecordDto,
   AttendanceStatus,
+  ClassMeetingDetailDto,
+  ClassMeetingListItemDto,
+  StudentCalendarDto,
   StudentAttendancePageDto,
   StudentWeekTimetableDto,
   WeekDayName,
   WeekLessonDto,
 } from "@/types/api";
+
+import { demoTodo } from "./demoClassroom";
 
 /**
  * Made-up data for the student portal screens in demo mode (see
@@ -153,5 +158,93 @@ export function demoAttendance(params: Record<string, unknown> | undefined): Stu
       excused: count("excused"),
       unexcused: count("unexcused"),
     },
+  };
+}
+
+// ─── Class meetings and calendar ─────────────────────────────────────────────
+
+/** A school day (not Fri/Sat) about `daysFromToday` away, at a school-local time. */
+function at(daysFromToday: number, hhmm: string): string {
+  const d = parseQueryDate(undefined);
+  d.setDate(d.getDate() + daysFromToday);
+  while (d.getDay() === 5 || d.getDay() === 6) d.setDate(d.getDate() + (daysFromToday < 0 ? -1 : 1));
+  return `${isoDay(d).slice(0, 10)}T${hhmm}:00`;
+}
+
+/** Cancelled ones stay out of the list but still open (from a notification). */
+const MEETINGS: ClassMeetingDetailDto[] = [
+  {
+    id: 40, title: "Start-of-term welcome", start: at(-20, "08:15"), end: at(-20, "08:45"),
+    meetingType: "inPerson", status: "completed", location: "Main hall", room: null, onlineLink: null,
+    description: "Meet your class teacher and go over the term plan.", agenda: null, notes: "Slides were shared on the class page.",
+    organizedBy: "Ms. Nour Samir", className: "8B", colorHex: "#64748b",
+  },
+  {
+    id: 41, title: "Class council", start: at(2, "09:00"), end: at(2, "09:30"),
+    meetingType: "online", status: "scheduled", location: null, room: null, onlineLink: "https://meet.example.com/abc-class-council",
+    description: null, agenda: "1. Class trip ideas\n2. Classroom jobs for December\n3. Any other business", notes: null,
+    organizedBy: "Mr. Karim Adel", className: "8B", colorHex: "#0ea5e9",
+  },
+  {
+    id: 42, title: "Science fair briefing", start: at(6, "12:20"), end: at(6, "13:00"),
+    meetingType: "inPerson", status: "scheduled", location: "Science building", room: "Lab 2", onlineLink: null,
+    description: "How the science fair works this year, and how to pick a project.", agenda: null, notes: null,
+    organizedBy: "Ms. Nour Samir", className: "8B", colorHex: "#2E9E6B",
+  },
+  {
+    id: 43, title: "Trip planning with parents", start: at(12, "17:00"), end: at(12, "18:00"),
+    meetingType: "hybrid", status: "scheduled", location: "Main hall", room: null, onlineLink: "https://meet.example.com/trip-8b",
+    description: "Students and parents together. Join in the hall or online.", agenda: "Dates, costs, permission forms", notes: null,
+    organizedBy: "coordinator1", className: "8B", colorHex: "#8E44AD",
+  },
+  {
+    id: 44, title: "Sports day rehearsal", start: at(4, "13:10"), end: at(4, "13:55"),
+    meetingType: "inPerson", status: "cancelled", location: "Playground", room: null, onlineLink: null,
+    description: null, agenda: null, notes: "Cancelled because of the weather. A new date will follow.",
+    organizedBy: "Mr. Ali Samy", className: "8B", colorHex: "#64748b",
+  },
+];
+
+const dayOf = (iso: string) => iso.slice(0, 10);
+
+export function demoClassMeetings(params: Record<string, unknown> | undefined): ClassMeetingListItemDto[] {
+  const from = typeof params?.from === "string" ? params.from : null;
+  const to = typeof params?.to === "string" ? params.to : null;
+  return MEETINGS.filter(
+    (m) => m.status !== "cancelled" && (!from || dayOf(m.start) >= from) && (!to || dayOf(m.start) <= to),
+  )
+    .sort((a, b) => a.start.localeCompare(b.start))
+    .map((m) => ({
+      id: m.id, title: m.title, start: m.start, end: m.end, meetingType: m.meetingType, status: m.status,
+      location: m.location, room: m.room, hasOnlineLink: !!m.onlineLink, className: m.className, colorHex: m.colorHex,
+    }));
+}
+
+export const demoClassMeeting = (id: number) => MEETINGS.find((m) => m.id === id) ?? null;
+
+export function demoCalendar(params: Record<string, unknown> | undefined): StudentCalendarDto {
+  const from = String(params?.from ?? "");
+  const to = String(params?.to ?? "");
+  const todo = demoTodo();
+  const work = [...todo.assigned, ...todo.missing, ...todo.done]
+    .filter((r) => r.item.endDate)
+    .map((r) => ({
+      kind: r.item.kind === "exam" ? ("exam" as const) : ("homework" as const),
+      id: r.item.id,
+      subjectId: r.item.subjectId,
+      title: r.item.title,
+      start: r.item.endDate as string,
+      end: null,
+      colorHex: r.colorHex,
+    }));
+  const meetings = MEETINGS.filter((m) => m.status !== "cancelled").map((m) => ({
+    kind: "meeting" as const, id: m.id, subjectId: null, title: m.title, start: m.start, end: m.end, colorHex: m.colorHex,
+  }));
+  return {
+    from: `${from}T00:00:00`,
+    to: `${to}T00:00:00`,
+    events: [...work, ...meetings]
+      .filter((e) => dayOf(e.start) >= from && dayOf(e.start) <= to)
+      .sort((a, b) => a.start.localeCompare(b.start)),
   };
 }

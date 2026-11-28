@@ -261,6 +261,11 @@ export type StudentStackParamList = {
   StudentGrades: undefined;
   /** This year's attendance records and totals. */
   StudentAttendance: undefined;
+  /** Homework/exam due dates and class meetings by month. */
+  StudentCalendar: undefined;
+  StudentClassMeetings: undefined;
+  /** `title` shows while the meeting loads; a notification sends only the id. */
+  StudentClassMeeting: { id: number; title?: string };
   /** The notifications inbox (the Home bell). */
   Notification: undefined;
   /** Safe Space — student wellbeing cases. */

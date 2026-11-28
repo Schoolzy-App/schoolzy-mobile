@@ -13,7 +13,13 @@ import {
   demoSubject,
   demoTodo,
 } from "./demoClassroom";
-import { demoAttendance, demoTimetableWeek } from "./demoPortal";
+import {
+  demoAttendance,
+  demoCalendar,
+  demoClassMeeting,
+  demoClassMeetings,
+  demoTimetableWeek,
+} from "./demoPortal";
 import type {
   NotificationDto,
   StudentMeDto,
@@ -283,6 +289,14 @@ export const demoAdapter: AxiosAdapter = async (config) => {
         ...demoDashboard(),
         unreadNotifications: notifications.filter((n) => !n.isRead).length,
       });
+    }
+    const params = config.params as Record<string, unknown> | undefined;
+    if (url === "/api/mobile/student/calendar") return ok(config, demoCalendar(params));
+    if (url === "/api/mobile/student/class-meetings") return ok(config, demoClassMeetings(params));
+    const meeting = url.match(/^\/api\/mobile\/student\/class-meetings\/(\d+)$/);
+    if (meeting) {
+      const found = demoClassMeeting(Number(meeting[1]));
+      return found ? ok(config, found) : notFound(config);
     }
     if (url === "/api/mobile/student/attendance") {
       return ok(config, demoAttendance(config.params as Record<string, unknown> | undefined));

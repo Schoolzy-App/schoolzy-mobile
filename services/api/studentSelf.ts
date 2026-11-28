@@ -4,7 +4,10 @@ import type {
   StudentHomeDto,
   StudentMeDto,
   StudentTodoDto,
+  ClassMeetingDetailDto,
+  ClassMeetingListItemDto,
   StudentAttendancePageDto,
+  StudentCalendarDto,
   StudentAttendanceQuery,
   StudentWeekTimetableDto,
   SubjectPageDto,
@@ -53,6 +56,23 @@ export const studentSelfApi = {
         pageSize: q.pageSize,
       },
     });
+  },
+
+  /** Both "yyyy-MM-dd", inclusive, at most 120 days apart. */
+  calendar(from: string, to: string): Promise<StudentCalendarDto> {
+    return request<StudentCalendarDto>({ method: "GET", url: ROUTES.student.calendar, params: { from, to } });
+  },
+
+  classMeetings(from?: string, to?: string): Promise<ClassMeetingListItemDto[]> {
+    return request<ClassMeetingListItemDto[]>({
+      method: "GET",
+      url: ROUTES.student.classMeetings,
+      params: { from, to },
+    });
+  },
+
+  classMeeting(id: number): Promise<ClassMeetingDetailDto> {
+    return request<ClassMeetingDetailDto>({ method: "GET", url: ROUTES.student.classMeeting(id) });
   },
 
   subject(subjectId: number): Promise<SubjectPageDto> {

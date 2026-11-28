@@ -7,6 +7,9 @@ import type {
   StudentHomeDto,
   StudentTodoDto,
   AttendanceStatus,
+  ClassMeetingDetailDto,
+  ClassMeetingListItemDto,
+  StudentCalendarDto,
   StudentWeekTimetableDto,
   SubjectPageDto,
   SubjectPeopleDto,
@@ -67,6 +70,32 @@ export function useStudentAttendance(from?: string, to?: string, status?: Attend
     initialPageParam: 1,
     getNextPageParam: (last) => (last.page < last.totalPages ? last.page + 1 : undefined),
     placeholderData: keepPreviousData,
+  });
+}
+
+/** GET /api/mobile/student/calendar — one month at a time ("yyyy-MM-dd"). */
+export function useStudentCalendar(from: string, to: string) {
+  return useQuery<StudentCalendarDto, Error>({
+    queryKey: queryKeys.student.calendar(from, to),
+    queryFn: () => studentSelfApi.calendar(from, to),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** GET /api/mobile/student/class-meetings — oldest first, cancelled ones left out. */
+export function useStudentClassMeetings(from?: string, to?: string) {
+  return useQuery<ClassMeetingListItemDto[], Error>({
+    queryKey: queryKeys.student.classMeetings(from, to),
+    queryFn: () => studentSelfApi.classMeetings(from, to),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** GET /api/mobile/student/class-meetings/{id} */
+export function useStudentClassMeeting(id: number) {
+  return useQuery<ClassMeetingDetailDto, Error>({
+    queryKey: queryKeys.student.classMeeting(id),
+    queryFn: () => studentSelfApi.classMeeting(id),
   });
 }
 
