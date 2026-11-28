@@ -94,4 +94,12 @@ export {
 export { useTimetable } from "./useTimetable";
 export { useWalletBalance, useWalletBalances } from "./useWallet";
 export { useCurrentUser } from "./useCurrentUser";
+export {
+  useFeatures,
+  useServerFeature,
+  primeFeatures,
+  refreshFeatures,
+  getKnownFeatures,
+  ensureFeatures,
+} from "./useFeatures";
 export { useStudentReports } from "./useStudentReports";

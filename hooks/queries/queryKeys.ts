@@ -160,4 +160,9 @@ export const queryKeys = {
   home: {
     all: ["home"] as const,
   },
+
+  /** The school's mobile feature switches (GET /api/v1/features). */
+  features: {
+    all: ["features"] as const,
+  },
 } as const;
