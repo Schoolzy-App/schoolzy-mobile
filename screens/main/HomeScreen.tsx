@@ -17,9 +17,11 @@ import {
   UpcomingList,
 } from "@/components/home/HomeSections";
 import { QueryState, ScreenTemplate } from "@/components/ui";
+import { consentStrings } from "@/constants/consentFormStrings";
 import { Radius, Spacing } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import {
+  useConsentPendingCount,
   useCurrentUser,
   useParentDashboard,
   useQuickActionsCatalog,
@@ -27,6 +29,7 @@ import {
   useSaveQuickActions,
   useStyles,
 } from "@/hooks";
+import { useConsentFormsEnabled } from "@/hooks/useConsentFormsEnabled";
 import type { RootStackParamList } from "@/navigation/types";
 import {
   isQuickActionsCleared,
@@ -54,7 +57,11 @@ const PARENT_ONLY = new Set([
   "newsletter",
   "update-data",
   "change-password",
+  "consent-forms",
 ]);
+
+/** Catalogue-style code for the client-side consent forms attention item. */
+const CONSENT_FORMS_CODE = "consent-forms";
 
 // ─── Screen ──────────────────────────────────────────────────────────────────
 export default function HomeScreen() {
@@ -68,6 +75,41 @@ export default function HomeScreen() {
   const { data: currentUser } = useCurrentUser();
 
   const { data, isLoading, error, refetch } = useParentDashboard();
+
+  // Consent forms waiting for an answer lead the attention card. The
+  // dashboard payload doesn't carry them, so the item is added here unless
+  // the server already sent one.
+  // Consent forms: build flag AND the school's switch. While off there is no
+  // request, and any consent item the server still sends is dropped.
+  const consentForms = useConsentFormsEnabled();
+  const { data: consentPending = 0 } = useConsentPendingCount({ enabled: consentForms });
+  const attention = useMemo<DashboardAttention[]>(() => {
+    const items = data?.attention ?? [];
+    if (!consentForms) return items.filter((a) => a.actionCode !== CONSENT_FORMS_CODE);
+    if (consentPending <= 0 || items.some((a) => a.actionCode === CONSENT_FORMS_CODE)) {
+      return items;
+    }
+    const s = consentStrings();
+    return [
+      {
+        id: `consent-forms-${consentPending}`,
+        type: "ConsentForms",
+        title: s.attentionTitle(consentPending),
+        subtitle: s.attentionSubtitle,
+        actionLabel: s.attentionAction,
+        actionCode: CONSENT_FORMS_CODE,
+        studentId: null,
+      },
+      ...items,
+    ];
+  }, [data?.attention, consentPending, consentForms]);
+
+  /** Quick actions without Consent forms while it's switched off. */
+  const visibleActions = useCallback(
+    (actions: QuickAction[]) =>
+      consentForms ? actions : actions.filter((a) => a.code !== CONSENT_FORMS_CODE),
+    [consentForms],
+  );
 
   const [editing, setEditing] = useState(false);
   /**
@@ -191,11 +233,15 @@ export default function HomeScreen() {
         case "change-password":
           navigation.navigate("ChangePassword");
           return true;
+        case CONSENT_FORMS_CODE:
+          // Handled either way, so a stale tile can't fall through to a child.
+          if (consentForms) navigation.navigate("ConsentForms");
+          return true;
         default:
           return false;
       }
     },
-    [navigation],
+    [navigation, consentForms],
   );
 
   /**
@@ -275,9 +321,22 @@ export default function HomeScreen() {
       await setQuickActionsCleared(items.length === 0);
       setCleared(items.length === 0);
 
+      // While consent forms is switched off its action is hidden from the
+      // editor, not removed: keep it if the parent had it pinned, so it comes
+      // back when the school switches it on again.
+      const hidden =
+        consentForms || items.length === 0
+          ? []
+          : (data?.quickActions ?? [])
+              .filter((action) => action.code === CONSENT_FORMS_CODE)
+              .map((action) => ({
+                code: action.code,
+                pinnedStudentId: action.pinnedStudentId,
+              }));
+
       try {
         await saveQuickActions({
-          items: items.map((item, index) => ({
+          items: [...items, ...hidden].map((item, index) => ({
             code: item.code,
             order: index + 1,
             pinnedStudentId: item.pinnedStudentId,
@@ -290,7 +349,7 @@ export default function HomeScreen() {
       }
       setEditing(false);
     },
-    [saveQuickActions],
+    [saveQuickActions, consentForms, data?.quickActions],
   );
 
   const handleResetActions = useCallback(async () => {
@@ -348,7 +407,7 @@ export default function HomeScreen() {
           {/* Held back until the dashboard loads, so the quiet state doesn't
               flash before real attention items arrive. */}
           {data ? (
-            <AttentionCard items={data.attention} onAction={handleAttention} />
+            <AttentionCard items={attention} onAction={handleAttention} />
           ) : null}
         </View>
       }
@@ -362,7 +421,7 @@ export default function HomeScreen() {
                   parent who cleared their list gets the empty line, not the
                   defaults the server returns for them. */}
               <QuickActionsRow
-                actions={cleared ? [] : data.quickActions}
+                actions={cleared ? [] : visibleActions(data.quickActions)}
                 ready={cleared !== undefined}
                 pinnedNames={pinnedNames}
                 onSelect={handleQuickAction}
@@ -402,8 +461,8 @@ export default function HomeScreen() {
 
       <CustomizeQuickActions
         visible={editing}
-        current={cleared ? [] : (data?.quickActions ?? [])}
-        catalog={catalog.data ?? []}
+        current={cleared ? [] : visibleActions(data?.quickActions ?? [])}
+        catalog={visibleActions(catalog.data ?? [])}
         students={children}
         isSaving={isSavingActions}
         onSave={handleSaveActions}

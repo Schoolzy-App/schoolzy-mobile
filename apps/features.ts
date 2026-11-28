@@ -23,6 +23,11 @@ export interface AppFeatures {
    * stays either way.
    */
   gateRequestsTab: boolean;
+  /**
+   * Consent forms (list, answer, pay). The school's `consentForms` switch
+   * decides inside this: both must be on for any entry point to show.
+   */
+  consentForms: boolean;
   /** Payment methods offered on the Payment Details screen. */
   paymentMethods: {
     applePay: boolean;
@@ -40,6 +45,7 @@ export const DEFAULT_FEATURES: AppFeatures = {
   chatTab: false,
   requestsTab: true,
   gateRequestsTab: true,
+  consentForms: true,
   paymentMethods: {
     // InstaPay -> POST /student-payments/online (proof upload, starts Pending).
     // Wallet   -> POST /student-payments/wallet (completes immediately).

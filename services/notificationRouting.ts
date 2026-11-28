@@ -1,3 +1,4 @@
+import { isConsentFormsEnabled } from "@/hooks/useConsentFormsEnabled";
 import { newslettersApi, studentsApi } from "@/services/api";
 import { selectStudentReports } from "@/services/mappers";
 import { NotificationType } from "@/types/api";
@@ -122,6 +123,14 @@ export async function resolveNotification(
 
       case NotificationType.GateRequestSubmitted:
         return null;
+
+      // referenceId is the consent form recipient id (one per child).
+      case NotificationType.ConsentForm:
+        // Switched off (school or build): open Home rather than a dead screen.
+        if (!isConsentFormsEnabled()) return { screen: "Main", params: { screen: "Home" } };
+        return hasId
+          ? { screen: "ConsentFormDetails", params: { recipientId: id } }
+          : { screen: "ConsentForms" };
 
       // Exams, homework, timetable, meetings and general notices name no
       // student, so there's no screen they can open on their own.
