@@ -1,3 +1,4 @@
+import { isCounsellorAppointmentsEnabled } from "@/hooks/queries/useCounsellorAppointments";
 import { newslettersApi, studentsApi } from "@/services/api";
 import { selectStudentReports } from "@/services/mappers";
 import { NotificationType } from "@/types/api";
@@ -122,6 +123,16 @@ export async function resolveNotification(
 
       case NotificationType.GateRequestSubmitted:
         return null;
+
+      // A parent's counsellor appointment (booked or answered). The
+      // reference is the appointment id but the route also needs the child,
+      // which the notification doesn't carry: the list covers it.
+      case NotificationType.Wellbeing:
+        // Switched off (build or school): open Home rather than a screen
+        // that answers "turned off".
+        return (await isCounsellorAppointmentsEnabled())
+          ? { screen: "CounsellorAppointments" }
+          : { screen: "Main", params: { screen: "Home" } };
 
       // Exams, homework, timetable, meetings and general notices name no
       // student, so there's no screen they can open on their own.

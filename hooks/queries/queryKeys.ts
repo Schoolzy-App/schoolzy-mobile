@@ -82,6 +82,18 @@ export const queryKeys = {
       [...queryKeys.documentRequests.all, "createOptions"] as const,
   },
 
+  counsellorAppointments: {
+    all: ["counsellorAppointments"] as const,
+    list: (studentId: number) =>
+      [...queryKeys.counsellorAppointments.all, "list", studentId] as const,
+    counsellors: (studentId: number) =>
+      [...queryKeys.counsellorAppointments.all, "counsellors", studentId] as const,
+    slots: (studentId: number, counsellorId: number) =>
+      [...queryKeys.counsellorAppointments.all, "slots", studentId, counsellorId] as const,
+    detail: (studentId: number, id: number) =>
+      [...queryKeys.counsellorAppointments.all, "detail", studentId, id] as const,
+  },
+
   newsletters: {
     all: ["newsletters"] as const,
     list: () => [...queryKeys.newsletters.all, "list"] as const,

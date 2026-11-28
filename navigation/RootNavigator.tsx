@@ -3,8 +3,9 @@ import React from "react";
 
 import AuthNavigator from "./AuthNavigator";
 import TabNavigator from "./TabNavigator";
-import type { RootStackParamList } from "./types";
+import type { RootStackParamList, RootStackScreenProps } from "./types";
 
+import { FeatureGate } from "@/components/FeatureOffState";
 import { useAuth } from "@/contexts/AuthContext";
 import AddComplaintScreen from "@/screens/main/AddComplaintScreen";
 import AddRelativeScreen from "@/screens/main/AddRelativeScreen";
@@ -14,6 +15,9 @@ import AddRequestScreen from "@/screens/main/AddRequestScreen";
 import AddGateRequestScreen from "@/screens/main/AddGateRequestScreen";
 import GateRequestDetailsScreen from "@/screens/main/GateRequestDetailsScreen";
 import GateRequestsScreen from "@/screens/main/GateRequestsScreen";
+import CounsellorAppointmentDetailScreen from "@/screens/main/CounsellorAppointmentDetailScreen";
+import CounsellorAppointmentsScreen from "@/screens/main/CounsellorAppointmentsScreen";
+import CounsellorBookScreen from "@/screens/main/CounsellorBookScreen";
 import ComplaintDetailsScreen from "@/screens/main/ComplaintDetailsScreen";
 import ComplaintsScreen from "@/screens/main/ComplaintsScreen";
 import AgendaScreen from "@/screens/main/AgendaScreen";
@@ -37,6 +41,39 @@ import RequestDetailsScreen from "../screens/main/RequestDetailsScreen";
 import RequestScreen from "../screens/main/RequestScreen";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+
+// Counsellor appointments are part of the school's Wellbeing switch. The
+// screens show the "turned off" state when it is off, so an old link or
+// notification lands somewhere.
+function GatedCounsellorAppointments(props: RootStackScreenProps<"CounsellorAppointments">) {
+  return (
+    <FeatureGate feature="wellbeing" title="Counsellor" onBack={props.navigation.goBack}>
+      <CounsellorAppointmentsScreen {...props} />
+    </FeatureGate>
+  );
+}
+
+function GatedCounsellorBook(props: RootStackScreenProps<"CounsellorBook">) {
+  return (
+    <FeatureGate
+      feature="wellbeing"
+      title="Book an appointment"
+      onBack={props.navigation.goBack}
+    >
+      <CounsellorBookScreen {...props} />
+    </FeatureGate>
+  );
+}
+
+function GatedCounsellorAppointmentDetail(
+  props: RootStackScreenProps<"CounsellorAppointmentDetail">,
+) {
+  return (
+    <FeatureGate feature="wellbeing" title="Appointment" onBack={props.navigation.goBack}>
+      <CounsellorAppointmentDetailScreen {...props} />
+    </FeatureGate>
+  );
+}
 
 export default function RootNavigator() {
   const { authenticated } = useAuth();
@@ -72,6 +109,15 @@ export default function RootNavigator() {
           <Stack.Screen
             name="GateRequestDetails"
             component={GateRequestDetailsScreen}
+          />
+          <Stack.Screen
+            name="CounsellorAppointments"
+            component={GatedCounsellorAppointments}
+          />
+          <Stack.Screen name="CounsellorBook" component={GatedCounsellorBook} />
+          <Stack.Screen
+            name="CounsellorAppointmentDetail"
+            component={GatedCounsellorAppointmentDetail}
           />
           <Stack.Screen name="StudentProfile" component={StudentProfileScreen} />
           <Stack.Screen name="Reports" component={ReportsScreen} />

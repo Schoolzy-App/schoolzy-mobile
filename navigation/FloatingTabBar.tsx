@@ -4,6 +4,7 @@ import {
   ChatCircleTextIcon,
   ClipboardTextIcon,
   GearSixIcon,
+  HandHeartIcon,
   DoorIcon,
   DotsThreeOutlineIcon,
   HouseIcon,
@@ -19,6 +20,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "@/components/ui";
 import { FeatureFlags } from "@/constants";
 import { IconSize, Palette, Radius, Shadow, Size, Spacing } from "@/constants/tokens";
+import { useCounsellorAppointmentsEnabled } from "@/hooks/queries/useCounsellorAppointments";
 import { useGateEligibility } from "@/hooks/queries/useGateRequests";
 
 import type { MainTabParamList, RootStackParamList } from "./types";
@@ -42,7 +44,7 @@ export type TabName = Exclude<keyof MainTabParamList, "Add">;
 
 type TabEntry = {
   /** A tab route, or a key for entries that only push a root screen. */
-  name: TabName | "Newsletters" | "Relatives" | "Complaints";
+  name: TabName | "Newsletters" | "Relatives" | "Complaints" | "CounsellorAppointments";
   label: string;
   Icon: Icon;
   /** Inactive weight; the active pill always uses fill. */
@@ -105,6 +107,18 @@ export const TABS: TabEntry[] = [
         },
       ]
     : []),
+  ...(FeatureFlags.counsellorAppointments
+    ? [
+        {
+          name: "CounsellorAppointments" as const,
+          label: "Counsellor",
+          Icon: HandHeartIcon,
+          weight: "fill" as const,
+          pushesRoute: "CounsellorAppointments" as const,
+          more: true,
+        },
+      ]
+    : []),
   {
     name: "Relatives",
     label: "Relatives",
@@ -141,9 +155,14 @@ export function FloatingTabBar({ active, onSelect }: FloatingTabBarProps) {
   const { data: gateEligibility } = useGateEligibility({
     enabled: FeatureFlags.gateRequestsTab,
   });
-  const tabs = gateEligibility?.canUse
-    ? TABS
-    : TABS.filter((tab) => tab.name !== "GateTab");
+  // Counsellor also needs the school's Wellbeing switch (TABS only has the
+  // build flag).
+  const counsellorOn = useCounsellorAppointmentsEnabled();
+  const tabs = TABS.filter(
+    (tab) =>
+      (tab.name !== "GateTab" || gateEligibility?.canUse) &&
+      (tab.name !== "CounsellorAppointments" || counsellorOn),
+  );
   // Home, Newsletters and Account stay on the bar; the rest sit under "More".
   const barTabs = tabs.filter((tab) => !tab.more);
   const moreTabs = tabs.filter((tab) => tab.more);
