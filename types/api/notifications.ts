@@ -80,6 +80,9 @@ export const NotificationType = {
   GateRequestSubmitted: 14,
   GateRequestConfirmed: 15,
   GateRequestCancelled: 16,
+  ExamReport: 17,
+  /** School approved, rejected or replaced a home-location request; referenceId = studentId. */
+  HomeLocation: 18,
 } as const;
 
 export type NotificationType =

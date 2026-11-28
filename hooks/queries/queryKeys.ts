@@ -73,6 +73,10 @@ export const queryKeys = {
     createOptions: (studentSeasonId: number) =>
       [...queryKeys.gateRequests.all, "createOptions", studentSeasonId] as const,
   },
+  homeLocation: {
+    all: ["homeLocation"] as const,
+    overview: () => [...queryKeys.homeLocation.all, "overview"] as const,
+  },
   documentRequests: {
     all: ["documentRequests"] as const,
     list: () => [...queryKeys.documentRequests.all, "list"] as const,

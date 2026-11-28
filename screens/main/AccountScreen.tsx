@@ -8,6 +8,7 @@ import {
   ClipboardTextIcon,
   DoorOpenIcon,
   FingerprintIcon,
+  HouseLineIcon,
   IdentificationCardIcon,
   LockSimpleIcon,
   PlusIcon,
@@ -20,9 +21,11 @@ import { Alert, Pressable, StyleSheet, Switch, View } from "react-native";
 
 import type { ColorPalette } from "@/apps";
 import { ScreenTemplate, Text } from "@/components/ui";
+import { S as HomeLocationStrings } from "@/components/homeLocation/strings";
 import { Palette, Radius, Spacing, Type } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useHomeLocationEnabled } from "@/hooks/useHomeLocationFeature";
 import {
   useBiometricSetting,
   useComplaints,
@@ -64,6 +67,7 @@ export default function AccountScreen() {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const { logout } = useAuth();
+  const homeLocationEnabled = useHomeLocationEnabled();
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const biometric = useBiometricSetting();
@@ -307,6 +311,27 @@ export default function AccountScreen() {
               </Text>
               <Text style={Type.caption} color={Palette.text.tertiary} numberOfLines={1}>
                 Early pickup & who collects
+              </Text>
+            </View>
+            <CaretRightIcon weight="bold" size={14} color={Palette.text.chevron} />
+          </Tile>
+        ) : null}
+
+        {/* ── Home location (bus tracking) ─────────────────────────── */}
+        {homeLocationEnabled ? (
+          <Tile
+            style={styles.gate}
+            onPress={() => navigation.navigate("HomeLocation")}
+          >
+            <View style={[styles.iconTile, { backgroundColor: `${colors.primary}1A` }]}>
+              <HouseLineIcon weight="fill" size={22} color={colors.primary} />
+            </View>
+            <View style={[styles.flex, styles.titleBlock]}>
+              <Text style={styles.tileTitle} numberOfLines={1}>
+                {HomeLocationStrings.accountRowTitle}
+              </Text>
+              <Text style={Type.caption} color={Palette.text.tertiary} numberOfLines={1}>
+                {HomeLocationStrings.accountRowSubtitle}
               </Text>
             </View>
             <CaretRightIcon weight="bold" size={14} color={Palette.text.chevron} />

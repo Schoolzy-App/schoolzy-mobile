@@ -48,6 +48,12 @@ export {
   useGenerateGateOtp,
 } from "./useGateRequests";
 export {
+  useHomeLocation,
+  useSetHomeLocation,
+  useRequestHomeLocationChange,
+  useCancelHomeLocationRequest,
+} from "./useHomeLocation";
+export {
   useDocumentRequests,
   useDocumentRequest,
   useDocumentRequestOptions,

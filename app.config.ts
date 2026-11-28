@@ -89,7 +89,12 @@ const configs: Record<string, ExpoConfig> = {
       package: 'com.edugistics.brighton',
       // Required from Android 13 (API 33). Without it the runtime permission
       // prompt never appears and every notification is silently dropped.
-      permissions: ['android.permission.POST_NOTIFICATIONS'],
+      permissions: [
+        'android.permission.POST_NOTIFICATIONS',
+        // Home location: "use my current location" (foreground only).
+        'android.permission.ACCESS_COARSE_LOCATION',
+        'android.permission.ACCESS_FINE_LOCATION',
+      ],
       googleServicesFile: './firebase/brighton/google-services.json',
       adaptiveIcon: {
         backgroundColor: '#821037',
@@ -153,6 +158,19 @@ const configs: Record<string, ExpoConfig> = {
             'Allow $(PRODUCT_NAME) to use the camera to capture a deposit screenshot.',
         },
       ],
+      // Free OSM-tiled map for Home location (no API key).
+      '@maplibre/maplibre-react-native',
+      [
+        // Foreground only: "use my current location" on the Home location
+        // picker. No background location.
+        'expo-location',
+        {
+          locationWhenInUsePermission:
+            'Allow $(PRODUCT_NAME) to use your location so you can place your home on the map for the school bus.',
+          isIosBackgroundLocationEnabled: false,
+          isAndroidBackgroundLocationEnabled: false,
+        },
+      ],
     ],
     experiments: {
       reactCompiler: true,
@@ -191,7 +209,12 @@ const configs: Record<string, ExpoConfig> = {
       package: 'com.schoolzy.schoolzy',
       // Required from Android 13 (API 33). Without it the runtime permission
       // prompt never appears and every notification is silently dropped.
-      permissions: ['android.permission.POST_NOTIFICATIONS'],
+      permissions: [
+        'android.permission.POST_NOTIFICATIONS',
+        // Home location: "use my current location" (foreground only).
+        'android.permission.ACCESS_COARSE_LOCATION',
+        'android.permission.ACCESS_FINE_LOCATION',
+      ],
       googleServicesFile: './firebase/schoolzy/google-services.json',
       adaptiveIcon: {
         backgroundColor: '#FFFFFF',
@@ -255,6 +278,19 @@ const configs: Record<string, ExpoConfig> = {
             'Allow $(PRODUCT_NAME) to use the camera to capture a deposit screenshot.',
         },
       ],
+      // Free OSM-tiled map for Home location (no API key).
+      '@maplibre/maplibre-react-native',
+      [
+        // Foreground only: "use my current location" on the Home location
+        // picker. No background location.
+        'expo-location',
+        {
+          locationWhenInUsePermission:
+            'Allow $(PRODUCT_NAME) to use your location so you can place your home on the map for the school bus.',
+          isIosBackgroundLocationEnabled: false,
+          isAndroidBackgroundLocationEnabled: false,
+        },
+      ],
     ],
     experiments: {
       reactCompiler: true,
@@ -306,7 +342,12 @@ const configs: Record<string, ExpoConfig> = {
       package: 'com.schoolzy.ajial',
       // Required from Android 13 (API 33). Without it the runtime permission
       // prompt never appears and every notification is silently dropped.
-      permissions: ['android.permission.POST_NOTIFICATIONS'],
+      permissions: [
+        'android.permission.POST_NOTIFICATIONS',
+        // Home location: "use my current location" (foreground only).
+        'android.permission.ACCESS_COARSE_LOCATION',
+        'android.permission.ACCESS_FINE_LOCATION',
+      ],
       googleServicesFile: './firebase/ajial/google-services.json',
       adaptiveIcon: {
         backgroundColor: '#FFFFFF',
@@ -368,6 +409,19 @@ const configs: Record<string, ExpoConfig> = {
             'Allow $(PRODUCT_NAME) to access your photos so you can attach a deposit screenshot or wellness documents.',
           cameraPermission:
             'Allow $(PRODUCT_NAME) to use the camera to capture a deposit screenshot.',
+        },
+      ],
+      // Free OSM-tiled map for Home location (no API key).
+      '@maplibre/maplibre-react-native',
+      [
+        // Foreground only: "use my current location" on the Home location
+        // picker. No background location.
+        'expo-location',
+        {
+          locationWhenInUsePermission:
+            'Allow $(PRODUCT_NAME) to use your location so you can place your home on the map for the school bus.',
+          isIosBackgroundLocationEnabled: false,
+          isAndroidBackgroundLocationEnabled: false,
         },
       ],
     ],

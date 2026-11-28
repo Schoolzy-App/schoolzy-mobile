@@ -23,6 +23,12 @@ export interface AppFeatures {
    * stays either way.
    */
   gateRequestsTab: boolean;
+  /**
+   * Home location (bus tracking, step 1): the Account row and screens where a
+   * parent pins the child's home once and later requests changes. Needs a
+   * dev/production build that includes MapLibre and expo-location.
+   */
+  homeLocation: boolean;
   /** Payment methods offered on the Payment Details screen. */
   paymentMethods: {
     applePay: boolean;
@@ -40,6 +46,7 @@ export const DEFAULT_FEATURES: AppFeatures = {
   chatTab: false,
   requestsTab: true,
   gateRequestsTab: true,
+  homeLocation: false,
   paymentMethods: {
     // InstaPay -> POST /student-payments/online (proof upload, starts Pending).
     // Wallet   -> POST /student-payments/wallet (completes immediately).

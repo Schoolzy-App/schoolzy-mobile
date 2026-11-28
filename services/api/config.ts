@@ -138,6 +138,13 @@ export const ROUTES = {
     cancel: (id: number) => `/api/mobile/gate-requests/${id}/cancel`,
     otp: (id: number) => `/api/mobile/gate-requests/${id}/otp`,
   },
+  homeLocation: {
+    overview: "/api/mobile/home-location",
+    set: "/api/mobile/home-location",
+    changeRequests: "/api/mobile/home-location/change-requests",
+    cancelRequest: (id: number) =>
+      `/api/mobile/home-location/change-requests/${id}/cancel`,
+  },
   documentRequests: {
     createOptions: "/api/mobile/document-requests/create-options",
     list: "/api/mobile/document-requests",
