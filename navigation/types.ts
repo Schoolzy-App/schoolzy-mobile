@@ -259,6 +259,8 @@ export type StudentStackParamList = {
   /** Name and colour come from the Home card so the header shows at once. */
   StudentSubject: { subjectId: number; name: string; colorHex: string };
   StudentGrades: undefined;
+  /** This year's attendance records and totals. */
+  StudentAttendance: undefined;
   /** The notifications inbox (the Home bell). */
   Notification: undefined;
   /** Safe Space — student wellbeing cases. */

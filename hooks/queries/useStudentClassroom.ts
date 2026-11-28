@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import { studentSelfApi } from "@/services/api";
 import type {
@@ -6,6 +6,7 @@ import type {
   StudentGradesDto,
   StudentHomeDto,
   StudentTodoDto,
+  AttendanceStatus,
   StudentWeekTimetableDto,
   SubjectPageDto,
   SubjectPeopleDto,
@@ -44,6 +45,28 @@ export function useStudentTimetableWeek(date?: string) {
     queryFn: () => studentSelfApi.timetableWeek(date),
     placeholderData: keepPreviousData,
     staleTime: 10 * 60_000,
+  });
+}
+
+/**
+ * GET /api/mobile/student/attendance — newest first, 20 a page. `totals`
+ * come from the first page and ignore `status`, so the summary stays put
+ * while a status chip is picked.
+ */
+export function useStudentAttendance(from?: string, to?: string, status?: AttendanceStatus) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.student.attendance(from, to, status),
+    queryFn: ({ pageParam }) =>
+      studentSelfApi.attendance({
+        from,
+        to,
+        status: status ? [status] : undefined,
+        page: pageParam,
+        pageSize: 20,
+      }),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.page < last.totalPages ? last.page + 1 : undefined),
+    placeholderData: keepPreviousData,
   });
 }
 

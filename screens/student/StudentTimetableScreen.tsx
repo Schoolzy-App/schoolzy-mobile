@@ -7,6 +7,8 @@ import {
   ConfettiIcon,
   VideoCameraIcon,
 } from "phosphor-react-native";
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -19,6 +21,7 @@ import { Palette, Radius, Shadow, Spacing } from "@/constants/tokens";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useStudentTimetableWeek } from "@/hooks";
 import { useRefetchOnRefocus } from "@/hooks/useRefetchOnRefocus";
+import type { StudentStackParamList } from "@/navigation/types";
 import type { WeekDayDto, WeekLessonDto } from "@/types/api";
 
 /** "2026-11-29T00:00:00" → "2026-11-29", shifted by whole days. */
@@ -50,6 +53,7 @@ const minutes = (hhmm: string) => {
  */
 export default function StudentTimetableScreen() {
   const { colors } = useTheme();
+  const navigation = useNavigation<NativeStackNavigationProp<StudentStackParamList>>();
   const [weekDate, setWeekDate] = useState<string | undefined>(undefined);
   const [picked, setPicked] = useState<string | null>(null);
   const week = useStudentTimetableWeek(weekDate);
@@ -211,6 +215,7 @@ export default function StudentTimetableScreen() {
           title="Attendance"
           description="Your attendance record by date and status."
           Icon={ClipboardTextIcon}
+          onPress={() => navigation.navigate("StudentAttendance")}
         />
         <LinkRow
           title="Calendar"

@@ -4,6 +4,8 @@ import type {
   StudentHomeDto,
   StudentMeDto,
   StudentTodoDto,
+  StudentAttendancePageDto,
+  StudentAttendanceQuery,
   StudentWeekTimetableDto,
   SubjectPageDto,
   SubjectPeopleDto,
@@ -35,6 +37,21 @@ export const studentSelfApi = {
       method: "GET",
       url: ROUTES.student.timetableWeek,
       params: date ? { date } : undefined,
+    });
+  },
+
+  attendance(q: StudentAttendanceQuery): Promise<StudentAttendancePageDto> {
+    return request<StudentAttendancePageDto>({
+      method: "GET",
+      url: ROUTES.student.attendance,
+      params: {
+        from: q.from,
+        to: q.to,
+        // Comma-separated: axios would otherwise send status[]=… brackets.
+        status: q.status?.length ? q.status.join(",") : undefined,
+        page: q.page,
+        pageSize: q.pageSize,
+      },
     });
   },
 

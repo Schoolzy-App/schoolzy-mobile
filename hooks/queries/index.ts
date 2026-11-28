@@ -115,6 +115,7 @@ export {
   useStudentHome,
   useStudentDashboard,
   useStudentTimetableWeek,
+  useStudentAttendance,
   useStudentSubject,
   useStudentSubjectPeople,
   useStudentTodo,

@@ -1,4 +1,11 @@
-import type { StudentWeekTimetableDto, WeekDayName, WeekLessonDto } from "@/types/api";
+import type {
+  AttendanceRecordDto,
+  AttendanceStatus,
+  StudentAttendancePageDto,
+  StudentWeekTimetableDto,
+  WeekDayName,
+  WeekLessonDto,
+} from "@/types/api";
 
 /**
  * Made-up data for the student portal screens in demo mode (see
@@ -87,5 +94,64 @@ export function demoTimetableWeek(dateParam?: unknown): StudentWeekTimetableDto 
     today: isoDay(today),
     isActiveYear: true,
     days,
+  };
+}
+
+// ─── Attendance ──────────────────────────────────────────────────────────────
+
+/** The last 50 school days (Sun–Thu): mostly present, a few of each other status. */
+const ATTENDANCE: AttendanceRecordDto[] = (() => {
+  const special: Record<number, [AttendanceStatus, string | null]> = {
+    3: ["late", null],
+    9: ["absent", "Sick"],
+    10: ["absent", "Sick"],
+    17: ["leftEarly", "Dentist appointment"],
+    24: ["late", "Bus was late"],
+    31: ["excused", "Family event, letter from parent"],
+    42: ["unexcused", null],
+  };
+  const out: AttendanceRecordDto[] = [];
+  const d = parseQueryDate(undefined);
+  let n = 0;
+  while (out.length < 50) {
+    d.setDate(d.getDate() - 1);
+    if (d.getDay() === 5 || d.getDay() === 6) continue;
+    const [status, notes] = special[n] ?? ["present", null];
+    out.push({ id: 9000 + n, date: isoDay(d), status, notes });
+    n++;
+  }
+  return out;
+})();
+
+export function demoAttendance(params: Record<string, unknown> | undefined): StudentAttendancePageDto {
+  const from = typeof params?.from === "string" ? `${params.from}T00:00:00` : null;
+  const to = typeof params?.to === "string" ? `${params.to}T00:00:00` : null;
+  const statuses =
+    typeof params?.status === "string" && params.status ? params.status.split(",") : null;
+  const page = Number(params?.page ?? 1) || 1;
+  const pageSize = Math.min(Number(params?.pageSize ?? 20) || 20, 100);
+
+  const inRange = ATTENDANCE.filter((r) => (!from || r.date >= from) && (!to || r.date <= to));
+  const count = (s: AttendanceStatus) => inRange.filter((r) => r.status === s).length;
+  const attended = count("present") + count("late") + count("leftEarly");
+  const filtered = statuses ? inRange.filter((r) => statuses.includes(r.status)) : inRange;
+
+  return {
+    items: filtered.slice((page - 1) * pageSize, page * pageSize),
+    page,
+    pageSize,
+    totalCount: filtered.length,
+    totalPages: Math.max(1, Math.ceil(filtered.length / pageSize)),
+    totals: {
+      recordedDays: inRange.length,
+      attendedDays: attended,
+      attendancePercent: inRange.length ? Math.round((attended / inRange.length) * 1000) / 10 : null,
+      present: count("present"),
+      absent: count("absent"),
+      late: count("late"),
+      leftEarly: count("leftEarly"),
+      excused: count("excused"),
+      unexcused: count("unexcused"),
+    },
   };
 }

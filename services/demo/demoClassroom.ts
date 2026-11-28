@@ -11,6 +11,8 @@ import type {
   TodoBucket,
 } from "@/types/api";
 
+import { demoAttendance } from "./demoPortal";
+
 /**
  * Made-up classroom for demo mode (see `demoAdapter.ts`): four subjects and a
  * mix of homework, exams and materials in every state. Built with the same
@@ -239,7 +241,11 @@ export function demoDashboard(): StudentDashboardDto {
       currentPeriodNumber: 2,
       nextPeriodNumber: 3,
     },
-    attendance: { percentage: 96, presentDays: 48, absentDays: 2, recordedDays: 50 },
+    attendance: (() => {
+      // Same records as the Attendance screen.
+      const t = demoAttendance(undefined).totals;
+      return { percentage: t.attendancePercent, presentDays: t.attendedDays, absentDays: t.absent, recordedDays: t.recordedDays };
+    })(),
     behaviour: {
       net: 34,
       merit: 40,

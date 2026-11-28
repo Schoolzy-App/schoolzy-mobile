@@ -75,6 +75,7 @@ export default function StudentHomeScreen() {
               classworkFailed={failed("classwork")}
               onHomework={() => openTodo(data.work.missing > 0 ? "missing" : "assigned")}
               onAverage={() => navigation.navigate("StudentGrades")}
+              onAttendance={() => navigation.navigate("StudentAttendance")}
             />
 
             <Card
@@ -369,12 +370,14 @@ function StatTiles({
   classworkFailed,
   onHomework,
   onAverage,
+  onAttendance,
 }: {
   data: StudentDashboardDto;
   attendanceFailed: boolean;
   classworkFailed: boolean;
   onHomework: () => void;
   onAverage: () => void;
+  onAttendance: () => void;
 }) {
   const { colors } = useTheme();
   const attendance = data.attendance;
@@ -400,6 +403,7 @@ function StatTiles({
         }
         bar={attendanceFailed ? null : (attendance?.percentage ?? null)}
         barColor={Palette.status.success.fg}
+        onPress={onAttendance}
       />
       {behaviour ? (
         <Stat

@@ -239,6 +239,8 @@ export const ROUTES = {
     photo: "/api/mobile/student/me/photo",
     /** `?date=yyyy-MM-dd` (default today); 7 days from the week start. */
     timetableWeek: "/api/mobile/student/timetable/week",
+    /** Paged; `status` repeats or is comma-separated. */
+    attendance: "/api/mobile/student/attendance",
     subject: (subjectId: number) => `/api/mobile/student/subjects/${subjectId}`,
     subjectPeople: (subjectId: number) =>
       `/api/mobile/student/subjects/${subjectId}/people`,
