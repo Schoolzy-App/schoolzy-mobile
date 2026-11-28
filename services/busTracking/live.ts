@@ -3,6 +3,7 @@ import {
   HubConnectionState,
   LogLevel,
   type HubConnection,
+  type IRetryPolicy,
 } from "@microsoft/signalr";
 
 import { refreshFeatures } from "@/hooks/queries/useFeatures";
@@ -15,7 +16,10 @@ import { createLogger } from "@/utils/logger";
 
 const log = createLogger("bus:live");
 
-/** off: the school switched bus tracking off; the hub refuses and is not retried. */
+/**
+ * off: the school switched bus tracking off (the hub said FeatureDisabled or
+ * negotiate answered 403). Nothing is retried; the switches are re-read.
+ */
 export type LiveState = "connecting" | "live" | "down" | "off";
 
 export interface LiveHandlers {
@@ -29,15 +33,29 @@ export interface LiveHandlers {
 /** Retry the whole connection this long after the automatic reconnects give up. */
 const RESTART_MS = 30_000;
 
+/** Automatic reconnect delays; the last one is followed by a full restart. */
+const RECONNECT_DELAYS = [0, 2000, 5000, 10_000, 20_000];
+
 /**
- * The hub refuses the connection and `WatchMyBuses` with a HubException
- * "FeatureDisabled: …" while the school has bus tracking off. The client
- * wraps the server's text ("… HubException: FeatureDisabled: …"), so it is
- * searched for rather than matched at the start.
+ * True when the hub refused because the school has bus tracking off:
+ *
+ * - The server lets the connection start, then throws
+ *   `HubException("FeatureDisabled: …")` from OnConnectedAsync and
+ *   `WatchMyBuses`. The client wraps that text ("Server returned an error on
+ *   close: … HubException: FeatureDisabled: …"), so it is searched for.
+ * - A plain 403 while negotiating means the same (a gateway or an older
+ *   server refusing before the hub runs). The client reports it as
+ *   "Failed to complete negotiation with the server: Error: Forbidden:
+ *   Status code '403'", or as an HttpError with statusCode 403.
  */
-function isFeatureDisabled(error: unknown): boolean {
-  const message = (error as Error | undefined)?.message ?? "";
-  return message.startsWith("FeatureDisabled:") || message.includes("HubException: FeatureDisabled:");
+export function isHubFeatureOff(error: unknown): boolean {
+  if (!error) return false;
+  const e = error as { message?: unknown; statusCode?: unknown; innerErrors?: unknown };
+  if (e.statusCode === 403) return true;
+  const message = typeof e.message === "string" ? e.message : String(error);
+  if (message.includes("FeatureDisabled")) return true;
+  if (/status code '403'/i.test(message)) return true;
+  return Array.isArray(e.innerErrors) && e.innerErrors.some(isHubFeatureOff);
 }
 
 /**
@@ -53,6 +71,20 @@ export function connectBusLive(hubPath: string, handlers: LiveHandlers): () => v
 
   let disposed = false;
   let restartTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Set when an automatic reconnect attempt was refused as switched off. */
+  let refusedDuringReconnect: unknown = null;
+
+  // A refused reconnect attempt never reaches onclose with its error, so the
+  // retry policy is where it is seen: stop reconnecting and remember why.
+  const retryPolicy: IRetryPolicy = {
+    nextRetryDelayInMilliseconds: ({ previousRetryCount, retryReason }) => {
+      if (isHubFeatureOff(retryReason)) {
+        refusedDuringReconnect = retryReason;
+        return null;
+      }
+      return RECONNECT_DELAYS[previousRetryCount] ?? null;
+    },
+  };
 
   const connection: HubConnection = new HubConnectionBuilder()
     .withUrl(`${API_BASE_URL}${hubPath}`, {
@@ -62,7 +94,7 @@ export function connectBusLive(hubPath: string, handlers: LiveHandlers): () => v
         return tokenStorage.getCached()?.accessToken ?? "";
       },
     })
-    .withAutomaticReconnect([0, 2000, 5000, 10_000, 20_000])
+    .withAutomaticReconnect(retryPolicy)
     .configureLogging(LogLevel.Warning)
     .build();
 
@@ -94,14 +126,16 @@ export function connectBusLive(hubPath: string, handlers: LiveHandlers): () => v
   connection.onreconnecting(() => handlers.onState("connecting"));
   connection.onreconnected(() => {
     watch().catch((e) => {
-      if (isFeatureDisabled(e)) return turnOff(e);
+      if (isHubFeatureOff(e)) return turnOff(e);
       log.warn("WatchMyBuses failed after reconnect", { message: (e as Error)?.message });
       handlers.onState("down");
     });
   });
   connection.onclose((error) => {
     if (disposed || off) return;
-    if (isFeatureDisabled(error)) return turnOff(error);
+    const refusal = isHubFeatureOff(error) ? error : refusedDuringReconnect;
+    refusedDuringReconnect = null;
+    if (refusal) return turnOff(refusal);
     handlers.onState("down");
     scheduleRestart();
   });
@@ -113,7 +147,7 @@ export function connectBusLive(hubPath: string, handlers: LiveHandlers): () => v
       await connection.start();
       await watch();
     } catch (e) {
-      if (isFeatureDisabled(e)) return turnOff(e);
+      if (isHubFeatureOff(e)) return turnOff(e);
       log.warn("hub connection failed — polling instead", { message: (e as Error)?.message });
       handlers.onState("down");
       if (connection.state !== HubConnectionState.Disconnected) {
