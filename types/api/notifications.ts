@@ -81,7 +81,7 @@ export const NotificationType = {
   GateRequestConfirmed: 15,
   GateRequestCancelled: 16,
   /** A consent form waiting for the parent; `referenceId` is the recipient id. */
-  ConsentForm: 20,
+  ConsentForm: 21,
 } as const;
 
 export type NotificationType =
