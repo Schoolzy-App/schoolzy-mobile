@@ -17,4 +17,7 @@ export * from "./wallet";
 export * from "./currentUser";
 export * from "./reports";
 export * from "./notifications";
+export * from "./safeSpace";
+export * from "./studentSelf";
+export * from "./studentClassroom";
 export * from "./features";

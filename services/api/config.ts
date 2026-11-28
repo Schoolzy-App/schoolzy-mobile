@@ -226,6 +226,29 @@ export const ROUTES = {
     /** Idempotency-protected, multipart with payment proof. */
     checkoutInsta: "/api/mobile/cafeteriaa/checkout/insta",
   },
+  /**
+   * The student app's own endpoints (`Student` policy). No student id is ever
+   * sent: the server resolves the student from the token.
+   */
+  student: {
+    me: "/api/mobile/student/me",
+    home: "/api/mobile/student/home",
+    subject: (subjectId: number) => `/api/mobile/student/subjects/${subjectId}`,
+    subjectPeople: (subjectId: number) =>
+      `/api/mobile/student/subjects/${subjectId}/people`,
+    todo: "/api/mobile/student/todo",
+    grades: "/api/mobile/student/grades",
+  },
+  /** Student wellbeing cases — contract in docs/wellbeing-api-spec.md. */
+  safeSpace: {
+    categories: "/api/mobile/safe-space/categories",
+    /** GET the student's own cases; POST (multipart) a new one. */
+    cases: "/api/mobile/safe-space/cases",
+    detail: (id: number) => `/api/mobile/safe-space/cases/${id}`,
+    messages: (id: number) => `/api/mobile/safe-space/cases/${id}/messages`,
+    attachment: (id: number, attachmentId: number) =>
+      `/api/mobile/safe-space/cases/${id}/attachments/${attachmentId}`,
+  },
 } as const;
 
 /** True when a path belongs to the versioned mobile surface. */

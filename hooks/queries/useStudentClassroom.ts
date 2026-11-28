@@ -1,0 +1,54 @@
+import { useQuery } from "@tanstack/react-query";
+
+import { studentSelfApi } from "@/services/api";
+import type {
+  StudentGradesDto,
+  StudentHomeDto,
+  StudentTodoDto,
+  SubjectPageDto,
+  SubjectPeopleDto,
+} from "@/types/api";
+
+import { queryKeys } from "./queryKeys";
+
+/** GET /api/mobile/student/home — subject cards and counters. */
+export function useStudentHome() {
+  return useQuery<StudentHomeDto, Error>({
+    queryKey: queryKeys.student.home(),
+    queryFn: () => studentSelfApi.home(),
+  });
+}
+
+/** GET /api/mobile/student/subjects/{subjectId} */
+export function useStudentSubject(subjectId: number) {
+  return useQuery<SubjectPageDto, Error>({
+    queryKey: queryKeys.student.subject(subjectId),
+    queryFn: () => studentSelfApi.subject(subjectId),
+  });
+}
+
+/** GET /api/mobile/student/subjects/{subjectId}/people — fetched when the tab opens. */
+export function useStudentSubjectPeople(subjectId: number, enabled = true) {
+  return useQuery<SubjectPeopleDto, Error>({
+    queryKey: queryKeys.student.people(subjectId),
+    queryFn: () => studentSelfApi.subjectPeople(subjectId),
+    staleTime: 10 * 60_000,
+    enabled,
+  });
+}
+
+/** GET /api/mobile/student/todo, optionally for one subject. */
+export function useStudentTodo(subjectId?: number) {
+  return useQuery<StudentTodoDto, Error>({
+    queryKey: queryKeys.student.todo(subjectId),
+    queryFn: () => studentSelfApi.todo(subjectId),
+  });
+}
+
+/** GET /api/mobile/student/grades */
+export function useStudentGrades() {
+  return useQuery<StudentGradesDto, Error>({
+    queryKey: queryKeys.student.grades(),
+    queryFn: () => studentSelfApi.grades(),
+  });
+}

@@ -1,4 +1,5 @@
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type { NavigatorScreenParams } from '@react-navigation/native';
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { StudentReport } from '@/services/mappers';
 import type { ChildAvatarIcon } from '@/types/child';
@@ -198,6 +199,8 @@ export type NewsletterDetailParams = {
 export type RootStackParamList = {
   Auth: undefined;
   Main: undefined;
+  /** The student app — see `StudentNavigator`. */
+  Student: undefined;
   ChangePassword: undefined;
   ChatWithSchool: undefined;
   Relatives: RelativesParams;
@@ -234,3 +237,29 @@ export type RootStackNavigationProp<T extends keyof RootStackParamList> =
 
 export type RootStackScreenProps<T extends keyof RootStackParamList> =
   NativeStackScreenProps<RootStackParamList, T>;
+
+// ─── Student app ─────────────────────────────────────────────────────────────
+
+export type StudentTodoTab = "assigned" | "missing" | "done";
+
+export type StudentTabParamList = {
+  StudentHome: undefined;
+  /** Home's counters open a given segment. */
+  StudentTodo: { tab?: StudentTodoTab } | undefined;
+  StudentCalendar: undefined;
+  StudentAccount: undefined;
+};
+
+export type StudentStackParamList = {
+  /** The tabs; a push notification can name the tab to open. */
+  StudentMain: NavigatorScreenParams<StudentTabParamList> | undefined;
+  ChangePassword: undefined;
+  Pdf: PdfParams;
+  /** Name and colour come from the Home card so the header shows at once. */
+  StudentSubject: { subjectId: number; name: string; colorHex: string };
+  StudentGrades: undefined;
+  /** Safe Space — student wellbeing cases. */
+  SafeSpace: undefined;
+  NewSafeSpaceCase: undefined;
+  SafeSpaceCase: { caseId: number };
+};

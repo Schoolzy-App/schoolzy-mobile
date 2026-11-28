@@ -1,0 +1,168 @@
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import {
+  BellIcon,
+  LockKeyIcon,
+  SignOutIcon,
+  type Icon,
+} from "phosphor-react-native";
+import React, { useCallback } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+
+import { Text } from "@/components/ui";
+import { Palette, Radius, Shadow, Type } from "@/constants/tokens";
+import { useAuth } from "@/contexts/AuthContext";
+import { useTheme } from "@/contexts/ThemeContext";
+import { useStudentMe } from "@/hooks";
+import type { StudentStackParamList } from "@/navigation/types";
+import { confirmAction } from "@/utils/confirm";
+
+import StudentPlaceholder from "./StudentPlaceholder";
+
+/**
+ * Who the student is (from `student/me`), password and sign-out. The
+ * notifications inbox comes with phase 5 of the plan.
+ */
+export default function StudentAccountScreen() {
+  const { logout } = useAuth();
+  const navigation =
+    useNavigation<NativeStackNavigationProp<StudentStackParamList>>();
+
+  const confirmLogout = useCallback(() => {
+    confirmAction(
+      "Log out",
+      "Are you sure you want to log out?",
+      "Log out",
+      () => logout(),
+      true,
+    );
+  }, [logout]);
+
+  return (
+    <StudentPlaceholder
+      title="Account"
+      top={<ProfileCard />}
+      sections={[
+        {
+          title: "Notifications",
+          description: "New homework, exams and grades.",
+          Icon: BellIcon,
+        },
+      ]}
+    >
+      <Row
+        label="Change password"
+        Icon={LockKeyIcon}
+        onPress={() => navigation.navigate("ChangePassword")}
+      />
+      <Row label="Log out" Icon={SignOutIcon} onPress={confirmLogout} danger />
+    </StudentPlaceholder>
+  );
+}
+
+function ProfileCard() {
+  const { user } = useAuth();
+  const { colors } = useTheme();
+  const me = useStudentMe();
+
+  // Until `student/me` answers, the name from the login response stands in.
+  const name = me.data?.name ?? user?.name ?? "Student";
+  const initial = name.trim().charAt(0).toUpperCase() || "S";
+  const classLine = [me.data?.className, me.data?.academicYear]
+    .filter(Boolean)
+    .join(" · ");
+
+  return (
+    <View style={[styles.profile, Shadow.card]}>
+      <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
+        <Text style={styles.avatarText} color={Palette.text.onBrand}>
+          {initial}
+        </Text>
+      </View>
+      <View style={styles.profileText}>
+        <Text style={Type.cardHeading} color={Palette.text.primary} numberOfLines={2}>
+          {name}
+        </Text>
+        {me.isLoading ? (
+          <ActivityIndicator size="small" color={Palette.text.tertiary} style={styles.loading} />
+        ) : me.error ? (
+          <Pressable onPress={() => me.refetch()} accessibilityRole="button">
+            <Text style={Type.caption} color={Palette.text.secondary}>
+              Couldn&apos;t load your class. Tap to try again.
+            </Text>
+          </Pressable>
+        ) : (
+          <>
+            {classLine ? (
+              <Text style={Type.meta} color={Palette.text.secondary}>
+                {classLine}
+              </Text>
+            ) : null}
+            {me.data?.code ? (
+              <Text style={Type.caption} color={Palette.text.tertiary}>
+                Student code: {me.data.code}
+              </Text>
+            ) : null}
+          </>
+        )}
+      </View>
+    </View>
+  );
+}
+
+function Row({
+  label,
+  Icon,
+  onPress,
+  danger,
+}: {
+  label: string;
+  Icon: Icon;
+  onPress: () => void;
+  danger?: boolean;
+}) {
+  const color = danger ? Palette.status.danger.fg : Palette.text.primary;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.row, Shadow.card, pressed && styles.pressed]}
+    >
+      <View style={styles.rowInner}>
+        <Icon size={20} color={color} />
+        <Text style={styles.rowLabel} color={color}>
+          {label}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  profile: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    padding: 16,
+    borderRadius: Radius.moduleTile,
+    backgroundColor: Palette.surface.card,
+  },
+  avatar: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: { fontSize: 22, fontWeight: "700" },
+  profileText: { flex: 1, gap: 3 },
+  loading: { alignSelf: "flex-start", marginTop: 4 },
+  row: {
+    padding: 16,
+    borderRadius: Radius.moduleTile,
+    backgroundColor: Palette.surface.card,
+  },
+  rowInner: { flexDirection: "row", alignItems: "center", gap: 12 },
+  rowLabel: { fontSize: 15, fontWeight: "500" },
+  pressed: { opacity: 0.7 },
+});

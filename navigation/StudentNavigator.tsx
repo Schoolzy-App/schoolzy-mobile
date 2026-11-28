@@ -1,0 +1,143 @@
+import {
+  BottomTabBarProps,
+  createBottomTabNavigator,
+} from "@react-navigation/bottom-tabs";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import {
+  CalendarBlankIcon,
+  GearSixIcon,
+  HouseIcon,
+  ListChecksIcon,
+} from "phosphor-react-native";
+import React from "react";
+
+import { FeatureOffState } from "@/components/FeatureOffState";
+import { ScreenTemplate } from "@/components/ui";
+import { useAuth } from "@/contexts/AuthContext";
+import { useFeatures } from "@/hooks/queries/useFeatures";
+import { useSafeSpaceEnabled } from "@/hooks/useStudentFeatures";
+import ChangePasswordScreen from "@/screens/main/ChangePasswordScreen";
+import PdfScreen from "@/screens/main/PdfScreen";
+import NewSafeSpaceCaseScreen from "@/screens/student/safeSpace/NewSafeSpaceCaseScreen";
+import SafeSpaceCaseScreen from "@/screens/student/safeSpace/SafeSpaceCaseScreen";
+import SafeSpaceScreen from "@/screens/student/safeSpace/SafeSpaceScreen";
+import StudentAccountScreen from "@/screens/student/StudentAccountScreen";
+import StudentCalendarScreen from "@/screens/student/StudentCalendarScreen";
+import StudentGradesScreen from "@/screens/student/StudentGradesScreen";
+import StudentHomeScreen from "@/screens/student/StudentHomeScreen";
+import StudentSubjectScreen from "@/screens/student/StudentSubjectScreen";
+import StudentTodoScreen from "@/screens/student/StudentTodoScreen";
+
+import { FloatingTabBar, type TabEntry } from "./FloatingTabBar";
+import type { StudentStackParamList, StudentTabParamList } from "./types";
+
+/**
+ * The student app: what a `UserType == "Student"` login gets instead of the
+ * parent app. It shares the login, theme, tab bar and API client with the
+ * parent app, but none of its screens — every parent screen assumes a parent
+ * token, and the parent API refuses student tokens.
+ *
+ * Home, To-do, Subject and Grades are live (phase 1); Calendar is still a
+ * placeholder. See docs/student-app-plan.md for the phases.
+ */
+
+type StudentTabName = keyof StudentTabParamList;
+
+const STUDENT_TABS: TabEntry[] = [
+  { name: "StudentHome", label: "Home", Icon: HouseIcon, weight: "fill" },
+  { name: "StudentTodo", label: "To-do", Icon: ListChecksIcon, weight: "regular" },
+  {
+    name: "StudentCalendar",
+    label: "Calendar",
+    Icon: CalendarBlankIcon,
+    weight: "regular",
+  },
+  {
+    name: "StudentAccount",
+    label: "Account",
+    Icon: GearSixIcon,
+    weight: "regular",
+  },
+];
+
+function StudentTabBar({ state, navigation }: BottomTabBarProps) {
+  const current = state.routes[state.index];
+
+  return (
+    <FloatingTabBar<StudentTabName>
+      tabs={STUDENT_TABS}
+      active={current.name as StudentTabName}
+      onSelect={(name) => {
+        const route = state.routes.find((r) => r.name === name);
+        if (!route) return;
+
+        const event = navigation.emit({
+          type: "tabPress",
+          target: route.key,
+          canPreventDefault: true,
+        });
+        if (current.name !== name && !event.defaultPrevented) {
+          navigation.navigate(name);
+        }
+      }}
+    />
+  );
+}
+
+const Tab = createBottomTabNavigator<StudentTabParamList>();
+
+function StudentTabs() {
+  return (
+    <Tab.Navigator
+      tabBar={(props) => <StudentTabBar {...props} />}
+      screenOptions={{ headerShown: false }}
+    >
+      <Tab.Screen name="StudentHome" component={StudentHomeScreen} />
+      <Tab.Screen name="StudentTodo" component={StudentTodoScreen} />
+      <Tab.Screen name="StudentCalendar" component={StudentCalendarScreen} />
+      <Tab.Screen name="StudentAccount" component={StudentAccountScreen} />
+    </Tab.Navigator>
+  );
+}
+
+const Stack = createNativeStackNavigator<StudentStackParamList>();
+
+/**
+ * The school turned the student app off while this student was signed in.
+ * Their session stays valid, but every student endpoint now refuses, so the
+ * whole app is replaced by this until the switch is back on.
+ */
+function StudentAppOff() {
+  const { logout } = useAuth();
+  return (
+    <ScreenTemplate title="Schoolzy" hideBack>
+      <FeatureOffState onClose={() => void logout()} closeLabel="Log out" />
+    </ScreenTemplate>
+  );
+}
+
+export default function StudentNavigator() {
+  const { data: features } = useFeatures();
+  const safeSpace = useSafeSpaceEnabled();
+
+  // Only a known "off" closes the app; unknown switches leave it to the server.
+  if (features && !features.studentApp) return <StudentAppOff />;
+
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="StudentMain" component={StudentTabs} />
+      <Stack.Screen name="StudentSubject" component={StudentSubjectScreen} />
+      <Stack.Screen name="StudentGrades" component={StudentGradesScreen} />
+      <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
+      {/* PdfScreen is typed for the parent stack; it only reads route.params. */}
+      <Stack.Screen name="Pdf" component={PdfScreen as React.ComponentType<object>} />
+      {safeSpace ? (
+        <Stack.Group>
+          <Stack.Screen name="SafeSpace" component={SafeSpaceScreen} />
+          <Stack.Screen name="NewSafeSpaceCase" component={NewSafeSpaceCaseScreen} />
+          <Stack.Screen name="SafeSpaceCase" component={SafeSpaceCaseScreen} />
+        </Stack.Group>
+      ) : null}
+    </Stack.Navigator>
+  );
+}

@@ -161,6 +161,27 @@ export const queryKeys = {
     all: ["home"] as const,
   },
 
+  /** The student app's own data (student tokens only). */
+  student: {
+    all: ["student"] as const,
+    me: () => [...queryKeys.student.all, "me"] as const,
+    home: () => [...queryKeys.student.all, "home"] as const,
+    subject: (subjectId: number) =>
+      [...queryKeys.student.all, "subject", subjectId] as const,
+    people: (subjectId: number) =>
+      [...queryKeys.student.all, "people", subjectId] as const,
+    todo: (subjectId?: number) =>
+      [...queryKeys.student.all, "todo", subjectId ?? "all"] as const,
+    grades: () => [...queryKeys.student.all, "grades"] as const,
+  },
+
+  safeSpace: {
+    all: ["safeSpace"] as const,
+    categories: () => [...queryKeys.safeSpace.all, "categories"] as const,
+    list: () => [...queryKeys.safeSpace.all, "list"] as const,
+    detail: (id: number) => [...queryKeys.safeSpace.all, "detail", id] as const,
+  },
+
   /** The school's mobile feature switches (GET /api/v1/features). */
   features: {
     all: ["features"] as const,

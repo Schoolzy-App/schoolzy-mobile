@@ -81,6 +81,27 @@ export const FeatureFlags = {
   ),
 
   /**
+   * Whether student accounts get the student app. When off, a student login
+   * is refused like any other unsupported account type.
+   *
+   * Override with `EXPO_PUBLIC_ENABLE_STUDENT_APP=1`.
+   */
+  studentApp: envFlag(
+    process.env.EXPO_PUBLIC_ENABLE_STUDENT_APP,
+    appFeatures.studentApp,
+  ),
+
+  /**
+   * Safe Space (student wellbeing cases) in the student app.
+   *
+   * Override with `EXPO_PUBLIC_ENABLE_SAFE_SPACE=1`.
+   */
+  safeSpace: envFlag(
+    process.env.EXPO_PUBLIC_ENABLE_SAFE_SPACE,
+    appFeatures.safeSpace,
+  ),
+
+  /**
    * Which payment methods are offered on the Payment Details screen.
    *
    * Only InstaPay is live today — Apple Pay and the in-app wallet have no

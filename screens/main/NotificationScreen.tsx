@@ -57,7 +57,8 @@ export default function NotificationScreen({ navigation }: Props) {
     async (item: NotificationListItem) => {
       if (item.unread) markRead(item.notificationId);
 
-      const destination = await resolveNotification(item.type, item.referenceId);
+      // The inbox is in the parent app only.
+      const destination = await resolveNotification(item.type, item.referenceId, "parent");
       if (!destination) return;
 
       const navigate = navigation.navigate as (
