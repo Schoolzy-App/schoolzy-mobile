@@ -6,6 +6,7 @@ import {
 } from "axios";
 
 import {
+  demoDashboard,
   demoGrades,
   demoHome,
   demoPeople,
@@ -13,6 +14,7 @@ import {
   demoTodo,
 } from "./demoClassroom";
 import type {
+  NotificationDto,
   StudentMeDto,
   SafeSpaceCaseDetailDto,
   SafeSpaceCaseListItemDto,
@@ -110,6 +112,14 @@ const cases: SafeSpaceCaseDetailDto[] = [
       },
     ],
   },
+];
+
+/** The student's inbox: three unread, like the Home bell badge. */
+const notifications: NotificationDto[] = [
+  { id: 9001, title: "New homework: Fractions worksheet", body: "Mathematics · due in 2 days", type: 4, typeLabel: "Homework", referenceId: 500, isRead: false, sentAt: hoursAgo(20), timeAgo: "20h ago" },
+  { id: 9002, title: "Unit 3 quiz is scheduled", body: "Mathematics · opens next week", type: 3, typeLabel: "Exam", referenceId: 501, isRead: false, sentAt: hoursAgo(26), timeAgo: "1d ago" },
+  { id: 9003, title: "You have a reply in Safe Space", body: null, type: 31, typeLabel: "SafeSpaceReply", referenceId: 102, isRead: false, sentAt: hoursAgo(4), timeAgo: "4h ago" },
+  { id: 9004, title: "School trip on Thursday", body: "Bring a packed lunch and your school ID.", type: 5, typeLabel: "General", referenceId: null, isRead: true, sentAt: hoursAgo(72), timeAgo: "3d ago" },
 ];
 
 let nextId = 103;
@@ -248,7 +258,31 @@ export const demoAdapter: AxiosAdapter = async (config) => {
 
   if (url === "/api/mobile/student/me" && method === "get") return ok(config, ME);
 
+  if (url === "/api/mobile/notifications" && method === "get") {
+    const page = Number((config.params as { pageNumber?: number } | undefined)?.pageNumber ?? 1);
+    return ok(config, page === 1 ? [...notifications].sort((a, b) => (b.sentAt ?? "").localeCompare(a.sentAt ?? "")) : []);
+  }
+  if (url === "/api/mobile/notifications/unread-count" && method === "get") {
+    return ok(config, notifications.filter((n) => !n.isRead).length);
+  }
+  if (url === "/api/mobile/notifications/read-all" && method === "put") {
+    notifications.forEach((n) => (n.isRead = true));
+    return ok(config, true);
+  }
+  const readOne = url.match(/^\/api\/mobile\/notifications\/(\d+)\/read$/);
+  if (readOne && method === "put") {
+    const found = notifications.find((n) => n.id === Number(readOne[1]));
+    if (found) found.isRead = true;
+    return ok(config, true);
+  }
+
   if (method === "get") {
+    if (url === "/api/mobile/student/dashboard") {
+      return ok(config, {
+        ...demoDashboard(),
+        unreadNotifications: notifications.filter((n) => !n.isRead).length,
+      });
+    }
     if (url === "/api/mobile/student/home") return ok(config, demoHome(ME.nameEn));
     if (url === "/api/mobile/student/grades") return ok(config, demoGrades());
     if (url === "/api/mobile/student/todo") {
