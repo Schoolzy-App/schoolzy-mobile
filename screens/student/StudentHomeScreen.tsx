@@ -8,6 +8,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import { AppConfig } from "@/apps";
 import { formatSchoolDate, parseSchoolDate, scoreText } from "@/components/student/ClassroomParts";
+import { periodColor } from "@/components/student/periodColors";
 import { StudentPhoto } from "@/components/student/StudentPhoto";
 import { QueryState, ScreenTemplate, Text } from "@/components/ui";
 import { Palette, Radius, Shadow, Spacing } from "@/constants/tokens";
@@ -252,15 +253,6 @@ function Hero({ data, onBell }: { data?: StudentDashboardDto; onBell: () => void
 
 // ─── Today ───────────────────────────────────────────────────────────────────
 
-const PERIOD_COLORS: Record<string, string> = {
-  blue: "#4E7FD0",
-  burgundy: "#800E37",
-  green: "#2E8B3A",
-  amber: "#C07A12",
-  purple: "#9437F0",
-  grey: "#8A8A8E",
-};
-const periodColor = (key: string) => PERIOD_COLORS[key?.toLowerCase()] ?? PERIOD_COLORS.grey;
 
 const ATTENDANCE: Record<
   Exclude<TodayAttendance, "notRecorded">,

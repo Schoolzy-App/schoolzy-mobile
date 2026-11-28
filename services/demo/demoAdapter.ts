@@ -13,6 +13,7 @@ import {
   demoSubject,
   demoTodo,
 } from "./demoClassroom";
+import { demoTimetableWeek } from "./demoPortal";
 import type {
   NotificationDto,
   StudentMeDto,
@@ -282,6 +283,9 @@ export const demoAdapter: AxiosAdapter = async (config) => {
         ...demoDashboard(),
         unreadNotifications: notifications.filter((n) => !n.isRead).length,
       });
+    }
+    if (url === "/api/mobile/student/timetable/week") {
+      return ok(config, demoTimetableWeek((config.params as { date?: string } | undefined)?.date));
     }
     if (url === "/api/mobile/student/home") return ok(config, demoHome(ME.nameEn));
     if (url === "/api/mobile/student/grades") return ok(config, demoGrades());

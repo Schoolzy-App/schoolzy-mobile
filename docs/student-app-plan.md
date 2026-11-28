@@ -155,7 +155,7 @@ homework and exam screens come with phases 2 and 3.
 |---|---|---|
 | 5.1 | Both | Materials list + details with attachments |
 | 5.2 | Both | Calendar (homework/exam due dates + class meetings) — reuse `WeekCalendar` |
-| 5.3 | Both | Timetable (reuse parent `TimesheetScreen` components) |
+| 5.3 | Both | Timetable tab: the week (`student/timetable/week`, Schoolzy-LMS PR 275), substitutes, holidays, previous/next week — in review |
 | 5.4 | Both | Class meetings (detail, online link) — with the membership check |
 | 5.5 | Both | Attendance (filters, paged) |
 | 5.6 | Both | Notifications (list, unread count, mark read) — inbox reachable from the Home bell since 1.10; taps open student screens |
