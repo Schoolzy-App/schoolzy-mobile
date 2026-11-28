@@ -1,4 +1,5 @@
 import type {
+  StudentDashboardDto,
   StudentGradesDto,
   StudentHomeDto,
   StudentMeDto,
@@ -21,6 +22,10 @@ export const studentSelfApi = {
 
   home(): Promise<StudentHomeDto> {
     return request<StudentHomeDto>({ method: "GET", url: ROUTES.student.home });
+  },
+
+  dashboard(): Promise<StudentDashboardDto> {
+    return request<StudentDashboardDto>({ method: "GET", url: ROUTES.student.dashboard });
   },
 
   subject(subjectId: number): Promise<SubjectPageDto> {

@@ -20,4 +20,5 @@ export * from "./notifications";
 export * from "./safeSpace";
 export * from "./studentSelf";
 export * from "./studentClassroom";
+export * from "./studentDashboard";
 export * from "./features";

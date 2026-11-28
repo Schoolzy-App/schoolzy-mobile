@@ -55,7 +55,7 @@ async function findReport(reportId: number, category: number) {
   return null;
 }
 
-const studentTab = (screen: "StudentTodo" | "StudentCalendar") => ({
+const studentTab = (screen: "StudentTodo" | "StudentTimetable") => ({
   screen: "StudentMain",
   params: { screen },
 });

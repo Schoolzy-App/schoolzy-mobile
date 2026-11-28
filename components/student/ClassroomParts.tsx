@@ -31,7 +31,7 @@ const KIND_LABEL: Record<ClassworkKind, string> = {
  * Read the parts as written instead of letting `Date` shift them to the
  * phone's zone.
  */
-function parseSchoolDate(value: string): Date | null {
+export function parseSchoolDate(value: string): Date | null {
   const m = value.match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/);
   if (!m) return null;
   const [, y, mo, d, h = "0", mi = "0"] = m;
