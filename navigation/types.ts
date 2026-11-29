@@ -246,7 +246,8 @@ export type StudentTabParamList = {
   StudentHome: undefined;
   /** Home's counters open a given segment. */
   StudentTodo: { tab?: StudentTodoTab } | undefined;
-  StudentCalendar: undefined;
+  /** Week timetable, attendance, due dates and meetings (was Calendar). */
+  StudentTimetable: undefined;
   StudentAccount: undefined;
 };
 
@@ -258,6 +259,38 @@ export type StudentStackParamList = {
   /** Name and colour come from the Home card so the header shows at once. */
   StudentSubject: { subjectId: number; name: string; colorHex: string };
   StudentGrades: undefined;
+  /** This year's attendance records and totals. */
+  StudentAttendance: undefined;
+  /** Homework/exam due dates and class meetings by month. */
+  StudentCalendar: undefined;
+  StudentClassMeetings: undefined;
+  /** `title` shows while the meeting loads; a notification sends only the id. */
+  StudentClassMeeting: { id: number; title?: string };
+  StudentMaterials: undefined;
+  StudentHomeworks: undefined;
+  /** `title` shows while it loads; a notification sends only the id. */
+  StudentHomework: { id: number; title?: string };
+  StudentHomeworkGrade: { submissionId: number; title?: string };
+  StudentExams: undefined;
+  StudentExam: { id: number; title?: string };
+  /** Starts or resumes the exam (the server keeps the same deadline). */
+  StudentExamTake: { id: number; title?: string };
+  StudentExamResult: { submissionId: number; title?: string; justSubmitted?: boolean };
+  /** Practice tests: progress and history. */
+  StudentSelfTests: undefined;
+  StudentSelfTestNew: undefined;
+  StudentSelfTestTake: { id: number };
+  StudentSelfTestResult: { id: number; justSubmitted?: boolean; timeUp?: boolean };
+  /** Behaviour points: totals, house, certificates and history. */
+  StudentBehaviour: undefined;
+  StudentMaterial: { id: number; title?: string };
+  /** The parent app's newsletter screens, on the student endpoints. */
+  Newsletter: NewsletterParams;
+  NewsletterDetail: NewsletterDetailParams;
+  /** The notifications inbox (the Home bell). */
+  Notification: undefined;
+  /** Demo mode only: every question type (shared question components). */
+  QuestionsPreview: undefined;
   /** Safe Space — student wellbeing cases. */
   SafeSpace: undefined;
   NewSafeSpaceCase: undefined;

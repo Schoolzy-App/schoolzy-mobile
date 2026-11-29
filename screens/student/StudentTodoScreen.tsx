@@ -1,13 +1,16 @@
 import type { BottomTabScreenProps } from "@react-navigation/bottom-tabs";
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import React, { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { ClassworkRow, SectionLabel } from "@/components/student/ClassroomParts";
-import { QueryState, ScreenTemplate, SegmentedTabs, Text } from "@/components/ui";
-import { Palette, Spacing } from "@/constants/tokens";
+import { QueryState, ScreenTemplate, SegmentedTabs } from "@/components/ui";
+import { Spacing } from "@/constants/tokens";
 import { useStudentTodo } from "@/hooks";
 import { useRefetchOnRefocus } from "@/hooks/useRefetchOnRefocus";
-import type { StudentTabParamList, StudentTodoTab } from "@/navigation/types";
+import type { StudentStackParamList, StudentTabParamList, StudentTodoTab } from "@/navigation/types";
+import { classworkRoute } from "@/utils/studentRoutes";
 import type { TodoBucket, TodoRowDto } from "@/types/api";
 
 type Props = BottomTabScreenProps<StudentTabParamList, "StudentTodo">;
@@ -96,16 +99,22 @@ export default function StudentTodoScreen({ navigation, route }: Props) {
           )}
         </QueryState>
 
-        <Text style={styles.note} color={Palette.text.tertiary}>
-          Opening and handing in homework and exams is coming to the app next.
-        </Text>
       </View>
     </ScreenTemplate>
   );
 }
 
 function Row({ row }: { row: TodoRowDto }) {
-  return <ClassworkRow item={row.item} colorHex={row.colorHex} subjectName={row.subjectName} />;
+  const navigation = useNavigation<NativeStackNavigationProp<StudentStackParamList>>();
+  const route = classworkRoute(row.item.kind, row.item.id, row.item.title);
+  return (
+    <ClassworkRow
+      item={row.item}
+      colorHex={row.colorHex}
+      subjectName={row.subjectName}
+      onPress={route ? () => navigation.navigate(route.screen, route.params) : undefined}
+    />
+  );
 }
 
 const styles = StyleSheet.create({
@@ -116,5 +125,4 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   group: { gap: 10 },
-  note: { fontSize: 12, textAlign: "center", marginTop: 8 },
 });

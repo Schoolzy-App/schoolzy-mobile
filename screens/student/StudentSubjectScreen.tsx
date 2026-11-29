@@ -12,7 +12,8 @@ import { QueryState, ScreenTemplate, SegmentedTabs, Text } from "@/components/ui
 import { Palette, Radius, Shadow, Spacing, Type } from "@/constants/tokens";
 import { useStudentSubject, useStudentSubjectPeople } from "@/hooks";
 import type { StudentStackParamList } from "@/navigation/types";
-import type { PersonDto } from "@/types/api";
+import type { ClassworkItemDto, PersonDto } from "@/types/api";
+import { classworkRoute } from "@/utils/studentRoutes";
 
 type Props = NativeStackScreenProps<StudentStackParamList, "StudentSubject">;
 
@@ -33,6 +34,11 @@ export default function StudentSubjectScreen({ navigation, route }: Props) {
 
   const color = page.data?.subject.colorHex ?? colorHex;
   const teacher = page.data?.subject.teacherName;
+
+  const openItem = (item: ClassworkItemDto) => {
+    const route = classworkRoute(item.kind, item.id, item.title);
+    return route ? () => navigation.navigate(route.screen, route.params) : undefined;
+  };
 
   return (
     <ScreenTemplate
@@ -79,7 +85,12 @@ export default function StudentSubjectScreen({ navigation, route }: Props) {
                         Upcoming
                       </Text>
                       {page.data.upcoming.map((item) => (
-                        <ClassworkRow key={`u-${item.kind}-${item.id}`} item={item} colorHex={color} />
+                        <ClassworkRow
+                          key={`u-${item.kind}-${item.id}`}
+                          item={item}
+                          colorHex={color}
+                          onPress={openItem(item)}
+                        />
                       ))}
                     </View>
                   ) : null}
@@ -87,7 +98,12 @@ export default function StudentSubjectScreen({ navigation, route }: Props) {
                   <SectionLabel>All classwork</SectionLabel>
                   {page.data.items.length ? (
                     page.data.items.map((item) => (
-                      <ClassworkRow key={`${item.kind}-${item.id}`} item={item} colorHex={color} />
+                      <ClassworkRow
+                        key={`${item.kind}-${item.id}`}
+                        item={item}
+                        colorHex={color}
+                        onPress={openItem(item)}
+                      />
                     ))
                   ) : (
                     <Text style={styles.empty} color={Palette.text.secondary}>

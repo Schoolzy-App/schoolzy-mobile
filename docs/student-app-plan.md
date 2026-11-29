@@ -27,6 +27,22 @@ So the work is two tracks: **backend** (Schoolzy-LMS repo, mobile API) and
 **mobile** (this repo). Mobile screens for a feature can't ship before that
 feature's endpoints exist.
 
+## Status (2026-11-29)
+
+| Phase | Mobile | Backend |
+|---|---|---|
+| 0 — login and routing | done | built (PR 266, not merged) |
+| 1 — classroom + new Home | done; Home redesign in review | built (PR 274 for Home, not merged) |
+| 2 — homework | in review (needs a store build for PDFs) | built (PR 276, not merged) |
+| 3 — exams | in review | built (PR 276, not merged) |
+| 4 — self-tests | in review | built (PR 276, not merged) |
+| 5 — timetable, attendance, calendar, meetings, materials, newsletters, behaviour, notifications | in review | built (PR 275, not merged) |
+| 6 — release | todo | — |
+| Safe Space | done in the app; on/off per app (S.5) todo | built (PR 266, not merged) |
+
+The mobile PRs into `feature/student-app` are stacked: merge them in order
+(each PR description links its own diff).
+
 ## Demo mode (see the screens without a server)
 
 Run the student app in a browser with made-up data. No login, nothing is sent
@@ -41,6 +57,11 @@ $env:EXPO_WEB_PREVIEW="1"; $env:EXPO_PUBLIC_DEMO_MODE="student"; $env:EXPO_PUBLI
 - Demo mode only works in a development bundle (`__DEV__`), so a release
   build can't start in it. The data is in `services/demo/demoAdapter.ts`.
 - Screenshots and a recording of the flow are in `docs/demo/student-app/`.
+- Home edge cases from the browser console, then switch tab and back:
+  `__schoolzyDemoDashboard = { behaviour: null, today: null, failedSections: ["today"] }`.
+- `process.env.APP_VARIANT` isn't inlined into the web bundle, so the browser
+  demo is always Brighton unless you change the fallback in `apps/index.ts`
+  locally (the `home-*.jpg` screenshots were taken that way, in Schoolzy purple).
 
 ## Security model
 
@@ -77,8 +98,8 @@ $env:EXPO_WEB_PREVIEW="1"; $env:EXPO_PUBLIC_DEMO_MODE="student"; $env:EXPO_PUBLI
 | 0.4 | Mobile | Read `UserType`/`ProfileName` from login; store with the session | done |
 | 0.5 | Mobile | `role` in `AuthContext`; refuse unknown types; old stored sessions count as parent | done |
 | 0.6 | Mobile | `RootNavigator` switches between parent app and student app | done |
-| 0.7 | Mobile | Student shell: tabs (Home, To-do, Calendar, Account) with placeholder screens | done |
-| 0.8 | Mobile | Push notifications: student notification routing (homework/exam/grade) | done: Homework (4) and Exam (3) open the To-do tab until phases 2–3 add their screens; the server sends no grade notification yet |
+| 0.7 | Mobile | Student shell: tabs (Home, To-do, Timetable, Account) with placeholder screens | done (Calendar tab renamed Timetable on 2026-11-29) |
+| 0.8 | Mobile | Push notifications: student notification routing (homework/exam/grade) | done: Homework (4) opens the homework, Exam (3) the exam (phases 2–3), Meeting (1), Timetable (2) and Wellbeing (30) added with 5.6; the server sends no grade notification yet |
 | 0.9 | Backend | Student tokens can register a push device (Notifications is open to both account types) | done (Schoolzy-LMS branch `feature/wellbeing-safe-space`) |
 | 0.10 | Backend | `GET api/mobile/student/me` (name, code, class, year) + end-to-end login tests | done (merged into `feature/wellbeing-safe-space`) |
 | 0.11 | Mobile | Account screen reads `student/me` | done |
@@ -102,6 +123,8 @@ account is not active.").
 | 1.6 | Mobile | Subject screen with Classwork / People / Grades segmented tabs | done |
 | 1.7 | Mobile | To-do screen (Assigned / Missing / Done) | done |
 | 1.8 | Mobile | Grades screen (from a "My grades" card on Home) | done |
+| 1.9 | Backend | `GET api/mobile/student/dashboard` + `GET student/me/photo` (header, today, attendance, behaviour, bell count, due soon, latest results, average, subjects; `failedSections`) | done (Schoolzy-LMS PR 274, branch `feat/student-dashboard-api`) |
+| 1.10 | Mobile | Home redesign approved by the owner on 2026-11-29: header with photo, full name, Year/Class/code chips and bell; Today; 4 stat tiles (behaviour hidden when off); Due soon; Latest results; subject strip; Safe Space. Bell opens the notifications inbox. Calendar tab renamed Timetable | in review (PR into `feature/student-app`); screenshots `docs/demo/student-app/home-*.jpg` |
 
 Phase 1 on the backend is on Schoolzy-LMS branch `feature/student-classroom` (from
 `feature/wellbeing-safe-space`, because it needs the student login and
@@ -113,58 +136,64 @@ homework and exam screens come with phases 2 and 3.
 
 ### Phase 2 — homework
 
-| # | Track | Task |
-|---|---|---|
-| 2.1 | Backend | `GET student/homeworks` (paged), `GET student/homeworks/{id}` (instructions, attachments, questions without answers) |
-| 2.2 | Backend | `POST student/homeworks/{id}/submit` — same DTO as the web (`StudentHomeworkSubmitDto`), idempotent, one submission |
-| 2.3 | Backend | `GET student/homeworks/submissions/{id}/grade` |
-| 2.4 | Mobile | Question components for all 7 types: MCQ, True/False, Short answer, Essay, True/False with correction, Multiple answers, Sentence matching |
-| 2.5 | Mobile | Homework list + details + attachments (reuse `PdfScreen`) |
-| 2.6 | Mobile | Answer and submit flow (draft kept locally until submit, confirm dialog, `useIdempotentMutation`) |
-| 2.7 | Mobile | My grade screen (score, feedback, answer vs correct) |
+| # | Track | Task | Status |
+|---|---|---|---|
+| 2.1 | Backend | `GET student/homeworks` (paged), `GET student/homeworks/{id}` (instructions, attachments, questions without answers) | done (Schoolzy-LMS PR 276) |
+| 2.2 | Backend | `POST student/homeworks/{id}/submit` — same DTO as the web (`StudentHomeworkSubmitDto`), idempotent, one submission | done (PR 276; plus `submit-with-files`) |
+| 2.3 | Backend | `GET student/homeworks/submissions/{id}/grade` | done (PR 276) |
+| 2.4 | Mobile | Question components for all 7 types: MCQ, True/False, Short answer, Essay, True/False with correction, Multiple answers, Sentence matching | in review: `components/questions/QuestionView.tsx` + `ReviewQuestionView.tsx`, model `types/questions.ts` (the PR 276 shape) |
+| 2.5 | Mobile | Homework list + details + attachments (reuse `PdfScreen`) | in review; teacher files are API paths with the bearer token (PR 276 doc update pending) |
+| 2.6 | Mobile | Answer and submit flow (draft kept locally until submit, confirm dialog, `useIdempotentMutation`) | in review |
+| 2.7 | Mobile | My grade screen (score, feedback, answer vs correct) | in review |
 
 ### Phase 3 — exams
 
-| # | Track | Task |
-|---|---|---|
-| 3.1 | Backend | `GET student/exams`, `GET student/exams/{id}` (header only until started) |
-| 3.2 | Backend | `POST student/exams/{id}/start` → questions + server `StartedAt`/`EndsAt` |
-| 3.3 | Backend | `POST student/exams/{id}/submit` — **reject after the deadline** (server-side timer) |
-| 3.4 | Backend | `GET student/exams/submissions/{id}/grade` |
-| 3.5 | Mobile | Exam list, start screen, "not open yet" / closed states |
-| 3.6 | Mobile | Exam taking screen: server-based countdown, auto-submit at zero, survives app background/kill (resume from `StartedAt`), answers saved locally |
-| 3.7 | Mobile | Exam result screen |
+| # | Track | Task | Status |
+|---|---|---|---|
+| 3.1 | Backend | `GET student/exams`, `GET student/exams/{id}` (header only until started) | done (PR 276) |
+| 3.2 | Backend | `POST student/exams/{id}/start` → questions + server `StartedAt`/`EndsAt` | done (PR 276) |
+| 3.3 | Backend | `POST student/exams/{id}/submit` — **reject after the deadline** (server-side timer) | done (PR 276; 60 s grace) |
+| 3.4 | Backend | `GET student/exams/submissions/{id}/grade` | done (PR 276) |
+| 3.5 | Mobile | Exam list, start screen, "not open yet" / closed states | in review |
+| 3.6 | Mobile | Exam taking screen: server-based countdown, auto-submit at zero, survives app background/kill (resume from `StartedAt`), answers saved locally | in review (`components/questions/TimedAnswering.tsx`) |
+| 3.7 | Mobile | Exam result screen | in review |
 
 ### Phase 4 — self-tests (practice)
 
-| # | Track | Task |
-|---|---|---|
-| 4.1 | Backend | Endpoints for SelfTest Index / Create / AvailableCount / Take / Submit / Result |
-| 4.2 | Mobile | Build a practice test (subject, difficulty, count, timer), take it (reuses phase 2/3 question components), result |
+| # | Track | Task | Status |
+|---|---|---|---|
+| 4.1 | Backend | Endpoints for SelfTest Index / Create / AvailableCount / Take / Submit / Result | done (PR 276) |
+| 4.2 | Mobile | Build a practice test (subject, difficulty, count, timer), take it (reuses phase 2/3 question components), result | in review; progress + history, same timer as exams |
 
 ### Phase 5 — the rest
 
-| # | Track | Task |
-|---|---|---|
-| 5.1 | Both | Materials list + details with attachments |
-| 5.2 | Both | Calendar (homework/exam due dates + class meetings) — reuse `WeekCalendar` |
-| 5.3 | Both | Timetable (reuse parent `TimesheetScreen` components) |
-| 5.4 | Both | Class meetings (detail, online link) — with the membership check |
-| 5.5 | Both | Attendance (filters, paged) |
-| 5.6 | Both | Notifications (list, unread count, mark read) |
-| 5.7 | Both | Profile (read-only) + change password + biometric |
+The backend for 5.1–5.6, 5.8 and 5.9 is Schoolzy-LMS PR 275
+(`docs/mobile-api/student-portal-endpoints.md`).
+
+| # | Track | Task | Status |
+|---|---|---|---|
+| 5.1 | Both | Materials (`student/materials`): list with subject chips (Account), detail; PDFs and images open in the viewer; material rows on the Subject page open it | in review. Video/audio/other files need `expo-file-system` + `expo-sharing` (or `expo-video`): a store build, not done |
+| 5.2 | Both | Calendar (`student/calendar`): month grid with dots, the day's homework/exams/meetings | in review |
+| 5.3 | Both | Timetable tab: the week (`student/timetable/week`), substitutes, holidays, previous/next week | in review |
+| 5.4 | Both | Class meetings (`student/class-meetings`): upcoming/past, detail with Join online, cancelled banner | in review; membership check done on the server |
+| 5.5 | Both | Attendance (`student/attendance`): range + status chips, totals, paged; from the Timetable tab and the Home tile | in review |
+| 5.6 | Both | Notifications: inbox from the Home bell and Account (unread badge); taps and pushes open the student screen | in review |
+| 5.7 | Both | Profile (read-only) + change password + biometric | done (Account: `student/me`, change password; biometrics shared with the parent app) |
+| 5.8 | Both | Newsletters: the parent screens pick `student/newsletters` by role; no read state (no Unread chip or dots); from Account | in review |
+| 5.9 | Both | Behaviour points (`student/behaviour`): totals, house rank, next certificate, certificates, history; from Home's tile and Account; only when the school has Behaviour on | in review |
 
 ### Phase 6 — release
 
-| # | Task |
-|---|---|
-| 6.1 | Test with real student accounts on dev (one per school variant) |
-| 6.2 | Check a parent and a student on the same phone (sign out → sign in, biometrics, push) |
-| 6.3 | Update the user manual and store listing text |
+| # | Task | Status |
+|---|---|---|
+| 6.1 | Test with real student accounts on dev (one per school variant) | todo: needs PRs 266, 274, 275, 276 on a server |
+| 6.2 | Check a parent and a student on the same phone (sign out → sign in, biometrics, push) | todo (device) |
+| 6.3 | Update the user manual and store listing text | todo |
+| 6.4 | New store build: `expo-document-picker` (homework PDFs, 2.10); add `expo-file-system` + `expo-sharing` for material videos (5.1) in the same build if wanted | todo |
 
 ## Decisions (2026-11-27)
 
-- **Newsletters:** students see them. Add 5.8 below.
+- **Newsletters:** students see them (5.8).
 - **Homework file answers:** a student can answer with a photo or a file.
   - Backend: a new `StudentHomeworkSubmissionAttachment` table, plus multipart on
     the submit endpoint. Limits: 5 files, 10 MB each; images and PDF.
@@ -180,12 +209,11 @@ homework and exam screens come with phases 2 and 3.
   point at the dev server. The student app follows the same rule as the rest,
   so turning it on per app is just a flag in `apps/features.ts` (`studentApp`).
 
-| # | Track | Task |
-|---|---|---|
-| 2.8 | Backend | Homework submission attachments (table, multipart submit, teacher download) |
-| 2.9 | Mobile | Attach photos to a homework answer (camera + gallery) |
-| 2.10 | Mobile | Attach files (PDF) — adds `expo-document-picker`, next store build |
-| 5.8 | Both | Newsletters for students (same screens as the parent app, student endpoint) |
+| # | Track | Task | Status |
+|---|---|---|---|
+| 2.8 | Backend | Homework submission attachments (table, multipart submit, teacher download) | done (PR 276) |
+| 2.9 | Mobile | Attach photos to a homework answer (camera + gallery) | in review |
+| 2.10 | Mobile | Attach files (PDF) — adds `expo-document-picker`, next store build | in review; **needs a store build** |
 
 ## Safe Space (student side of the Wellbeing task)
 

@@ -84,9 +84,10 @@ export const queryKeys = {
 
   newsletters: {
     all: ["newsletters"] as const,
-    list: () => [...queryKeys.newsletters.all, "list"] as const,
-    detail: (source: number, id: number) =>
-      [...queryKeys.newsletters.all, "detail", source, id] as const,
+    list: (audience: "parent" | "student" = "parent") =>
+      [...queryKeys.newsletters.all, "list", audience] as const,
+    detail: (source: number, id: number, audience: "parent" | "student" = "parent") =>
+      [...queryKeys.newsletters.all, "detail", audience, source, id] as const,
   },
 
   healthProfile: {
@@ -166,6 +167,31 @@ export const queryKeys = {
     all: ["student"] as const,
     me: () => [...queryKeys.student.all, "me"] as const,
     home: () => [...queryKeys.student.all, "home"] as const,
+    dashboard: () => [...queryKeys.student.all, "dashboard"] as const,
+    attendance: (from?: string, to?: string, status?: string) =>
+      [...queryKeys.student.all, "attendance", from ?? "", to ?? "", status ?? "all"] as const,
+    calendar: (from: string, to: string) => [...queryKeys.student.all, "calendar", from, to] as const,
+    classMeetings: (from?: string, to?: string) =>
+      [...queryKeys.student.all, "classMeetings", from ?? "", to ?? ""] as const,
+    classMeeting: (id: number) => [...queryKeys.student.all, "classMeeting", id] as const,
+    behaviour: () => [...queryKeys.student.all, "behaviour"] as const,
+    homeworks: () => [...queryKeys.student.all, "homeworks"] as const,
+    exams: () => [...queryKeys.student.all, "exams"] as const,
+    selfTests: () => [...queryKeys.student.all, "selfTests"] as const,
+    selfTestSetup: () => [...queryKeys.student.all, "selfTestSetup"] as const,
+    selfTestAvailable: (subjectId: number, difficulty: string) =>
+      [...queryKeys.student.all, "selfTestAvailable", subjectId, difficulty] as const,
+    selfTest: (id: number) => [...queryKeys.student.all, "selfTest", id] as const,
+    selfTestResult: (id: number) => [...queryKeys.student.all, "selfTestResult", id] as const,
+    exam: (id: number) => [...queryKeys.student.all, "exam", id] as const,
+    examSession: (id: number) => [...queryKeys.student.all, "examSession", id] as const,
+    examResult: (submissionId: number) => [...queryKeys.student.all, "examResult", submissionId] as const,
+    homework: (id: number) => [...queryKeys.student.all, "homework", id] as const,
+    homeworkGrade: (submissionId: number) => [...queryKeys.student.all, "homeworkGrade", submissionId] as const,
+    materials: (subjectId?: number) => [...queryKeys.student.all, "materials", subjectId ?? "all"] as const,
+    material: (id: number) => [...queryKeys.student.all, "material", id] as const,
+    timetableWeek: (date?: string) =>
+      [...queryKeys.student.all, "timetableWeek", date ?? "current"] as const,
     subject: (subjectId: number) =>
       [...queryKeys.student.all, "subject", subjectId] as const,
     people: (subjectId: number) =>
