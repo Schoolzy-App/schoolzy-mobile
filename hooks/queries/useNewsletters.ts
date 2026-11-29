@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
+import { useAuth } from "@/contexts/AuthContext";
 import { homeApi, newslettersApi } from "@/services/api";
 import { selectNewsletterDetail, selectNewsletters } from "@/services/mappers";
 import type { NewsletterDetail, NewsletterListItem } from "@/services/mappers";
@@ -12,11 +13,12 @@ import type {
 
 import { queryKeys } from "./queryKeys";
 
-/** GET /api/mobile/newsletters */
+/** GET /api/mobile/newsletters — or student/newsletters for a student login. */
 export function useNewsletters(enabled = true) {
+  const audience = useAuth().role === "student" ? "student" : "parent";
   return useQuery<NewsletterDto[], Error, NewsletterListItem[]>({
-    queryKey: queryKeys.newsletters.list(),
-    queryFn: () => newslettersApi.list(),
+    queryKey: queryKeys.newsletters.list(audience),
+    queryFn: () => newslettersApi.list(audience),
     select: selectNewsletters,
     enabled,
   });
@@ -30,16 +32,18 @@ export function useNewsletters(enabled = true) {
  */
 export function useNewsletterDetail(source: NewsletterItemSource, id: number) {
   const queryClient = useQueryClient();
+  const audience = useAuth().role === "student" ? "student" : "parent";
   const query = useQuery<NewsletterDetailDto, Error, NewsletterDetail>({
-    queryKey: queryKeys.newsletters.detail(source, id),
-    queryFn: () => newslettersApi.detail(source, id),
+    queryKey: queryKeys.newsletters.detail(source, id, audience),
+    queryFn: () => newslettersApi.detail(source, id, audience),
     select: selectNewsletterDetail,
   });
 
-  const loaded = query.isSuccess;
+  // Students have no read state, so there's nothing to refresh.
+  const loaded = query.isSuccess && audience === "parent";
   useEffect(() => {
     if (!loaded) return;
-    queryClient.invalidateQueries({ queryKey: queryKeys.newsletters.list() });
+    queryClient.invalidateQueries({ queryKey: queryKeys.newsletters.list("parent") });
     queryClient.invalidateQueries({ queryKey: queryKeys.parentDashboard.all });
   }, [loaded, queryClient]);
 
