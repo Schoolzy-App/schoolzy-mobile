@@ -119,6 +119,8 @@ export {
   useStudentCalendar,
   useStudentClassMeetings,
   useStudentClassMeeting,
+  useStudentMaterials,
+  useStudentMaterial,
   useStudentSubject,
   useStudentSubjectPeople,
   useStudentTodo,

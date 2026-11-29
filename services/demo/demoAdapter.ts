@@ -18,6 +18,8 @@ import {
   demoCalendar,
   demoClassMeeting,
   demoClassMeetings,
+  demoMaterial,
+  demoMaterials,
   demoTimetableWeek,
 } from "./demoPortal";
 import type {
@@ -291,6 +293,14 @@ export const demoAdapter: AxiosAdapter = async (config) => {
       });
     }
     const params = config.params as Record<string, unknown> | undefined;
+    if (url === "/api/mobile/student/materials") return ok(config, demoMaterials(params));
+    const subjectMaterials = url.match(/^\/api\/mobile\/student\/subjects\/(\d+)\/materials$/);
+    if (subjectMaterials) return ok(config, demoMaterials(undefined, Number(subjectMaterials[1])));
+    const material = url.match(/^\/api\/mobile\/student\/materials\/(\d+)$/);
+    if (material) {
+      const found = demoMaterial(Number(material[1]));
+      return found ? ok(config, found) : notFound(config);
+    }
     if (url === "/api/mobile/student/calendar") return ok(config, demoCalendar(params));
     if (url === "/api/mobile/student/class-meetings") return ok(config, demoClassMeetings(params));
     const meeting = url.match(/^\/api\/mobile\/student\/class-meetings\/(\d+)$/);

@@ -6,6 +6,8 @@ import type {
   StudentTodoDto,
   ClassMeetingDetailDto,
   ClassMeetingListItemDto,
+  MaterialDetailDto,
+  MaterialListItemDto,
   StudentAttendancePageDto,
   StudentCalendarDto,
   StudentAttendanceQuery,
@@ -73,6 +75,18 @@ export const studentSelfApi = {
 
   classMeeting(id: number): Promise<ClassMeetingDetailDto> {
     return request<ClassMeetingDetailDto>({ method: "GET", url: ROUTES.student.classMeeting(id) });
+  },
+
+  materials(subjectId?: number): Promise<MaterialListItemDto[]> {
+    return request<MaterialListItemDto[]>({
+      method: "GET",
+      url: ROUTES.student.materials,
+      params: subjectId ? { subjectId } : undefined,
+    });
+  },
+
+  material(id: number): Promise<MaterialDetailDto> {
+    return request<MaterialDetailDto>({ method: "GET", url: ROUTES.student.material(id) });
   },
 
   subject(subjectId: number): Promise<SubjectPageDto> {

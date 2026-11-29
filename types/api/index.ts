@@ -24,4 +24,5 @@ export * from "./studentDashboard";
 export * from "./studentTimetable";
 export * from "./studentAttendance";
 export * from "./studentCalendar";
+export * from "./studentMaterials";
 export * from "./features";

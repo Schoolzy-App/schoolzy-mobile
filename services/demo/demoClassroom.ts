@@ -77,7 +77,15 @@ const ITEMS: ClassworkItemDto[] = [
   item(3, "homework", "Past tense exercises", "graded", -4, -9, { score: 7 }),
   item(4, "homework", "Reading comprehension", "assigned", null, -1),
   item(4, "exam", "Grammar quiz", "missing", -3, -8),
+  item(2, "material", "Cell structure video", "none", null, -5, { attachmentsCount: 2 }),
+  item(3, "material", "Wonder: reading guide", "none", null, -9, { attachmentsCount: 1 }),
+  item(4, "material", "Grammar summary sheet", "none", null, -14, { attachmentsCount: 1 }),
 ];
+
+/** Materials for the student/materials demo, with their subject. */
+export function demoMaterialItems() {
+  return ITEMS.filter((i) => i.kind === "material").map((i) => ({ item: i, subjectName: subjectOf(i.subjectId).name }));
+}
 
 const subjectOf = (id: number) => SUBJECTS.find((s) => s.id === id)!;
 

@@ -153,7 +153,7 @@ homework and exam screens come with phases 2 and 3.
 
 | # | Track | Task |
 |---|---|---|
-| 5.1 | Both | Materials list + details with attachments |
+| 5.1 | Both | Materials (`student/materials`): list with subject chips (Account), detail; PDFs and images open in the viewer; material rows on the Subject page open it. Video/audio/other files need `expo-file-system` + `expo-sharing` (or `expo-video`), so a store build — in review |
 | 5.2 | Both | Calendar (`student/calendar`): month grid with dots, the day's homework/exams/meetings — in review |
 | 5.3 | Both | Timetable tab: the week (`student/timetable/week`, Schoolzy-LMS PR 275), substitutes, holidays, previous/next week — in review |
 | 5.4 | Both | Class meetings (`student/class-meetings`): upcoming/past, detail with Join online, cancelled banner; membership check done on the server — in review |

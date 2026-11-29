@@ -9,6 +9,8 @@ import type {
   AttendanceStatus,
   ClassMeetingDetailDto,
   ClassMeetingListItemDto,
+  MaterialDetailDto,
+  MaterialListItemDto,
   StudentCalendarDto,
   StudentWeekTimetableDto,
   SubjectPageDto,
@@ -96,6 +98,22 @@ export function useStudentClassMeeting(id: number) {
   return useQuery<ClassMeetingDetailDto, Error>({
     queryKey: queryKeys.student.classMeeting(id),
     queryFn: () => studentSelfApi.classMeeting(id),
+  });
+}
+
+/** GET /api/mobile/student/materials — newest first, optionally one subject. */
+export function useStudentMaterials(subjectId?: number) {
+  return useQuery<MaterialListItemDto[], Error>({
+    queryKey: queryKeys.student.materials(subjectId),
+    queryFn: () => studentSelfApi.materials(subjectId),
+  });
+}
+
+/** GET /api/mobile/student/materials/{id} */
+export function useStudentMaterial(id: number) {
+  return useQuery<MaterialDetailDto, Error>({
+    queryKey: queryKeys.student.material(id),
+    queryFn: () => studentSelfApi.material(id),
   });
 }
 

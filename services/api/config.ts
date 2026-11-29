@@ -245,6 +245,9 @@ export const ROUTES = {
     calendar: "/api/mobile/student/calendar",
     classMeetings: "/api/mobile/student/class-meetings",
     classMeeting: (id: number) => `/api/mobile/student/class-meetings/${id}`,
+    /** `?subjectId=` optional; not paged. */
+    materials: "/api/mobile/student/materials",
+    material: (id: number) => `/api/mobile/student/materials/${id}`,
     subject: (subjectId: number) => `/api/mobile/student/subjects/${subjectId}`,
     subjectPeople: (subjectId: number) =>
       `/api/mobile/student/subjects/${subjectId}/people`,

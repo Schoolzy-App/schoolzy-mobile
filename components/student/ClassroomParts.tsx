@@ -6,7 +6,7 @@ import {
   type Icon,
 } from "phosphor-react-native";
 import React from "react";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { Text } from "@/components/ui";
 import { Palette, Radius, Shadow, Type } from "@/constants/tokens";
@@ -106,17 +106,23 @@ export function ClassworkRow({
   item,
   colorHex,
   subjectName,
+  onPress,
 }: {
   item: ClassworkItemDto;
   colorHex: string;
   subjectName?: string;
+  /** Rows that open something (materials today; homework and exams later). */
+  onPress?: () => void;
 }) {
   const KindIcon = KIND_ICON[item.kind];
   const meta = [subjectName, KIND_LABEL[item.kind]].filter(Boolean).join(" · ");
 
   return (
-    <View
-      style={[styles.row, Shadow.card]}
+    <Pressable
+      disabled={!onPress}
+      onPress={onPress}
+      accessibilityRole={onPress ? "button" : undefined}
+      style={({ pressed }) => [styles.row, Shadow.card, pressed && { opacity: 0.7 }]}
       accessible
       accessibilityLabel={`${item.title}. ${meta}. ${dueLine(item)}`}
     >
@@ -149,7 +155,7 @@ export function ClassworkRow({
         </View>
       </View>
       <WorkStatusPill item={item} />
-    </View>
+    </Pressable>
   );
 }
 

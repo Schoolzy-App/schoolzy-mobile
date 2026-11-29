@@ -3,6 +3,9 @@ import type {
   AttendanceStatus,
   ClassMeetingDetailDto,
   ClassMeetingListItemDto,
+  MaterialAttachmentKind,
+  MaterialDetailDto,
+  MaterialListItemDto,
   StudentCalendarDto,
   StudentAttendancePageDto,
   StudentWeekTimetableDto,
@@ -10,7 +13,7 @@ import type {
   WeekLessonDto,
 } from "@/types/api";
 
-import { demoTodo } from "./demoClassroom";
+import { demoMaterialItems, demoTodo } from "./demoClassroom";
 
 /**
  * Made-up data for the student portal screens in demo mode (see
@@ -246,5 +249,60 @@ export function demoCalendar(params: Record<string, unknown> | undefined): Stude
     events: [...work, ...meetings]
       .filter((e) => dayOf(e.start) >= from && dayOf(e.start) <= to)
       .sort((a, b) => a.start.localeCompare(b.start)),
+  };
+}
+
+// ─── Materials ───────────────────────────────────────────────────────────────
+
+const MATERIAL_FILES: Record<string, { fileName: string; contentType: string; kind: MaterialAttachmentKind; size: number }[]> = {
+  "Unit 3 notes": [
+    { fileName: "unit-3-notes.pdf", contentType: "application/pdf", kind: "pdf", size: 183_422 },
+    { fileName: "worked-examples.pdf", contentType: "application/pdf", kind: "pdf", size: 96_210 },
+  ],
+  "Cell structure video": [
+    { fileName: "cell-structure.mp4", contentType: "video/mp4", kind: "video", size: 24_800_000 },
+    { fileName: "cell-diagram.png", contentType: "image/png", kind: "image", size: 412_000 },
+  ],
+  "Wonder: reading guide": [{ fileName: "wonder-guide.pdf", contentType: "application/pdf", kind: "pdf", size: 240_118 }],
+  "Grammar summary sheet": [{ fileName: "grammar-summary.jpg", contentType: "image/jpeg", kind: "image", size: 301_552 }],
+};
+
+const MATERIAL_TEXT: Record<string, string> = {
+  "Unit 3 notes": "Read pages 1–5 before Tuesday's lesson. The worked examples show every step of adding fractions.",
+  "Cell structure video": "Watch the video and label the diagram. We'll check it together in class.",
+};
+
+export function demoMaterials(params: Record<string, unknown> | undefined, subjectId?: number): MaterialListItemDto[] {
+  const only = subjectId ?? (params?.subjectId != null ? Number(params.subjectId) : undefined);
+  return demoMaterialItems()
+    .filter(({ item }) => !only || item.subjectId === only)
+    .sort((a, b) => b.item.postedAt.localeCompare(a.item.postedAt))
+    .map(({ item, subjectName }) => ({
+      id: item.id,
+      title: item.title,
+      subjectId: item.subjectId,
+      subjectName,
+      postedAt: item.postedAt,
+      attachmentsCount: (MATERIAL_FILES[item.title] ?? []).length,
+      attachmentTypes: [...new Set((MATERIAL_FILES[item.title] ?? []).map((f) => f.contentType))],
+    }));
+}
+
+export function demoMaterial(id: number): MaterialDetailDto | null {
+  const found = demoMaterialItems().find(({ item }) => item.id === id);
+  if (!found) return null;
+  const text = MATERIAL_TEXT[found.item.title] ?? null;
+  return {
+    id,
+    title: found.item.title,
+    description: text ? `<p>${text}</p>` : null,
+    descriptionText: text,
+    subjectId: found.item.subjectId,
+    subjectName: found.subjectName,
+    attachments: (MATERIAL_FILES[found.item.title] ?? []).map((f, i) => ({
+      id: id * 10 + i,
+      ...f,
+      url: `/api/mobile/student/materials/${id}/attachments/${id * 10 + i}/file`,
+    })),
   };
 }
