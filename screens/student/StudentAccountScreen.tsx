@@ -2,6 +2,9 @@ import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
   BellIcon,
+  FolderOpenIcon,
+  NewspaperIcon,
+  StarIcon,
   LockKeyIcon,
   SignOutIcon,
   type Icon,
@@ -9,22 +12,26 @@ import {
 import React, { useCallback } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
+import { LinkRow } from "@/components/student/LinkRow";
 import { Text } from "@/components/ui";
 import { Palette, Radius, Shadow, Type } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
-import { useStudentMe } from "@/hooks";
+import { useStudentMe, useUnreadNotificationCount } from "@/hooks";
+import { useStudentBehaviourEnabled } from "@/hooks/useStudentFeatures";
 import type { StudentStackParamList } from "@/navigation/types";
 import { confirmAction } from "@/utils/confirm";
 
 import StudentPlaceholder from "./StudentPlaceholder";
 
 /**
- * Who the student is (from `student/me`), password and sign-out. The
- * notifications inbox comes with phase 5 of the plan.
+ * Who the student is (from `student/me`), links to the student screens,
+ * password and sign-out.
  */
 export default function StudentAccountScreen() {
   const { logout } = useAuth();
+  const behaviour = useStudentBehaviourEnabled();
+  const { data: unread } = useUnreadNotificationCount();
   const navigation =
     useNavigation<NativeStackNavigationProp<StudentStackParamList>>();
 
@@ -41,14 +48,39 @@ export default function StudentAccountScreen() {
   return (
     <StudentPlaceholder
       title="Account"
-      top={<ProfileCard />}
-      sections={[
-        {
-          title: "Notifications",
-          description: "New homework, exams and grades.",
-          Icon: BellIcon,
-        },
-      ]}
+      top={
+        <>
+          <ProfileCard />
+          <LinkRow
+            title="Materials"
+            description="Notes, worksheets and videos from your teachers."
+            Icon={FolderOpenIcon}
+            onPress={() => navigation.navigate("StudentMaterials")}
+          />
+          <LinkRow
+            title="Newsletters"
+            description="Announcements and letters from the school."
+            Icon={NewspaperIcon}
+            onPress={() => navigation.navigate("Newsletter")}
+          />
+          <LinkRow
+            title="Notifications"
+            description="New homework, exams, meetings and timetable changes."
+            Icon={BellIcon}
+            badge={unread ? (unread > 9 ? "9+" : String(unread)) : null}
+            onPress={() => navigation.navigate("Notification")}
+          />
+          {behaviour ? (
+            <LinkRow
+              title="Behaviour points"
+              description="Your points, house and certificates."
+              Icon={StarIcon}
+              onPress={() => navigation.navigate("StudentBehaviour")}
+            />
+          ) : null}
+        </>
+      }
+      sections={[]}
     >
       <Row
         label="Change password"

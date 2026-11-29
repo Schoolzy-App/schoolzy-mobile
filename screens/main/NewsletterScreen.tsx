@@ -6,6 +6,7 @@ import NewsletterCard from "@/components/newsletter/NewsletterCard";
 import SearchField from "@/components/SearchField";
 import { QueryState, ScreenTemplate, Text } from "@/components/ui";
 import { Palette, Radius, Spacing, Type } from "@/constants/tokens";
+import { useAuth } from "@/contexts/AuthContext";
 import { useNewsletters } from "@/hooks";
 import type { RootStackScreenProps } from "@/navigation/types";
 import type { NewsletterListItem } from "@/services/mappers";
@@ -20,6 +21,8 @@ const matchesFilter = (item: NewsletterListItem, filter: Filter) =>
 
 export default function NewsletterScreen({ navigation }: Props) {
   const { data, isLoading, error, refetch } = useNewsletters();
+  // Students get no read state (the server sends isRead null): no Unread chip.
+  const isStudent = useAuth().role === "student";
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
 
@@ -30,11 +33,13 @@ export default function NewsletterScreen({ navigation }: Props) {
   const chips = useMemo(
     () => [
       { value: "all" as const, label: "All", count: items.length },
-      { value: "unread" as const, label: "Unread", count: items.filter((i) => !i.isRead).length },
+      ...(isStudent
+        ? []
+        : [{ value: "unread" as const, label: "Unread", count: items.filter((i) => !i.isRead).length }]),
       { value: "letter" as const, label: "Letters", count: items.filter((i) => i.kind === "letter").length },
       { value: "announcement" as const, label: "Announcements", count: items.filter((i) => i.kind === "announcement").length },
     ],
-    [items],
+    [items, isStudent],
   );
 
   // Newest first from the server; grouping keeps that order.
