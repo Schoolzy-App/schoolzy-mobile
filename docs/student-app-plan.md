@@ -190,7 +190,6 @@ The backend for 5.1–5.6, 5.8 and 5.9 is Schoolzy-LMS PR 275
 | 6.2 | Check a parent and a student on the same phone (sign out → sign in, biometrics, push) | todo (device) |
 | 6.3 | Update the user manual and store listing text | todo |
 | 6.4 | New store build: `expo-document-picker` (homework PDFs, 2.10); add `expo-file-system` + `expo-sharing` for material videos (5.1) in the same build if wanted | todo |
-| 6.5 | Set each app's `webUrl` (teacher homework/exam files are web-site paths) | waiting for the web addresses |
 
 ## Decisions (2026-11-27)
 
