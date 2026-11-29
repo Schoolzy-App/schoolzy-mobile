@@ -27,4 +27,5 @@ export * from "./studentCalendar";
 export * from "./studentMaterials";
 export * from "./studentBehaviour";
 export * from "./studentHomework";
+export * from "./studentExams";
 export * from "./features";

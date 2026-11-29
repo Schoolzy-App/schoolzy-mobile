@@ -12,6 +12,10 @@ import type {
   StudentCalendarDto,
   StudentSelfBehaviourDto,
   HomeworkDetailDto,
+  ExamDetailDto,
+  ExamListItemDto,
+  ExamResultDto,
+  ExamSessionDto,
   HomeworkGradeDto,
   HomeworkListItemDto,
   Paged,
@@ -142,6 +146,36 @@ export const studentSelfApi = {
 
   homeworkGrade(submissionId: number): Promise<HomeworkGradeDto> {
     return request<HomeworkGradeDto>({ method: "GET", url: ROUTES.student.homeworkGrade(submissionId) });
+  },
+
+  exams(pageNumber: number, pageSize = 20): Promise<Paged<ExamListItemDto>> {
+    return request<Paged<ExamListItemDto>>({
+      method: "GET",
+      url: ROUTES.student.exams,
+      params: { pageNumber, pageSize },
+    });
+  },
+
+  exam(id: number): Promise<ExamDetailDto> {
+    return request<ExamDetailDto>({ method: "GET", url: ROUTES.student.exam(id) });
+  },
+
+  /** Starts the exam, or resumes it with the same deadline and order. */
+  startExam(id: number): Promise<ExamSessionDto> {
+    return request<ExamSessionDto>({ method: "POST", url: ROUTES.student.examStart(id) });
+  },
+
+  submitExam(id: number, answers: AnswerItemPayload[], idempotencyKey: string): Promise<SubmitResultDto> {
+    return request<SubmitResultDto>({
+      method: "POST",
+      url: ROUTES.student.examSubmit(id),
+      data: { answers },
+      headers: { "Idempotency-Key": idempotencyKey },
+    });
+  },
+
+  examResult(submissionId: number): Promise<ExamResultDto> {
+    return request<ExamResultDto>({ method: "GET", url: ROUTES.student.examResult(submissionId) });
   },
 
   behaviour(page: number, pageSize = 20): Promise<StudentSelfBehaviourDto> {

@@ -256,6 +256,13 @@ export const ROUTES = {
     /** Multipart: `answers` (JSON text) + `files` (≤ 5, ≤ 10 MB, JPEG/PNG/WebP/PDF). */
     homeworkSubmitWithFiles: (id: number) => `/api/mobile/student/homeworks/${id}/submit-with-files`,
     homeworkGrade: (submissionId: number) => `/api/mobile/student/homeworks/submissions/${submissionId}/grade`,
+    exams: "/api/mobile/student/exams",
+    exam: (id: number) => `/api/mobile/student/exams/${id}`,
+    /** Starts or resumes (same startedAt / endsAt / order). */
+    examStart: (id: number) => `/api/mobile/student/exams/${id}/start`,
+    /** Refused (409 timeUp) after endsAt + grace. */
+    examSubmit: (id: number) => `/api/mobile/student/exams/${id}/submit`,
+    examResult: (submissionId: number) => `/api/mobile/student/exams/submissions/${submissionId}/grade`,
     /** Paged history; 403 FeatureDisabled when Behaviour is off. */
     behaviour: "/api/mobile/student/behaviour",
     newsletters: "/api/mobile/student/newsletters",

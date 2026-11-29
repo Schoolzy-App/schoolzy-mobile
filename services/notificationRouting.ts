@@ -77,7 +77,7 @@ function resolveStudentNotification(
     case NotificationType.Homework:
       return id !== null ? { screen: "StudentHomework", params: { id } } : { screen: "StudentHomeworks" };
     case NotificationType.Exam:
-      return studentTab("StudentTodo");
+      return id !== null ? { screen: "StudentExam", params: { id } } : { screen: "StudentExams" };
 
     // A class meeting published or updated; it may since have been cancelled,
     // which its page shows.

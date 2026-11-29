@@ -2,6 +2,7 @@ import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
   BellIcon,
+  ExamIcon,
   FolderOpenIcon,
   NewspaperIcon,
   NotebookIcon,
@@ -59,6 +60,12 @@ export default function StudentAccountScreen() {
             description="Answer and turn in homework, and see your grades."
             Icon={NotebookIcon}
             onPress={() => navigation.navigate("StudentHomeworks")}
+          />
+          <LinkRow
+            title="Exams"
+            description="Take exams with a timer, and see your results."
+            Icon={ExamIcon}
+            onPress={() => navigation.navigate("StudentExams")}
           />
           <LinkRow
             title="Materials"

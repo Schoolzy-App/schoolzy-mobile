@@ -271,6 +271,11 @@ export type StudentStackParamList = {
   /** `title` shows while it loads; a notification sends only the id. */
   StudentHomework: { id: number; title?: string };
   StudentHomeworkGrade: { submissionId: number; title?: string };
+  StudentExams: undefined;
+  StudentExam: { id: number; title?: string };
+  /** Starts or resumes the exam (the server keeps the same deadline). */
+  StudentExamTake: { id: number; title?: string };
+  StudentExamResult: { submissionId: number; title?: string; justSubmitted?: boolean };
   /** Behaviour points: totals, house, certificates and history. */
   StudentBehaviour: undefined;
   StudentMaterial: { id: number; title?: string };

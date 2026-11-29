@@ -9,6 +9,9 @@ import type {
   AttendanceStatus,
   ClassMeetingDetailDto,
   HomeworkDetailDto,
+  ExamDetailDto,
+  ExamResultDto,
+  ExamSessionDto,
   HomeworkGradeDto,
   ClassMeetingListItemDto,
   MaterialDetailDto,
@@ -100,6 +103,51 @@ export function useStudentClassMeeting(id: number) {
   return useQuery<ClassMeetingDetailDto, Error>({
     queryKey: queryKeys.student.classMeeting(id),
     queryFn: () => studentSelfApi.classMeeting(id),
+  });
+}
+
+/** GET /api/mobile/student/exams — 20 a page, with each exam's state. */
+export function useStudentExams() {
+  return useInfiniteQuery({
+    queryKey: queryKeys.student.exams(),
+    queryFn: ({ pageParam }) => studentSelfApi.exams(pageParam, 20),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.hasNextPage ? last.pageNumber + 1 : undefined),
+  });
+}
+
+/** GET /api/mobile/student/exams/{id} — header and state only. Always fresh. */
+export function useStudentExam(id: number) {
+  return useQuery<ExamDetailDto, Error>({
+    queryKey: queryKeys.student.exam(id),
+    queryFn: () => studentSelfApi.exam(id),
+    staleTime: 0,
+  });
+}
+
+/**
+ * POST /api/mobile/student/exams/{id}/start — starts or resumes. Safe to
+ * repeat (the server returns the same session), so it runs as a query when
+ * the exam screen opens. `receivedAt` is the phone time the answer arrived,
+ * for the server-clock offset. Never retried: 409s are final.
+ */
+export function useStudentExamSession(id: number) {
+  return useQuery<ExamSessionDto & { receivedAt: number }, Error>({
+    queryKey: queryKeys.student.examSession(id),
+    queryFn: async () => ({ ...(await studentSelfApi.startExam(id)), receivedAt: Date.now() }),
+    retry: false,
+    staleTime: Infinity,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+}
+
+/** GET /api/mobile/student/exams/submissions/{id}/grade */
+export function useStudentExamResult(submissionId: number) {
+  return useQuery<ExamResultDto, Error>({
+    queryKey: queryKeys.student.examResult(submissionId),
+    queryFn: () => studentSelfApi.examResult(submissionId),
   });
 }
 

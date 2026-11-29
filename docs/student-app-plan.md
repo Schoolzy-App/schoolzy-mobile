@@ -132,15 +132,15 @@ homework and exam screens come with phases 2 and 3.
 
 ### Phase 3 — exams
 
-| # | Track | Task |
-|---|---|---|
-| 3.1 | Backend | `GET student/exams`, `GET student/exams/{id}` (header only until started) |
-| 3.2 | Backend | `POST student/exams/{id}/start` → questions + server `StartedAt`/`EndsAt` |
-| 3.3 | Backend | `POST student/exams/{id}/submit` — **reject after the deadline** (server-side timer) |
-| 3.4 | Backend | `GET student/exams/submissions/{id}/grade` |
-| 3.5 | Mobile | Exam list, start screen, "not open yet" / closed states |
-| 3.6 | Mobile | Exam taking screen: server-based countdown, auto-submit at zero, survives app background/kill (resume from `StartedAt`), answers saved locally |
-| 3.7 | Mobile | Exam result screen |
+| # | Track | Task | Status |
+|---|---|---|---|
+| 3.1 | Backend | `GET student/exams`, `GET student/exams/{id}` (header only until started) | done (PR 276) |
+| 3.2 | Backend | `POST student/exams/{id}/start` → questions + server `StartedAt`/`EndsAt` | done (PR 276) |
+| 3.3 | Backend | `POST student/exams/{id}/submit` — **reject after the deadline** (server-side timer) | done (PR 276; 60 s grace) |
+| 3.4 | Backend | `GET student/exams/submissions/{id}/grade` | done (PR 276) |
+| 3.5 | Mobile | Exam list, start screen, "not open yet" / closed states | in review |
+| 3.6 | Mobile | Exam taking screen: server-based countdown, auto-submit at zero, survives app background/kill (resume from `StartedAt`), answers saved locally | in review (`components/questions/TimedAnswering.tsx`) |
+| 3.7 | Mobile | Exam result screen | in review |
 
 ### Phase 4 — self-tests (practice)
 

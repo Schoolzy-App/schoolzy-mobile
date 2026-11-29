@@ -25,6 +25,7 @@ import {
   demoNewsletters,
   demoTimetableWeek,
 } from "./demoPortal";
+import { demoExam, demoExamResult, demoExams, demoStartExam, demoSubmitExam } from "./demoExams";
 import { demoHomework, demoHomeworkGrade, demoHomeworks, demoSubmitHomework } from "./demoWork";
 import type {
   NotificationDto,
@@ -190,6 +191,18 @@ function notFound(config: InternalAxiosRequestConfig): Promise<never> {
   );
 }
 
+/** 409 with a stable code in errors[0], as the server answers exam/self-test conflicts. */
+function conflict(config: InternalAxiosRequestConfig, code: string): Promise<never> {
+  const response: AxiosResponse = {
+    data: { success: false, message: code, errors: [code] },
+    status: 409,
+    statusText: "Conflict",
+    headers: {},
+    config,
+  };
+  return Promise.reject(new AxiosError(code, "ERR_BAD_REQUEST", config, null, response));
+}
+
 function badRequest(
   config: InternalAxiosRequestConfig,
   key: string,
@@ -289,6 +302,33 @@ export const demoAdapter: AxiosAdapter = async (config) => {
     const found = notifications.find((n) => n.id === Number(readOne[1]));
     if (found) found.isRead = true;
     return ok(config, true);
+  }
+
+  // ── Exams (PR 276) ──
+  if (url === "/api/mobile/student/exams" && method === "get") {
+    return ok(config, demoExams(config.params as Record<string, unknown> | undefined));
+  }
+  const examStart = url.match(/^\/api\/mobile\/student\/exams\/(\d+)\/start$/);
+  if (examStart && method === "post") {
+    const r = demoStartExam(Number(examStart[1]));
+    if (!r) return notFound(config);
+    return "error" in r ? conflict(config, r.error) : ok(config, r);
+  }
+  const examSubmit = url.match(/^\/api\/mobile\/student\/exams\/(\d+)\/submit$/);
+  if (examSubmit && method === "post") {
+    const r = demoSubmitExam(Number(examSubmit[1]), config.data);
+    if (!r) return notFound(config);
+    return "error" in r ? conflict(config, r.error) : ok(config, r);
+  }
+  const examResult = url.match(/^\/api\/mobile\/student\/exams\/submissions\/(\d+)\/grade$/);
+  if (examResult && method === "get") {
+    const found = demoExamResult(Number(examResult[1]));
+    return found ? ok(config, found) : notFound(config);
+  }
+  const exam = url.match(/^\/api\/mobile\/student\/exams\/(\d+)$/);
+  if (exam && method === "get") {
+    const found = demoExam(Number(exam[1]));
+    return found ? ok(config, found) : notFound(config);
   }
 
   // ── Homework (PR 276) ──
