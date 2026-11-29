@@ -142,7 +142,7 @@ homework and exam screens come with phases 2 and 3.
 | 2.2 | Backend | `POST student/homeworks/{id}/submit` — same DTO as the web (`StudentHomeworkSubmitDto`), idempotent, one submission | done (PR 276; plus `submit-with-files`) |
 | 2.3 | Backend | `GET student/homeworks/submissions/{id}/grade` | done (PR 276) |
 | 2.4 | Mobile | Question components for all 7 types: MCQ, True/False, Short answer, Essay, True/False with correction, Multiple answers, Sentence matching | in review: `components/questions/QuestionView.tsx` + `ReviewQuestionView.tsx`, model `types/questions.ts` (the PR 276 shape) |
-| 2.5 | Mobile | Homework list + details + attachments (reuse `PdfScreen`) | in review; teacher files need each app's web address (`webUrl`), asked |
+| 2.5 | Mobile | Homework list + details + attachments (reuse `PdfScreen`) | in review; teacher files are API paths with the bearer token (PR 276 doc update pending) |
 | 2.6 | Mobile | Answer and submit flow (draft kept locally until submit, confirm dialog, `useIdempotentMutation`) | in review |
 | 2.7 | Mobile | My grade screen (score, feedback, answer vs correct) | in review |
 

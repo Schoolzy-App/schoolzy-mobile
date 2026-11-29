@@ -23,7 +23,11 @@ export interface SubmitResultDto {
   alreadySubmitted: boolean;
 }
 
-/** A teacher's file. `url` is relative to the school's web site. */
+/**
+ * A teacher's file. `url` is an API path (e.g.
+ * `api/mobile/student/homeworks/{id}/attachments/{attachmentId}`): resolve
+ * it against the API host and send the bearer token.
+ */
 export interface TeacherAttachmentDto {
   id: number;
   fileName: string;
