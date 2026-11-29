@@ -267,6 +267,10 @@ export type StudentStackParamList = {
   /** `title` shows while the meeting loads; a notification sends only the id. */
   StudentClassMeeting: { id: number; title?: string };
   StudentMaterials: undefined;
+  StudentHomeworks: undefined;
+  /** `title` shows while it loads; a notification sends only the id. */
+  StudentHomework: { id: number; title?: string };
+  StudentHomeworkGrade: { submissionId: number; title?: string };
   /** Behaviour points: totals, house, certificates and history. */
   StudentBehaviour: undefined;
   StudentMaterial: { id: number; title?: string };

@@ -249,6 +249,13 @@ export const ROUTES = {
     materials: "/api/mobile/student/materials",
     material: (id: number) => `/api/mobile/student/materials/${id}`,
     /** Same shapes as `newsletters`, for the student's own grade and year; no read state. */
+    homeworks: "/api/mobile/student/homeworks",
+    homework: (id: number) => `/api/mobile/student/homeworks/${id}`,
+    /** JSON answers only. */
+    homeworkSubmit: (id: number) => `/api/mobile/student/homeworks/${id}/submit`,
+    /** Multipart: `answers` (JSON text) + `files` (≤ 5, ≤ 10 MB, JPEG/PNG/WebP/PDF). */
+    homeworkSubmitWithFiles: (id: number) => `/api/mobile/student/homeworks/${id}/submit-with-files`,
+    homeworkGrade: (submissionId: number) => `/api/mobile/student/homeworks/submissions/${submissionId}/grade`,
     /** Paged history; 403 FeatureDisabled when Behaviour is off. */
     behaviour: "/api/mobile/student/behaviour",
     newsletters: "/api/mobile/student/newsletters",

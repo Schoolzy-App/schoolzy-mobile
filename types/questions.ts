@@ -1,31 +1,41 @@
 /**
  * Questions in homework, exams and self-tests, as the answer screens use them.
  *
- * The app's own model, not an API shape. The homework / exam / self-test
- * endpoints aren't documented yet, so each one gets a small mapper into this
- * model when its hand-off doc arrives. The answer side follows the web's
- * `StudentHomeworkSubmitDto` (Schoolzy-LMS WebApp), which the plan says the
- * mobile submit endpoint reuses.
+ * Mirrors the question shape of Schoolzy-LMS PR 276
+ * (`docs/mobile-api/student-homework-exams-selftests.md`, "The 7 question
+ * types"): homework detail, exam start and self-test take all send it, and
+ * never send the correct answers. `fromQuestionDto` turns the API shape into
+ * this one; the answer side is the web's `StudentAnswerItemDto`.
  */
 
-/** The web's `QuestionType` enum, by name. */
+/** The app's names for the 7 types. */
 export type QuestionKind =
-  | "mcq" // 1: one option
-  | "trueFalse" // 2
-  | "shortAnswer" // 3
-  | "essay" // 4
-  | "trueFalseCorrection" // 5: true/false, plus a correction when false
-  | "multipleAnswers" // 6: several options ("MultipleChoice" on the web)
-  | "matching"; // 7: sentence matching
+  | "mcq" // pick one option
+  | "trueFalse"
+  | "shortAnswer"
+  | "essay"
+  | "trueFalseCorrection" // true/false, plus the corrected sentence when false
+  | "multipleAnswers" // pick several options
+  | "matching"; // match each left sentence to a right text
 
-export const QUESTION_KIND_BY_TYPE: Record<number, QuestionKind> = {
-  1: "mcq",
-  2: "trueFalse",
-  3: "shortAnswer",
-  4: "essay",
-  5: "trueFalseCorrection",
-  6: "multipleAnswers",
-  7: "matching",
+/** The API's `type` values. */
+export type ApiQuestionType =
+  | "mcq"
+  | "trueFalse"
+  | "shortAnswer"
+  | "essay"
+  | "trueFalseWithCorrection"
+  | "multipleChoice"
+  | "sentenceMatching";
+
+export const QUESTION_KIND_BY_API: Record<ApiQuestionType, QuestionKind> = {
+  mcq: "mcq",
+  trueFalse: "trueFalse",
+  shortAnswer: "shortAnswer",
+  essay: "essay",
+  trueFalseWithCorrection: "trueFalseCorrection",
+  multipleChoice: "multipleAnswers",
+  sentenceMatching: "matching",
 };
 
 export interface QuestionOption {
@@ -33,23 +43,57 @@ export interface QuestionOption {
   text: string;
 }
 
-/** One row of a matching question: the left text and its own right text. */
-export interface MatchingPair {
+/** A left sentence; answered with the `id` of a right text. */
+export interface MatchLeft {
+  pairId: number;
+  text: string;
+}
+
+/** A right text. `id` is opaque (< 2^48): send it back exactly as received. */
+export interface MatchRight {
   id: number;
-  left: string;
-  right: string;
+  text: string;
+}
+
+/** A question as the API sends it while answering. */
+export interface QuestionDto {
+  id: number;
+  number: number;
+  type: ApiQuestionType;
+  text: string;
+  options: QuestionOption[] | null;
+  matchLeft: MatchLeft[] | null;
+  /** Already shuffled by the server, same order on every call. */
+  matchRight: MatchRight[] | null;
+  /** Some screens send the question's marks; null when not. */
+  marks?: number | null;
 }
 
 export interface Question {
   id: number;
+  /** 1-based, as the teacher ordered them. */
+  number: number;
   kind: QuestionKind;
   text: string;
-  /** Null when the teacher set no points. */
   points: number | null;
-  /** mcq and multipleAnswers, in display order. */
+  /** mcq and multipleAnswers. */
   options: QuestionOption[];
-  /** matching, in display order of the left side. */
-  pairs: MatchingPair[];
+  /** matching */
+  matchLeft: MatchLeft[];
+  matchRight: MatchRight[];
+}
+
+export function fromQuestionDto(dto: QuestionDto, index = 0): Question {
+  return {
+    id: dto.id,
+    number: dto.number || index + 1,
+    kind: QUESTION_KIND_BY_API[dto.type] ?? "shortAnswer",
+    text: dto.text ?? "",
+    points: dto.marks ?? null,
+    options: dto.options ?? [],
+    matchLeft: dto.matchLeft ?? [],
+    matchRight: dto.matchRight ?? [],
+  };
 }
 
 /** What the student has entered for one question so far. */
@@ -60,19 +104,59 @@ export interface AnswerDraft {
   selectedOptionIds: number[];
   /** shortAnswer, essay, and the correction of trueFalseCorrection. */
   text: string;
-  /** matching: left pair id → the pair id whose right text was picked. */
+  /** matching: left `pairId` → the chosen right `id`. */
   matches: Record<number, number>;
 }
 
-/** The web's option ids for True and False. */
+/** The API's option ids for True and False. */
 export const TRUE_OPTION_ID = -1;
 export const FALSE_OPTION_ID = -2;
 
-/** One answer as the web's `StudentAnswerItemDto` posts it. */
+/** One answer in a submit body (homework, exam, self-test). */
 export interface AnswerItemPayload {
   questionId: number;
-  selectedOptionId: number | null;
-  selectedOptionIds: number[];
+  selectedOptionId?: number;
+  selectedOptionIds?: number[];
+  answerText?: string;
+  matchingAnswers?: { pairId: number; selectedPairId: number }[];
+}
+
+// ─── Reviewing answers (homework grade, exam result, self-test result) ──────
+
+export interface ReviewOptionDto {
+  id: number;
+  text: string;
+  selected: boolean;
+  /** Null until graded. */
+  isCorrect: boolean | null;
+}
+
+export interface ReviewMatchDto {
+  leftText: string;
+  chosenText: string | null;
+  correctText: string | null;
+  isCorrect: boolean | null;
+}
+
+/** Every "correct" field is null until the teacher grades (self-tests: always filled). */
+export interface ReviewQuestionDto {
+  questionId: number;
+  number: number;
+  type: ApiQuestionType;
+  text: string;
+  options: ReviewOptionDto[] | null;
+  /** The student's choice. */
+  trueFalseAnswer: boolean | null;
+  trueFalseCorrect: boolean | null;
+  /** The student's text (short answer, essay, correction). */
   answerText: string | null;
-  matchingAnswers: { pairId: number; selectedPairId: number }[];
+  modelAnswer: string | null;
+  matches: ReviewMatchDto[] | null;
+  /** Stays null for short answer / essay (marked by hand). */
+  isCorrect: boolean | null;
+  /** Exams only. */
+  marks: number | null;
+  marksAwarded: number | null;
+  /** Self-tests only. */
+  explanation: string | null;
 }

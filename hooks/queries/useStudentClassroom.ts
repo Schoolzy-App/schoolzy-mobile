@@ -8,6 +8,8 @@ import type {
   StudentTodoDto,
   AttendanceStatus,
   ClassMeetingDetailDto,
+  HomeworkDetailDto,
+  HomeworkGradeDto,
   ClassMeetingListItemDto,
   MaterialDetailDto,
   MaterialListItemDto,
@@ -98,6 +100,32 @@ export function useStudentClassMeeting(id: number) {
   return useQuery<ClassMeetingDetailDto, Error>({
     queryKey: queryKeys.student.classMeeting(id),
     queryFn: () => studentSelfApi.classMeeting(id),
+  });
+}
+
+/** GET /api/mobile/student/homeworks — newest first, 20 a page. */
+export function useStudentHomeworks() {
+  return useInfiniteQuery({
+    queryKey: queryKeys.student.homeworks(),
+    queryFn: ({ pageParam }) => studentSelfApi.homeworks(pageParam, 20),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.hasNextPage ? last.pageNumber + 1 : undefined),
+  });
+}
+
+/** GET /api/mobile/student/homeworks/{id} — instructions, files, questions, upload rules. */
+export function useStudentHomework(id: number) {
+  return useQuery<HomeworkDetailDto, Error>({
+    queryKey: queryKeys.student.homework(id),
+    queryFn: () => studentSelfApi.homework(id),
+  });
+}
+
+/** GET /api/mobile/student/homeworks/submissions/{id}/grade */
+export function useStudentHomeworkGrade(submissionId: number) {
+  return useQuery<HomeworkGradeDto, Error>({
+    queryKey: queryKeys.student.homeworkGrade(submissionId),
+    queryFn: () => studentSelfApi.homeworkGrade(submissionId),
   });
 }
 

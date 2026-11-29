@@ -75,6 +75,7 @@ function resolveStudentNotification(
 ): NotificationDestination | null {
   switch (kind) {
     case NotificationType.Homework:
+      return id !== null ? { screen: "StudentHomework", params: { id } } : { screen: "StudentHomeworks" };
     case NotificationType.Exam:
       return studentTab("StudentTodo");
 

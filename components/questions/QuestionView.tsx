@@ -18,7 +18,7 @@ import {
   type Question,
   TRUE_OPTION_ID,
 } from "@/types/questions";
-import { emptyAnswer, isAnswered, QUESTION_KIND_LABEL, shuffledRights } from "@/utils/questionAnswers";
+import { emptyAnswer, isAnswered, MAX_ANSWER_TEXT, QUESTION_KIND_LABEL } from "@/utils/questionAnswers";
 
 /**
  * One question with its answer controls, for all 7 types. Shared by the
@@ -34,8 +34,8 @@ export function QuestionView({
   readOnly,
 }: {
   question: Question;
-  /** 1-based, shown as "Question 3". */
-  number: number;
+  /** Shown in the badge; defaults to the question's own number. */
+  number?: number;
   answer: AnswerDraft | undefined;
   onChange: (next: AnswerDraft) => void;
   readOnly?: boolean;
@@ -53,7 +53,7 @@ export function QuestionView({
             <CheckIcon size={13} weight="bold" color={Palette.text.onBrand} />
           ) : (
             <Text style={styles.numberText} color={Palette.text.secondary}>
-              {number}
+              {number ?? question.number}
             </Text>
           )}
         </View>
@@ -117,7 +117,7 @@ export function QuestionView({
           value={a.text}
           onChange={(text) => set({ text })}
           lines={question.kind === "essay" ? 6 : 2}
-          maxLength={question.kind === "essay" ? 8000 : 1000}
+          maxLength={MAX_ANSWER_TEXT}
           readOnly={readOnly}
         />
       ) : null}
@@ -226,7 +226,7 @@ function AnswerInput({
   value,
   onChange,
   lines,
-  maxLength = 1000,
+  maxLength = MAX_ANSWER_TEXT,
   readOnly,
 }: {
   label?: string;
@@ -285,26 +285,27 @@ function Matching({
   readOnly?: boolean;
 }) {
   const { colors } = useTheme();
-  const rights = shuffledRights(question);
+  // The server already shuffled the right side, in the same order every time.
+  const rights = question.matchRight;
   const [openFor, setOpenFor] = useState<number | null>(null);
-  const textOf = (pairId: number | undefined) => rights.find((r) => r.id === pairId)?.text;
+  const textOf = (rightId: number | undefined) => rights.find((r) => r.id === rightId)?.text;
   const usedBy = (rightId: number) =>
     Object.entries(matches).find(([, v]) => v === rightId)?.[0];
 
   return (
     <View style={styles.options}>
-      {question.pairs.map((p, i) => {
-        const picked = textOf(matches[p.id]);
+      {question.matchLeft.map((left, i) => {
+        const picked = textOf(matches[left.pairId]);
         return (
-          <View key={p.id} style={styles.match}>
+          <View key={left.pairId} style={styles.match}>
             <Text style={styles.matchLeft} color={Palette.text.primary}>
-              {`${i + 1}. ${p.left}`}
+              {`${i + 1}. ${left.text}`}
             </Text>
             <Pressable
               disabled={readOnly}
-              onPress={() => setOpenFor(p.id)}
+              onPress={() => setOpenFor(left.pairId)}
               accessibilityRole="button"
-              accessibilityLabel={`Match for ${p.left}: ${picked ?? "not chosen"}`}
+              accessibilityLabel={`Match for ${left.text}: ${picked ?? "not chosen"}`}
               style={({ pressed }) => [
                 styles.matchPick,
                 picked && {
@@ -330,7 +331,7 @@ function Matching({
 
       <Modal isVisible={openFor !== null} closeModal={() => setOpenFor(null)}>
         <Text style={styles.sheetTitle} color={Palette.text.primary}>
-          {question.pairs.find((p) => p.id === openFor)?.left ?? ""}
+          {question.matchLeft.find((l) => l.pairId === openFor)?.text ?? ""}
         </Text>
         <ScrollView style={styles.sheetList} contentContainerStyle={styles.options}>
           {rights.map((r) => {
@@ -345,7 +346,7 @@ function Matching({
                 onPress={() => {
                   if (openFor === null) return;
                   const next = { ...matches };
-                  // A right text matches one left text: move it here.
+                  // A right text matches one left sentence: move it here.
                   if (takenByOther) delete next[Number(elsewhere)];
                   next[openFor] = r.id;
                   onChange(next);

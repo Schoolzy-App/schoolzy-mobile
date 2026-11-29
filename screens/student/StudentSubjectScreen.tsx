@@ -13,6 +13,7 @@ import { Palette, Radius, Shadow, Spacing, Type } from "@/constants/tokens";
 import { useStudentSubject, useStudentSubjectPeople } from "@/hooks";
 import type { StudentStackParamList } from "@/navigation/types";
 import type { ClassworkItemDto, PersonDto } from "@/types/api";
+import { classworkRoute } from "@/utils/studentRoutes";
 
 type Props = NativeStackScreenProps<StudentStackParamList, "StudentSubject">;
 
@@ -34,11 +35,10 @@ export default function StudentSubjectScreen({ navigation, route }: Props) {
   const color = page.data?.subject.colorHex ?? colorHex;
   const teacher = page.data?.subject.teacherName;
 
-  // Materials open their page; homework and exams get theirs in phases 2–3.
-  const openItem = (item: ClassworkItemDto) =>
-    item.kind === "material"
-      ? () => navigation.navigate("StudentMaterial", { id: item.id, title: item.title })
-      : undefined;
+  const openItem = (item: ClassworkItemDto) => {
+    const route = classworkRoute(item.kind, item.id, item.title);
+    return route ? () => navigation.navigate(route.screen, route.params) : undefined;
+  };
 
   return (
     <ScreenTemplate

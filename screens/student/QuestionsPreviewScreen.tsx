@@ -5,9 +5,11 @@ import { QuestionView } from "@/components/questions/QuestionView";
 import { ScreenTemplate, Text } from "@/components/ui";
 import { Palette, Spacing } from "@/constants/tokens";
 import { useTheme } from "@/contexts/ThemeContext";
-import { DEMO_QUESTIONS } from "@/services/demo/demoQuestions";
-import type { AnswerDraft } from "@/types/questions";
-import { isAnswered, toAnswerPayload } from "@/utils/questionAnswers";
+import { DEMO_QUESTIONS as DEMO_QUESTION_DTOS } from "@/services/demo/demoQuestions";
+import { type AnswerDraft, fromQuestionDto } from "@/types/questions";
+import { isAnswered, toAnswersBody } from "@/utils/questionAnswers";
+
+const DEMO_QUESTIONS = DEMO_QUESTION_DTOS.map(fromQuestionDto);
 
 /**
  * Demo mode only: every question type with live answers and the submit body
@@ -43,14 +45,10 @@ export default function QuestionsPreviewScreen() {
         ))}
 
         <Text style={styles.label} color={Palette.text.tertiary}>
-          Submit body (web StudentHomeworkSubmitDto answers)
+          Submit body (homework, exams and self-tests)
         </Text>
         <Text style={styles.code} color={Palette.text.secondary} selectable>
-          {JSON.stringify(
-            DEMO_QUESTIONS.map((q) => toAnswerPayload(q, answers[q.id])),
-            null,
-            1,
-          )}
+          {JSON.stringify({ answers: toAnswersBody(DEMO_QUESTIONS, answers) }, null, 1)}
         </Text>
       </View>
     </ScreenTemplate>

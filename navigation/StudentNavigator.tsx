@@ -35,6 +35,9 @@ import StudentClassMeetingsScreen from "@/screens/student/StudentClassMeetingsSc
 import StudentMaterialScreen from "@/screens/student/StudentMaterialScreen";
 import StudentMaterialsScreen from "@/screens/student/StudentMaterialsScreen";
 import StudentGradesScreen from "@/screens/student/StudentGradesScreen";
+import StudentHomeworkGradeScreen from "@/screens/student/StudentHomeworkGradeScreen";
+import StudentHomeworkScreen from "@/screens/student/StudentHomeworkScreen";
+import StudentHomeworksScreen from "@/screens/student/StudentHomeworksScreen";
 import StudentHomeScreen from "@/screens/student/StudentHomeScreen";
 import StudentSubjectScreen from "@/screens/student/StudentSubjectScreen";
 import StudentTimetableScreen from "@/screens/student/StudentTimetableScreen";
@@ -146,6 +149,9 @@ export default function StudentNavigator() {
       <Stack.Screen name="StudentClassMeetings" component={StudentClassMeetingsScreen} />
       <Stack.Screen name="StudentClassMeeting" component={StudentClassMeetingScreen} />
       <Stack.Screen name="StudentMaterials" component={StudentMaterialsScreen} />
+      <Stack.Screen name="StudentHomeworks" component={StudentHomeworksScreen} />
+      <Stack.Screen name="StudentHomework" component={StudentHomeworkScreen} />
+      <Stack.Screen name="StudentHomeworkGrade" component={StudentHomeworkGradeScreen} />
       {behaviour ? <Stack.Screen name="StudentBehaviour" component={StudentBehaviourScreen} /> : null}
       <Stack.Screen name="StudentMaterial" component={StudentMaterialScreen} />
       {/* Parent screens typed for the parent stack; they pick the student API by role. */}

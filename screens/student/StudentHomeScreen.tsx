@@ -18,6 +18,7 @@ import { useStudentDashboard } from "@/hooks";
 import { useRefetchOnRefocus } from "@/hooks/useRefetchOnRefocus";
 import { useSafeSpaceEnabled, useStudentBehaviourEnabled } from "@/hooks/useStudentFeatures";
 import type { StudentStackParamList } from "@/navigation/types";
+import { classworkRoute } from "@/utils/studentRoutes";
 import type {
   StudentDashboardDto,
   StudentPeriodDto,
@@ -585,6 +586,8 @@ function SubjectDot({ name, color }: { name: string; color: string }) {
 
 function DueRow({ row, first }: { row: TodoRowDto; first: boolean }) {
   const { colors } = useTheme();
+  const navigation = useNavigation<Nav>();
+  const route = classworkRoute(row.item.kind, row.item.id, row.item.title);
   const { item } = row;
   const missing = item.status === "missing";
   const kind = item.kind === "exam" ? "Exam" : "Homework";
@@ -606,7 +609,12 @@ function DueRow({ row, first }: { row: TodoRowDto; first: boolean }) {
   }
 
   return (
-    <View style={[styles.row, !first && styles.rowBorder]} accessible>
+    <Pressable
+      disabled={!route}
+      onPress={route ? () => navigation.navigate(route.screen, route.params) : undefined}
+      accessibilityRole={route ? "button" : undefined}
+      style={({ pressed }) => [styles.row, !first && styles.rowBorder, pressed && styles.pressed]}
+    >
       <SubjectDot name={row.subjectName} color={row.colorHex} />
       <View style={styles.flex}>
         <Text style={styles.rowTitle} color={Palette.text.primary} numberOfLines={1}>
@@ -621,7 +629,7 @@ function DueRow({ row, first }: { row: TodoRowDto; first: boolean }) {
           {pill.label}
         </Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 

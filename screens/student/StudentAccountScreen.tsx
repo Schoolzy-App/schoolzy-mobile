@@ -4,6 +4,7 @@ import {
   BellIcon,
   FolderOpenIcon,
   NewspaperIcon,
+  NotebookIcon,
   StarIcon,
   ListNumbersIcon,
   LockKeyIcon,
@@ -53,6 +54,12 @@ export default function StudentAccountScreen() {
       top={
         <>
           <ProfileCard />
+          <LinkRow
+            title="Homework"
+            description="Answer and turn in homework, and see your grades."
+            Icon={NotebookIcon}
+            onPress={() => navigation.navigate("StudentHomeworks")}
+          />
           <LinkRow
             title="Materials"
             description="Notes, worksheets and videos from your teachers."

@@ -9,6 +9,12 @@ export const Config = {
    */
   // apiUrl: "https://devapi.schoolzyapp.com", // test
   apiUrl: "https://apibbs.schoolzyapp.com", // prod
+  /**
+   * The school's web portal, for files the API gives as web paths (teacher
+   * homework/exam attachments, "/uploads/..."). Null until confirmed: those
+   * files then say to open them on the web portal.
+   */
+  webUrl: null as string | null,
   /** Per-school feature toggles — see `apps/features.ts`. */
   features: DEFAULT_FEATURES as AppFeatures,
 };

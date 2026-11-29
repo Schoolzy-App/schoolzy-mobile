@@ -120,15 +120,15 @@ homework and exam screens come with phases 2 and 3.
 
 ### Phase 2 — homework
 
-| # | Track | Task |
-|---|---|---|
-| 2.1 | Backend | `GET student/homeworks` (paged), `GET student/homeworks/{id}` (instructions, attachments, questions without answers) |
-| 2.2 | Backend | `POST student/homeworks/{id}/submit` — same DTO as the web (`StudentHomeworkSubmitDto`), idempotent, one submission |
-| 2.3 | Backend | `GET student/homeworks/submissions/{id}/grade` |
-| 2.4 | Mobile | Question components for all 7 types: MCQ, True/False, Short answer, Essay, True/False with correction, Multiple answers, Sentence matching — in review: `components/questions/QuestionView.tsx`, app model `types/questions.ts`, answer → web `StudentAnswerItemDto` in `utils/questionAnswers.ts`; demo-only preview from Account. The API mapper comes with the homework hand-off doc |
-| 2.5 | Mobile | Homework list + details + attachments (reuse `PdfScreen`) |
-| 2.6 | Mobile | Answer and submit flow (draft kept locally until submit, confirm dialog, `useIdempotentMutation`) |
-| 2.7 | Mobile | My grade screen (score, feedback, answer vs correct) |
+| # | Track | Task | Status |
+|---|---|---|---|
+| 2.1 | Backend | `GET student/homeworks` (paged), `GET student/homeworks/{id}` (instructions, attachments, questions without answers) | done (Schoolzy-LMS PR 276) |
+| 2.2 | Backend | `POST student/homeworks/{id}/submit` — same DTO as the web (`StudentHomeworkSubmitDto`), idempotent, one submission | done (PR 276; plus `submit-with-files`) |
+| 2.3 | Backend | `GET student/homeworks/submissions/{id}/grade` | done (PR 276) |
+| 2.4 | Mobile | Question components for all 7 types: MCQ, True/False, Short answer, Essay, True/False with correction, Multiple answers, Sentence matching | in review: `components/questions/QuestionView.tsx` + `ReviewQuestionView.tsx`, model `types/questions.ts` (the PR 276 shape) |
+| 2.5 | Mobile | Homework list + details + attachments (reuse `PdfScreen`) | in review; teacher files need each app's web address (`webUrl`), asked |
+| 2.6 | Mobile | Answer and submit flow (draft kept locally until submit, confirm dialog, `useIdempotentMutation`) | in review |
+| 2.7 | Mobile | My grade screen (score, feedback, answer vs correct) | in review |
 
 ### Phase 3 — exams
 
@@ -187,11 +187,11 @@ homework and exam screens come with phases 2 and 3.
   point at the dev server. The student app follows the same rule as the rest,
   so turning it on per app is just a flag in `apps/features.ts` (`studentApp`).
 
-| # | Track | Task |
-|---|---|---|
-| 2.8 | Backend | Homework submission attachments (table, multipart submit, teacher download) |
-| 2.9 | Mobile | Attach photos to a homework answer (camera + gallery) |
-| 2.10 | Mobile | Attach files (PDF) — adds `expo-document-picker`, next store build |
+| # | Track | Task | Status |
+|---|---|---|---|
+| 2.8 | Backend | Homework submission attachments (table, multipart submit, teacher download) | done (PR 276) |
+| 2.9 | Mobile | Attach photos to a homework answer (camera + gallery) | in review |
+| 2.10 | Mobile | Attach files (PDF) — adds `expo-document-picker`, next store build | in review; **needs a store build** |
 | 5.9 | Both | Behaviour points for students (`student/behaviour`): totals, house rank, next certificate, certificates, paged history; from Home's tile and Account; only when the school has Behaviour on — in review |
 | 5.8 | Both | Newsletters for students: the parent screens pick `student/newsletters` by role; no read state (no Unread chip or dots); from Account — in review |
 

@@ -82,6 +82,11 @@ const ITEMS: ClassworkItemDto[] = [
   item(4, "material", "Grammar summary sheet", "none", null, -14, { attachmentsCount: 1 }),
 ];
 
+/** Every classroom item with its subject name (live objects: the demo updates them). */
+export function demoClassworkItems() {
+  return ITEMS.map((i) => ({ item: i, subjectName: subjectOf(i.subjectId).name }));
+}
+
 /** Materials for the student/materials demo, with their subject. */
 export function demoMaterialItems() {
   return ITEMS.filter((i) => i.kind === "material").map((i) => ({ item: i, subjectName: subjectOf(i.subjectId).name }));

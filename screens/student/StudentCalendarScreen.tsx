@@ -20,6 +20,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useStudentCalendar } from "@/hooks";
 import type { StudentStackParamList } from "@/navigation/types";
 import type { CalendarEventDto, CalendarEventKind } from "@/types/api";
+import { classworkRoute } from "@/utils/studentRoutes";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -72,7 +73,9 @@ export default function StudentCalendarScreen() {
   const pickedDate = new Date(`${picked}T00:00:00`);
 
   const open = (e: CalendarEventDto) => {
-    if (e.kind === "meeting") navigation.navigate("StudentClassMeeting", { id: e.id, title: e.title });
+    if (e.kind === "meeting") return navigation.navigate("StudentClassMeeting", { id: e.id, title: e.title });
+    const route = classworkRoute(e.kind, e.id, e.title);
+    if (route) navigation.navigate(route.screen, route.params);
     else navigation.navigate("StudentMain", { screen: "StudentTodo" });
   };
 

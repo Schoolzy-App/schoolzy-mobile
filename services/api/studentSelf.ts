@@ -11,13 +11,21 @@ import type {
   StudentAttendancePageDto,
   StudentCalendarDto,
   StudentSelfBehaviourDto,
+  HomeworkDetailDto,
+  HomeworkGradeDto,
+  HomeworkListItemDto,
+  Paged,
+  SubmitResultDto,
   StudentAttendanceQuery,
   StudentWeekTimetableDto,
   SubjectPageDto,
   SubjectPeopleDto,
 } from "@/types/api";
 
+import type { AnswerItemPayload } from "@/types/questions";
+
 import { request } from "./client";
+import { appendFile, type UploadFile } from "./multipart";
 import { ROUTES } from "./config";
 
 /**
@@ -88,6 +96,52 @@ export const studentSelfApi = {
 
   material(id: number): Promise<MaterialDetailDto> {
     return request<MaterialDetailDto>({ method: "GET", url: ROUTES.student.material(id) });
+  },
+
+  homeworks(pageNumber: number, pageSize = 20): Promise<Paged<HomeworkListItemDto>> {
+    return request<Paged<HomeworkListItemDto>>({
+      method: "GET",
+      url: ROUTES.student.homeworks,
+      params: { pageNumber, pageSize },
+    });
+  },
+
+  homework(id: number): Promise<HomeworkDetailDto> {
+    return request<HomeworkDetailDto>({ method: "GET", url: ROUTES.student.homework(id) });
+  },
+
+  /**
+   * Turns the homework in, once. With files it's multipart (`answers` as JSON
+   * text); without, plain JSON. A repeat returns `alreadySubmitted: true`,
+   * and the same Idempotency-Key replays the first answer.
+   */
+  submitHomework(
+    id: number,
+    answers: AnswerItemPayload[],
+    files: UploadFile[],
+    idempotencyKey: string,
+  ): Promise<SubmitResultDto> {
+    if (!files.length) {
+      return request<SubmitResultDto>({
+        method: "POST",
+        url: ROUTES.student.homeworkSubmit(id),
+        data: { answers },
+        headers: { "Idempotency-Key": idempotencyKey },
+      });
+    }
+    const form = new FormData();
+    form.append("answers", JSON.stringify(answers));
+    files.forEach((f) => appendFile(form, "files", f));
+    return request<SubmitResultDto>({
+      method: "POST",
+      url: ROUTES.student.homeworkSubmitWithFiles(id),
+      data: form,
+      headers: { "Content-Type": "multipart/form-data", "Idempotency-Key": idempotencyKey },
+    });
+  },
+
+  homeworkGrade(submissionId: number): Promise<HomeworkGradeDto> {
+    return request<HomeworkGradeDto>({ method: "GET", url: ROUTES.student.homeworkGrade(submissionId) });
   },
 
   behaviour(page: number, pageSize = 20): Promise<StudentSelfBehaviourDto> {

@@ -25,6 +25,7 @@ import {
   demoNewsletters,
   demoTimetableWeek,
 } from "./demoPortal";
+import { demoHomework, demoHomeworkGrade, demoHomeworks, demoSubmitHomework } from "./demoWork";
 import type {
   NotificationDto,
   StudentMeDto,
@@ -288,6 +289,26 @@ export const demoAdapter: AxiosAdapter = async (config) => {
     const found = notifications.find((n) => n.id === Number(readOne[1]));
     if (found) found.isRead = true;
     return ok(config, true);
+  }
+
+  // ── Homework (PR 276) ──
+  if (url === "/api/mobile/student/homeworks" && method === "get") {
+    return ok(config, demoHomeworks(config.params as Record<string, unknown> | undefined));
+  }
+  const hwSubmit = url.match(/^\/api\/mobile\/student\/homeworks\/(\d+)\/submit(-with-files)?$/);
+  if (hwSubmit && method === "post") {
+    const result = demoSubmitHomework(Number(hwSubmit[1]), config.data);
+    return result ? ok(config, result) : notFound(config);
+  }
+  const hwGrade = url.match(/^\/api\/mobile\/student\/homeworks\/submissions\/(\d+)\/grade$/);
+  if (hwGrade && method === "get") {
+    const found = demoHomeworkGrade(Number(hwGrade[1]));
+    return found ? ok(config, found) : notFound(config);
+  }
+  const hw = url.match(/^\/api\/mobile\/student\/homeworks\/(\d+)$/);
+  if (hw && method === "get") {
+    const found = demoHomework(Number(hw[1]));
+    return found ? ok(config, found) : notFound(config);
   }
 
   if (method === "get") {
