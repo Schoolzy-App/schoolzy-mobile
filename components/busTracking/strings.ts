@@ -108,12 +108,12 @@ const en = {
 type Strings = typeof en;
 
 const ar: Strings = {
-  busModeTitle: "تتبع الأتوبيس",
+  busModeTitle: "تتبع الحافلة",
   plate: "اللوحة",
   riders: (n: number) => `${n} طالب`,
   ridersWithHome: (n: number, total: number) => `${n} من ${total} لديهم موقع منزل`,
   chooseTrip: "ابدأ رحلة",
-  chooseTripHint: "يرى أولياء الأمور الأتوبيس مباشرة أثناء الرحلة.",
+  chooseTripHint: "يرى أولياء الأمور الحافلة مباشرة أثناء الرحلة.",
   morningTrip: "رحلة الصباح",
   morningTripHint: "التوصيل إلى المدرسة",
   afternoonTrip: "رحلة الظهيرة",
@@ -138,21 +138,21 @@ const ar: Strings = {
   openSettings: "فتح الإعدادات",
   endTrip: "إنهاء الرحلة",
   endTripTitle: "إنهاء هذه الرحلة؟",
-  endTripBody: "سيتوقف أولياء الأمور عن رؤية الأتوبيس.",
+  endTripBody: "سيتوقف أولياء الأمور عن رؤية الحافلة.",
   keepGoing: "متابعة",
   ending: "جارٍ الإنهاء…",
   tripEnded: "انتهت الرحلة.",
   tripEndedElsewhere: "تم إنهاء هذه الرحلة. ابدأ رحلة جديدة عندما تكون جاهزًا.",
-  locationDenied: "يلزم إذن الموقع لمشاركة مكان الأتوبيس. فعّله من إعدادات الهاتف.",
-  otherTripActive: "توجد رحلة أخرى جارية لهذا الأتوبيس. أنهِها أولًا.",
-  loadError: "تعذّر تحميل بيانات الأتوبيس.",
+  locationDenied: "يلزم إذن الموقع لمشاركة مكان الحافلة. فعّله من إعدادات الهاتف.",
+  otherTripActive: "توجد رحلة أخرى جارية لهذه الحافلة. أنهِها أولًا.",
+  loadError: "تعذّر تحميل بيانات الحافلة.",
   changePassword: "تغيير كلمة المرور",
   logout: "تسجيل الخروج",
   logoutTitle: "تسجيل الخروج؟",
   logoutBlocked: "أنهِ الرحلة قبل تسجيل الخروج.",
   cancel: "إلغاء",
   notificationTitle: "الرحلة جارية",
-  notificationBody: "تتم مشاركة موقع الأتوبيس مع أولياء الأمور.",
+  notificationBody: "تتم مشاركة موقع الحافلة مع أولياء الأمور.",
 
   stopsTitle: "الطلاب",
   stopsProgress: (done: number, total: number) => `تم ${done} من ${total}`,
@@ -168,26 +168,26 @@ const ar: Strings = {
   noHomePin: "لا يوجد موقع منزل",
   call: "اتصال",
   stopsError: "تعذّر تحميل الطلاب.",
-  noStops: "لا يوجد طلاب في هذا الأتوبيس.",
-  pickedUpAt: (time: string) => `ركب الأتوبيس الساعة ${time}`,
-  droppedOffAt: (time: string) => `نزل من الأتوبيس الساعة ${time}`,
+  noStops: "لا يوجد طلاب في هذه الحافلة.",
+  pickedUpAt: (time: string) => `ركب الحافلة الساعة ${time}`,
+  droppedOffAt: (time: string) => `نزل من الحافلة الساعة ${time}`,
   markedAbsent: "تم تسجيله غائبًا اليوم",
   stopsBefore: (n: number) => (n === 1 ? "محطة واحدة قبلك" : `${n} محطات قبلك`),
   yourStopNext: "محطتك هي التالية",
 
-  title: "الأتوبيس",
-  accountRowTitle: "تتبع الأتوبيس",
-  accountRowSubtitle: "تابع أتوبيس ابنك مباشرة",
+  title: "الحافلة",
+  accountRowTitle: "تتبع الحافلة",
+  accountRowSubtitle: "تابع حافلة ابنك مباشرة",
   empty: "لا يوجد أبناء لعرضهم.",
-  noBus: "غير مسجّل في أتوبيس",
-  noBusBody: "هذا الطالب غير مسجّل في أي أتوبيس. تواصل مع المدرسة إذا كان هذا خطأ.",
-  noHome: "حدّد منزلك على الخريطة لمعرفة بُعد الأتوبيس.",
+  noBus: "غير مسجّل في حافلة",
+  noBusBody: "هذا الطالب غير مسجّل في أي حافلة. تواصل مع المدرسة إذا كان هذا خطأ.",
+  noHome: "حدّد منزلك على الخريطة لمعرفة بُعد الحافلة.",
   setHome: "تحديد موقع المنزل",
   live: "مباشر",
   noSignal: "لا توجد إشارة",
-  notOnTrip: "الأتوبيس ليس في رحلة",
-  notOnTripBody: "سيظهر الأتوبيس هنا بمجرد بدء الرحلة.",
-  near: "الأتوبيس قريب",
+  notOnTrip: "الحافلة ليست في رحلة",
+  notOnTripBody: "ستظهر الحافلة هنا بمجرد بدء الرحلة.",
+  near: "الحافلة قريبة",
   morning: "توصيل الصباح",
   afternoon: "توصيل الظهيرة",
   distance: "المسافة",
@@ -197,8 +197,8 @@ const ar: Strings = {
   updated: "آخر تحديث",
   justNow: "الآن",
   home: "المنزل",
-  bus: "الأتوبيس",
-  recenter: "عرض الأتوبيس والمنزل",
+  bus: "الحافلة",
+  recenter: "عرض الحافلة والمنزل",
   reconnecting: "جارٍ إعادة الاتصال… يتم عرض آخر موقع معروف.",
   refreshError: "تعذّر التحديث. يتم عرض آخر بيانات محمّلة.",
 };
@@ -219,13 +219,13 @@ export function ago(at: number | null, now: number): string {
 /** A bus name that already starts with the word "bus" (whole word). */
 const BUS_WORD = /^(bus|باص|الباص|أتوبيس|اتوبيس|الأتوبيس|الاتوبيس|حافلة|الحافلة)(\s|$)/i;
 
-/** Arabic labels say "أتوبيس"; an older server label may still say "باص"/"حافلة". */
-const AR_BUS_WORD = /^(باص|الباص|حافلة|الحافلة)(?=\s)/;
+/** Arabic labels say "حافلة"; an older server label may still say "باص"/"أتوبيس". */
+const AR_BUS_WORD = /^(باص|الباص|أتوبيس|اتوبيس|الأتوبيس|الاتوبيس|الحافلة)(?=\s)/;
 
 /**
- * "Bus 1" / "أتوبيس 1" — never a bare number or area name. Uses the server's
+ * "Bus 1" / "حافلة 1" — never a bare number or area name. Uses the server's
  * ready label; builds the same label from the raw name only as a fallback
- * (older server): prefix "Bus " / "أتوبيس " unless the name already starts
+ * (older server): prefix "Bus " / "حافلة " unless the name already starts
  * with that word ("Busra" still becomes "Bus Busra").
  */
 export function busLabel(bus: {
@@ -236,12 +236,12 @@ export function busLabel(bus: {
   const ready = isArabic ? bus.busLabelAr : bus.busLabel;
   if (ready?.trim()) {
     const label = ready.trim();
-    return isArabic ? label.replace(AR_BUS_WORD, "أتوبيس") : label;
+    return isArabic ? label.replace(AR_BUS_WORD, "حافلة") : label;
   }
   const raw = bus.busName?.trim();
   if (!raw) return "";
-  if (BUS_WORD.test(raw)) return isArabic ? raw.replace(AR_BUS_WORD, "أتوبيس") : raw;
-  return `${isArabic ? "أتوبيس" : "Bus"} ${raw}`;
+  if (BUS_WORD.test(raw)) return isArabic ? raw.replace(AR_BUS_WORD, "حافلة") : raw;
+  return `${isArabic ? "حافلة" : "Bus"} ${raw}`;
 }
 
 /** "7:12" / "15:40" in the copy's language. */

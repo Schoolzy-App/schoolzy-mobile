@@ -81,7 +81,7 @@ export interface BusTripOverviewDto {
   busId: number;
   /** Raw name from the bus record ("1", "Al Shorouk"); show busLabel instead. */
   busName: string;
-  /** Ready label "Bus 1" / "باص 1". */
+  /** Ready label "Bus 1" / "حافلة 1". */
   busLabel?: string | null;
   busLabelAr?: string | null;
   plateNumber: string | null;
@@ -98,7 +98,7 @@ export interface StudentBusStatusDto {
   busId: number | null;
   /** Raw name; show busLabel / busLabelAr instead. */
   busName: string | null;
-  /** Ready label "Bus 1" / "باص 1"; null when the child has no bus. */
+  /** Ready label "Bus 1" / "حافلة 1"; null when the child has no bus. */
   busLabel?: string | null;
   busLabelAr?: string | null;
   plateNumber: string | null;
