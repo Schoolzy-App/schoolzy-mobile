@@ -10,7 +10,6 @@ import { useTheme } from "@/contexts/ThemeContext";
 import type { StudentStackParamList } from "@/navigation/types";
 import { API_BASE_URL } from "@/services/api/config";
 import { fileAuthHeaders } from "@/services/api/fileAuth";
-import { teacherFileUrl } from "@/services/api/teacherFiles";
 import { ApiError, type TeacherAttachmentDto } from "@/types/api";
 
 /** Shared by the homework, exam and self-test screens. */
@@ -66,9 +65,14 @@ function FileRow({
   );
 }
 
+/** An attachment `url` is an API path: resolve it against the API host. */
+export const apiFileUrl = (url: string) =>
+  /^https?:\/\//i.test(url) ? url : `${API_BASE_URL}${url.startsWith("/") ? "" : "/"}${url}`;
+
 /**
- * The teacher's files. They live on the school's web site; PDFs and images
- * open in the app's viewer once the app knows that address (`webUrl`).
+ * The teacher's files (homework detail, exam start). Like the student's own
+ * files they're API paths sent with the bearer token; PDFs and images open
+ * in the app's viewer.
  */
 export function TeacherFiles({ files }: { files: TeacherAttachmentDto[] }) {
   const navigation = useNavigation<Nav>();
@@ -79,20 +83,20 @@ export function TeacherFiles({ files }: { files: TeacherAttachmentDto[] }) {
         From your teacher
       </Text>
       {files.map((f) => {
-        const url = teacherFileUrl(f.url);
-        const viewable = !!url && (isPdf(f.contentType, f.fileName) || isImage(f.contentType));
+        const viewable = isPdf(f.contentType, f.fileName) || isImage(f.contentType);
         return (
           <FileRow
             key={f.id}
             name={f.fileName}
             contentType={f.contentType}
-            note={!url ? "Open it on the web portal for now." : !viewable ? "Open it on the web portal." : undefined}
+            note={viewable ? undefined : "Open it on the web portal for now."}
             onPress={
               viewable
-                ? () =>
+                ? async () =>
                     navigation.navigate("Pdf", {
                       title: f.fileName,
-                      uri: url as string,
+                      uri: apiFileUrl(f.url),
+                      headers: await fileAuthHeaders(),
                       kind: isImage(f.contentType) ? "image" : "pdf",
                     })
                 : undefined
@@ -125,7 +129,7 @@ export function MyFiles({
           onPress={async () =>
             navigation.navigate("Pdf", {
               title: f.fileName,
-              uri: /^https?:/i.test(f.url) ? f.url : `${API_BASE_URL}${f.url}`,
+              uri: apiFileUrl(f.url),
               headers: await fileAuthHeaders(),
               kind: isImage(f.contentType) ? "image" : "pdf",
             })
