@@ -1,10 +1,18 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import { studentSelfApi } from "@/services/api";
 import type {
+  StudentDashboardDto,
   StudentGradesDto,
   StudentHomeDto,
   StudentTodoDto,
+  AttendanceStatus,
+  ClassMeetingDetailDto,
+  ClassMeetingListItemDto,
+  MaterialDetailDto,
+  MaterialListItemDto,
+  StudentCalendarDto,
+  StudentWeekTimetableDto,
   SubjectPageDto,
   SubjectPeopleDto,
 } from "@/types/api";
@@ -16,6 +24,96 @@ export function useStudentHome() {
   return useQuery<StudentHomeDto, Error>({
     queryKey: queryKeys.student.home(),
     queryFn: () => studentSelfApi.home(),
+  });
+}
+
+/**
+ * GET /api/mobile/student/dashboard — the whole Home page. Always re-checked
+ * on focus: attendance, the next lesson and the bell badge change during the day.
+ */
+export function useStudentDashboard() {
+  return useQuery<StudentDashboardDto, Error>({
+    queryKey: queryKeys.student.dashboard(),
+    queryFn: () => studentSelfApi.dashboard(),
+    staleTime: 30_000,
+  });
+}
+
+/**
+ * GET /api/mobile/student/timetable/week — `date` is any day of the week
+ * ("yyyy-MM-dd"), undefined for this week. The previous week stays on screen
+ * while the next one loads.
+ */
+export function useStudentTimetableWeek(date?: string) {
+  return useQuery<StudentWeekTimetableDto, Error>({
+    queryKey: queryKeys.student.timetableWeek(date),
+    queryFn: () => studentSelfApi.timetableWeek(date),
+    placeholderData: keepPreviousData,
+    staleTime: 10 * 60_000,
+  });
+}
+
+/**
+ * GET /api/mobile/student/attendance — newest first, 20 a page. `totals`
+ * come from the first page and ignore `status`, so the summary stays put
+ * while a status chip is picked.
+ */
+export function useStudentAttendance(from?: string, to?: string, status?: AttendanceStatus) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.student.attendance(from, to, status),
+    queryFn: ({ pageParam }) =>
+      studentSelfApi.attendance({
+        from,
+        to,
+        status: status ? [status] : undefined,
+        page: pageParam,
+        pageSize: 20,
+      }),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.page < last.totalPages ? last.page + 1 : undefined),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** GET /api/mobile/student/calendar — one month at a time ("yyyy-MM-dd"). */
+export function useStudentCalendar(from: string, to: string) {
+  return useQuery<StudentCalendarDto, Error>({
+    queryKey: queryKeys.student.calendar(from, to),
+    queryFn: () => studentSelfApi.calendar(from, to),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** GET /api/mobile/student/class-meetings — oldest first, cancelled ones left out. */
+export function useStudentClassMeetings(from?: string, to?: string) {
+  return useQuery<ClassMeetingListItemDto[], Error>({
+    queryKey: queryKeys.student.classMeetings(from, to),
+    queryFn: () => studentSelfApi.classMeetings(from, to),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** GET /api/mobile/student/class-meetings/{id} */
+export function useStudentClassMeeting(id: number) {
+  return useQuery<ClassMeetingDetailDto, Error>({
+    queryKey: queryKeys.student.classMeeting(id),
+    queryFn: () => studentSelfApi.classMeeting(id),
+  });
+}
+
+/** GET /api/mobile/student/materials — newest first, optionally one subject. */
+export function useStudentMaterials(subjectId?: number) {
+  return useQuery<MaterialListItemDto[], Error>({
+    queryKey: queryKeys.student.materials(subjectId),
+    queryFn: () => studentSelfApi.materials(subjectId),
+  });
+}
+
+/** GET /api/mobile/student/materials/{id} */
+export function useStudentMaterial(id: number) {
+  return useQuery<MaterialDetailDto, Error>({
+    queryKey: queryKeys.student.material(id),
+    queryFn: () => studentSelfApi.material(id),
   });
 }
 

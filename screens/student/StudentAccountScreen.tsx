@@ -2,6 +2,8 @@ import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
   BellIcon,
+  FolderOpenIcon,
+  NewspaperIcon,
   LockKeyIcon,
   SignOutIcon,
   type Icon,
@@ -9,6 +11,7 @@ import {
 import React, { useCallback } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
+import { LinkRow } from "@/components/student/LinkRow";
 import { Text } from "@/components/ui";
 import { Palette, Radius, Shadow, Type } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
@@ -41,7 +44,23 @@ export default function StudentAccountScreen() {
   return (
     <StudentPlaceholder
       title="Account"
-      top={<ProfileCard />}
+      top={
+        <>
+          <ProfileCard />
+          <LinkRow
+            title="Materials"
+            description="Notes, worksheets and videos from your teachers."
+            Icon={FolderOpenIcon}
+            onPress={() => navigation.navigate("StudentMaterials")}
+          />
+          <LinkRow
+            title="Newsletters"
+            description="Announcements and letters from the school."
+            Icon={NewspaperIcon}
+            onPress={() => navigation.navigate("Newsletter")}
+          />
+        </>
+      }
       sections={[
         {
           title: "Notifications",
