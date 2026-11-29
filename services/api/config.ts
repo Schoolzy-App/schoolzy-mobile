@@ -248,6 +248,12 @@ export const ROUTES = {
     /** `?subjectId=` optional; not paged. */
     materials: "/api/mobile/student/materials",
     material: (id: number) => `/api/mobile/student/materials/${id}`,
+    /** Same shapes as `newsletters`, for the student's own grade and year; no read state. */
+    newsletters: "/api/mobile/student/newsletters",
+    newsletter: (source: NewsletterItemSource, id: number) =>
+      `/api/mobile/student/newsletters/${source}/${id}`,
+    newsletterFile: (source: NewsletterItemSource, id: number) =>
+      `/api/mobile/student/newsletters/${source}/${id}/file`,
     subject: (subjectId: number) => `/api/mobile/student/subjects/${subjectId}`,
     subjectPeople: (subjectId: number) =>
       `/api/mobile/student/subjects/${subjectId}/people`,

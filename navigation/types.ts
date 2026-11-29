@@ -268,6 +268,9 @@ export type StudentStackParamList = {
   StudentClassMeeting: { id: number; title?: string };
   StudentMaterials: undefined;
   StudentMaterial: { id: number; title?: string };
+  /** The parent app's newsletter screens, on the student endpoints. */
+  Newsletter: NewsletterParams;
+  NewsletterDetail: NewsletterDetailParams;
   /** The notifications inbox (the Home bell). */
   Notification: undefined;
   /** Safe Space — student wellbeing cases. */

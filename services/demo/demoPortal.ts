@@ -6,6 +6,7 @@ import type {
   MaterialAttachmentKind,
   MaterialDetailDto,
   MaterialListItemDto,
+  NewsletterDetailDto,
   StudentCalendarDto,
   StudentAttendancePageDto,
   StudentWeekTimetableDto,
@@ -306,3 +307,45 @@ export function demoMaterial(id: number): MaterialDetailDto | null {
     })),
   };
 }
+
+// ─── Newsletters (student) ───────────────────────────────────────────────────
+
+/** Student newsletters have no read state: `isRead` is always null. */
+const NEWSLETTERS: NewsletterDetailDto[] = [
+  {
+    id: 71, source: 1, kind: 1, kindDisplay: "Announcement", name: "Winter sports week",
+    date: at(-1, "10:00"), description: "Sign up for football, basketball or table tennis by Thursday.",
+    students: [{ studentSeasonId: 9150, studentId: 4021, studentName: "Malek Ahmed Hassan" }],
+    audience: "Year 8", isRead: null, hasAttachment: true,
+    body: "Winter sports week starts on Sunday. Pick one sport and sign up with your PE teacher by Thursday. Bring your PE kit every day of the week.",
+    attachment: { name: "sports-week-timetable.pdf", size: 120_400, contentType: "application/pdf", url: "/api/mobile/student/newsletters/1/71/file" },
+  },
+  {
+    id: 70, source: 1, kind: 1, kindDisplay: "Announcement", name: "Library books due back",
+    date: at(-6, "09:00"), description: "Return any library books before the end of term.",
+    students: [{ studentSeasonId: 9150, studentId: 4021, studentName: "Malek Ahmed Hassan" }],
+    audience: "All school", isRead: null, hasAttachment: false,
+    body: "Please return any library books before the end of term so the library can check its stock.",
+    attachment: null,
+  },
+  {
+    id: 12, source: 2, kind: 2, kindDisplay: "Letter", name: "First-term report",
+    date: at(-15, "12:00"), description: "Your first-term report is ready.",
+    students: [{ studentSeasonId: 9150, studentId: 4021, studentName: "Malek Ahmed Hassan" }],
+    audience: "Malek Ahmed Hassan", isRead: null, hasAttachment: true,
+    body: "Your first-term report is attached. Talk it over with your parents and your class teacher.",
+    attachment: { name: "term-1-report.pdf", size: 210_900, contentType: "application/pdf", url: "/api/mobile/student/newsletters/2/12/file" },
+  },
+];
+
+export function demoNewsletters() {
+  return NEWSLETTERS.map((n) => {
+    const item: Partial<NewsletterDetailDto> = { ...n };
+    delete item.body;
+    delete item.attachment;
+    return item;
+  });
+}
+
+export const demoNewsletter = (source: number, id: number) =>
+  NEWSLETTERS.find((n) => n.source === source && n.id === id) ?? null;

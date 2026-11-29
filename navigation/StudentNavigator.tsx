@@ -17,6 +17,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useFeatures } from "@/hooks/queries/useFeatures";
 import { useSafeSpaceEnabled } from "@/hooks/useStudentFeatures";
 import ChangePasswordScreen from "@/screens/main/ChangePasswordScreen";
+import NewsletterDetailScreen from "@/screens/main/NewsletterDetailScreen";
+import NewsletterScreen from "@/screens/main/NewsletterScreen";
 import NotificationScreen from "@/screens/main/NotificationScreen";
 import PdfScreen from "@/screens/main/PdfScreen";
 import NewSafeSpaceCaseScreen from "@/screens/student/safeSpace/NewSafeSpaceCaseScreen";
@@ -141,6 +143,12 @@ export default function StudentNavigator() {
       <Stack.Screen name="StudentClassMeeting" component={StudentClassMeetingScreen} />
       <Stack.Screen name="StudentMaterials" component={StudentMaterialsScreen} />
       <Stack.Screen name="StudentMaterial" component={StudentMaterialScreen} />
+      {/* Parent screens typed for the parent stack; they pick the student API by role. */}
+      <Stack.Screen name="Newsletter" component={NewsletterScreen as React.ComponentType<object>} />
+      <Stack.Screen
+        name="NewsletterDetail"
+        component={NewsletterDetailScreen as React.ComponentType<object>}
+      />
       <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
       {/* Typed for the parent stack; it routes taps by the signed-in role. */}
       <Stack.Screen

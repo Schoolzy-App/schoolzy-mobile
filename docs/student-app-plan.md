@@ -192,7 +192,7 @@ homework and exam screens come with phases 2 and 3.
 | 2.8 | Backend | Homework submission attachments (table, multipart submit, teacher download) |
 | 2.9 | Mobile | Attach photos to a homework answer (camera + gallery) |
 | 2.10 | Mobile | Attach files (PDF) — adds `expo-document-picker`, next store build |
-| 5.8 | Both | Newsletters for students (same screens as the parent app, student endpoint) |
+| 5.8 | Both | Newsletters for students: the parent screens pick `student/newsletters` by role; no read state (no Unread chip or dots); from Account — in review |
 
 ## Safe Space (student side of the Wellbeing task)
 

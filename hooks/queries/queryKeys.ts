@@ -84,9 +84,10 @@ export const queryKeys = {
 
   newsletters: {
     all: ["newsletters"] as const,
-    list: () => [...queryKeys.newsletters.all, "list"] as const,
-    detail: (source: number, id: number) =>
-      [...queryKeys.newsletters.all, "detail", source, id] as const,
+    list: (audience: "parent" | "student" = "parent") =>
+      [...queryKeys.newsletters.all, "list", audience] as const,
+    detail: (source: number, id: number, audience: "parent" | "student" = "parent") =>
+      [...queryKeys.newsletters.all, "detail", audience, source, id] as const,
   },
 
   healthProfile: {

@@ -3,6 +3,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
   BellIcon,
   FolderOpenIcon,
+  NewspaperIcon,
   LockKeyIcon,
   SignOutIcon,
   type Icon,
@@ -51,6 +52,12 @@ export default function StudentAccountScreen() {
             description="Notes, worksheets and videos from your teachers."
             Icon={FolderOpenIcon}
             onPress={() => navigation.navigate("StudentMaterials")}
+          />
+          <LinkRow
+            title="Newsletters"
+            description="Announcements and letters from the school."
+            Icon={NewspaperIcon}
+            onPress={() => navigation.navigate("Newsletter")}
           />
         </>
       }
