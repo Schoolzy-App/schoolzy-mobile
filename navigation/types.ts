@@ -276,6 +276,11 @@ export type StudentStackParamList = {
   /** Starts or resumes the exam (the server keeps the same deadline). */
   StudentExamTake: { id: number; title?: string };
   StudentExamResult: { submissionId: number; title?: string; justSubmitted?: boolean };
+  /** Practice tests: progress and history. */
+  StudentSelfTests: undefined;
+  StudentSelfTestNew: undefined;
+  StudentSelfTestTake: { id: number };
+  StudentSelfTestResult: { id: number; justSubmitted?: boolean; timeUp?: boolean };
   /** Behaviour points: totals, house, certificates and history. */
   StudentBehaviour: undefined;
   StudentMaterial: { id: number; title?: string };

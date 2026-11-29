@@ -7,6 +7,7 @@ import {
   NewspaperIcon,
   NotebookIcon,
   StarIcon,
+  TargetIcon,
   ListNumbersIcon,
   LockKeyIcon,
   SignOutIcon,
@@ -66,6 +67,12 @@ export default function StudentAccountScreen() {
             description="Take exams with a timer, and see your results."
             Icon={ExamIcon}
             onPress={() => navigation.navigate("StudentExams")}
+          />
+          <LinkRow
+            title="Practice tests"
+            description="Build a quick test from the question bank and check yourself."
+            Icon={TargetIcon}
+            onPress={() => navigation.navigate("StudentSelfTests")}
           />
           <LinkRow
             title="Materials"
