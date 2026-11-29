@@ -1,7 +1,6 @@
 import {
   BuildingsIcon,
   type Icon,
-  MapPinIcon,
   UsersThreeIcon,
   VideoCameraIcon,
 } from "phosphor-react-native";
