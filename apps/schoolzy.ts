@@ -8,12 +8,6 @@ export const Config = {
    * EXPO_PUBLIC_API_URL when testing against another environment.
    */
   apiUrl: "https://mobileappdev.schoolzyapp.com",
-  /**
-   * The school's web portal, for files the API gives as web paths (teacher
-   * homework/exam attachments, "/uploads/..."). Null until confirmed: those
-   * files then say to open them on the web portal.
-   */
-  webUrl: null as string | null,
   /** Per-school feature toggles — see `apps/features.ts`. */
   features: DEFAULT_FEATURES as AppFeatures,
 };

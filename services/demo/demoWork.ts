@@ -134,7 +134,7 @@ export function demoHomework(id: number): HomeworkDetailDto | null {
     instructions: INSTRUCTIONS[entry.item.title] ?? null,
     canSubmit: base.status === "assigned" || base.status === "missing",
     attachments: entry.item.attachmentsCount
-      ? [{ id: 1, fileName: "worksheet.pdf", contentType: "application/pdf", url: `/uploads/homework/${id}/worksheet.pdf` }]
+      ? [{ id: 1, fileName: "worksheet.pdf", contentType: "application/pdf", url: `api/mobile/student/homeworks/${id}/attachments/1` }]
       : [],
     questions: demoQuestionSet(QUESTIONS[entry.item.title] ?? []),
     upload: { maxFiles: 5, maxFileBytes: 10 * 1024 * 1024, extensions: [".jpg", ".jpeg", ".png", ".webp", ".pdf"] },
