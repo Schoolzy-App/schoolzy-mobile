@@ -131,6 +131,8 @@ const notifications: NotificationDto[] = [
   { id: 9001, title: "New homework: Fractions worksheet", body: "Mathematics · due in 2 days", type: 4, typeLabel: "Homework", referenceId: 500, isRead: false, sentAt: hoursAgo(20), timeAgo: "20h ago" },
   { id: 9002, title: "Unit 3 quiz is scheduled", body: "Mathematics · opens next week", type: 3, typeLabel: "Exam", referenceId: 501, isRead: false, sentAt: hoursAgo(26), timeAgo: "1d ago" },
   { id: 9003, title: "You have a reply in Safe Space", body: null, type: 31, typeLabel: "SafeSpaceReply", referenceId: 102, isRead: false, sentAt: hoursAgo(4), timeAgo: "4h ago" },
+  { id: 9005, title: "Sports day rehearsal changed", body: "Class meeting update", type: 1, typeLabel: "Meeting", referenceId: 44, isRead: false, sentAt: hoursAgo(30), timeAgo: "1d ago" },
+  { id: 9006, title: "Class timetable updated", body: "Your class timetable was republished.", type: 2, typeLabel: "Timetable", referenceId: 7, isRead: true, sentAt: hoursAgo(50), timeAgo: "2d ago" },
   { id: 9004, title: "School trip on Thursday", body: "Bring a packed lunch and your school ID.", type: 5, typeLabel: "General", referenceId: null, isRead: true, sentAt: hoursAgo(72), timeAgo: "3d ago" },
 ];
 

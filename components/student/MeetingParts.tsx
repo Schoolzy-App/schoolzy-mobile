@@ -1,4 +1,5 @@
 import {
+  BuildingsIcon,
   type Icon,
   MapPinIcon,
   UsersThreeIcon,
@@ -11,7 +12,7 @@ import type { MeetingType } from "@/types/api";
 /** Shared by the class meetings list, detail and the calendar. */
 
 export const MEETING_TYPE: Record<MeetingType, { label: string; Icon: Icon }> = {
-  inPerson: { label: "In person", Icon: MapPinIcon },
+  inPerson: { label: "In person", Icon: BuildingsIcon },
   online: { label: "Online", Icon: VideoCameraIcon },
   hybrid: { label: "In person or online", Icon: UsersThreeIcon },
 };

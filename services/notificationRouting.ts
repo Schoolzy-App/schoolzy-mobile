@@ -63,7 +63,8 @@ const studentTab = (screen: "StudentTodo" | "StudentTimetable") => ({
 /**
  * The student app's destinations. Only screens in `StudentNavigator` — the
  * parent screens aren't mounted for a student, and the parent API refuses a
- * student token, so nothing here calls it.
+ * student token, so nothing here calls it. The types a student receives are
+ * listed in Schoolzy-LMS `docs/mobile-api/student-portal-endpoints.md`.
  *
  * Homework and exams open the To-do tab until phases 2 and 3 add their own
  * screens; then they open the record by `referenceId`.
@@ -77,6 +78,17 @@ function resolveStudentNotification(
     case NotificationType.Exam:
       return studentTab("StudentTodo");
 
+    // A class meeting published or updated; it may since have been cancelled,
+    // which its page shows.
+    case NotificationType.Meeting:
+      return id !== null
+        ? { screen: "StudentClassMeeting", params: { id } }
+        : { screen: "StudentClassMeetings" };
+
+    // The class timetable was (re)published: the week view.
+    case NotificationType.Timetable:
+      return studentTab("StudentTimetable");
+
     case NotificationType.SafeSpaceReply:
       // Switched off by the school: open Home rather than a screen that's gone.
       if (!isSafeSpaceEnabled()) return { screen: "StudentMain", params: { screen: "StudentHome" } };
@@ -84,8 +96,12 @@ function resolveStudentNotification(
         ? { screen: "SafeSpaceCase", params: { caseId: id } }
         : { screen: "SafeSpace" };
 
-    // Counsellor booking, newsletters, timetable, meetings and general
-    // notices have no student screen yet.
+    // A counsellor appointment booked or answered. The student app has no
+    // booking screen yet, so it opens Safe Space, where they talk to the school.
+    case NotificationType.Wellbeing:
+      return isSafeSpaceEnabled() ? { screen: "SafeSpace" } : null;
+
+    // General notices have nowhere to go; the inbox row is the message.
     default:
       return null;
   }

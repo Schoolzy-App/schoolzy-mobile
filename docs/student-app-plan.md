@@ -83,7 +83,7 @@ $env:EXPO_WEB_PREVIEW="1"; $env:EXPO_PUBLIC_DEMO_MODE="student"; $env:EXPO_PUBLI
 | 0.5 | Mobile | `role` in `AuthContext`; refuse unknown types; old stored sessions count as parent | done |
 | 0.6 | Mobile | `RootNavigator` switches between parent app and student app | done |
 | 0.7 | Mobile | Student shell: tabs (Home, To-do, Timetable, Account) with placeholder screens | done (Calendar tab renamed Timetable on 2026-11-29) |
-| 0.8 | Mobile | Push notifications: student notification routing (homework/exam/grade) | done: Homework (4) and Exam (3) open the To-do tab until phases 2–3 add their screens; the server sends no grade notification yet |
+| 0.8 | Mobile | Push notifications: student notification routing (homework/exam/grade) | done: Homework (4) and Exam (3) open the To-do tab until phases 2–3 add their screens; Meeting (1), Timetable (2) and Wellbeing (30) added with 5.6; the server sends no grade notification yet |
 | 0.9 | Backend | Student tokens can register a push device (Notifications is open to both account types) | done (Schoolzy-LMS branch `feature/wellbeing-safe-space`) |
 | 0.10 | Backend | `GET api/mobile/student/me` (name, code, class, year) + end-to-end login tests | done (merged into `feature/wellbeing-safe-space`) |
 | 0.11 | Mobile | Account screen reads `student/me` | done |
@@ -158,7 +158,7 @@ homework and exam screens come with phases 2 and 3.
 | 5.3 | Both | Timetable tab: the week (`student/timetable/week`, Schoolzy-LMS PR 275), substitutes, holidays, previous/next week — in review |
 | 5.4 | Both | Class meetings (`student/class-meetings`): upcoming/past, detail with Join online, cancelled banner; membership check done on the server — in review |
 | 5.5 | Both | Attendance (`student/attendance`): range + status chips, totals, paged; opens from the Timetable tab and the Home tile — in review |
-| 5.6 | Both | Notifications (list, unread count, mark read) — inbox reachable from the Home bell since 1.10; taps open student screens |
+| 5.6 | Both | Notifications: inbox from the Home bell and Account (unread badge); taps and pushes open the student screen for Meeting (1), Timetable (2), Homework/Exam (To-do until phases 2–3), Safe Space (30, 31) — in review |
 | 5.7 | Both | Profile (read-only) + change password + biometric |
 
 ### Phase 6 — release
