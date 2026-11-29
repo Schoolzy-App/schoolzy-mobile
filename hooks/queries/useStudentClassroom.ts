@@ -101,6 +101,21 @@ export function useStudentClassMeeting(id: number) {
   });
 }
 
+/**
+ * GET /api/mobile/student/behaviour — totals, house, certificates and the
+ * history, newest first, 20 a page. Totals come from the first page.
+ */
+export function useStudentBehaviour(enabled = true) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.student.behaviour(),
+    queryFn: ({ pageParam }) => studentSelfApi.behaviour(pageParam, 20),
+    initialPageParam: 1,
+    getNextPageParam: (last) =>
+      last.page * last.pageSize < last.totalItems ? last.page + 1 : undefined,
+    enabled,
+  });
+}
+
 /** GET /api/mobile/student/materials — newest first, optionally one subject. */
 export function useStudentMaterials(subjectId?: number) {
   return useQuery<MaterialListItemDto[], Error>({

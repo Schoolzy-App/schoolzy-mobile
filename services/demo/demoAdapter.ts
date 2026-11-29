@@ -15,6 +15,7 @@ import {
 } from "./demoClassroom";
 import {
   demoAttendance,
+  demoBehaviour,
   demoCalendar,
   demoClassMeeting,
   demoClassMeetings,
@@ -295,6 +296,10 @@ export const demoAdapter: AxiosAdapter = async (config) => {
       });
     }
     const params = config.params as Record<string, unknown> | undefined;
+    if (url === "/api/mobile/student/behaviour") {
+      if (!features.behaviour) return featureDisabled(config, "behaviour");
+      return ok(config, demoBehaviour(params));
+    }
     if (url === "/api/mobile/student/newsletters") return ok(config, demoNewsletters());
     const newsletter = url.match(/^\/api\/mobile\/student\/newsletters\/(\d+)\/(\d+)$/);
     if (newsletter) {

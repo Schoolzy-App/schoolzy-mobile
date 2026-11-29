@@ -7,6 +7,8 @@ import type {
   MaterialDetailDto,
   MaterialListItemDto,
   NewsletterDetailDto,
+  StudentSelfBehaviourDto,
+  StudentSelfBehaviourItemDto,
   StudentCalendarDto,
   StudentAttendancePageDto,
   StudentWeekTimetableDto,
@@ -349,3 +351,57 @@ export function demoNewsletters() {
 
 export const demoNewsletter = (source: number, id: number) =>
   NEWSLETTERS.find((n) => n.source === source && n.id === id) ?? null;
+
+// ─── Behaviour ───────────────────────────────────────────────────────────────
+
+/** 12 merits (+40) and 2 demerits (-6): net +34, like the Home tile. */
+const BEHAVIOUR_ITEMS: StudentSelfBehaviourItemDto[] = (
+  [
+    [1, 2, "Helping a classmate", "Kindness", "Ms. Nour Samir", 1],
+    [1, 3, "Excellent science project", "Achievement", "Ms. Nour Samir", 3],
+    [2, 3, "Phone out in class", "Conduct", "Mr. Karim Adel", 6, "Put away after one reminder."],
+    [1, 5, "Top score in the fractions quiz", "Achievement", "Mr. Karim Adel", 8],
+    [1, 2, "Tidied the classroom without being asked", "Responsibility", "Ms. Sarah Lewis", 10],
+    [1, 4, "Led the group presentation", "Leadership", "Ms. Sarah Lewis", 13],
+    [1, 3, "Homework handed in early all week", "Effort", "Mr. Hany Fathy", 17],
+    [2, 3, "Late to class twice", "Punctuality", "Mr. Ali Samy", 20],
+    [1, 2, "Great teamwork in PE", "Teamwork", "Mr. Ali Samy", 22],
+    [1, 5, "Reading challenge completed", "Achievement", "Ms. Sarah Lewis", 27],
+    [1, 3, "Helped a new student settle in", "Kindness", "Ms. Mona Fawzy", 31],
+    [1, 4, "Science fair volunteer", "Responsibility", "Ms. Nour Samir", 36],
+    [1, 4, "Perfect attendance for a month", "Effort", "Ms. Nour Samir", 40],
+    [1, 3, "Model behaviour on the class trip", "Conduct", "Mr. Karim Adel", 45],
+  ] as [number, number, string, string, string, number, string?][]
+).map(([kind, points, reason, category, awardedBy, daysAgo, note], i) => {
+  const d = parseQueryDate(undefined);
+  d.setDate(d.getDate() - daysAgo);
+  return {
+    id: 991 - i, kind, points, signed: kind === 2 ? -points : points, reason, category, icon: null,
+    note: note ?? null, date: isoDay(d), awardedBy, houseName: "Falcons", houseColour: "#2E9E6B", source: 1,
+  };
+});
+
+export function demoBehaviour(params: Record<string, unknown> | undefined): StudentSelfBehaviourDto {
+  const page = Number(params?.page ?? 1) || 1;
+  const pageSize = Math.min(Number(params?.pageSize ?? 20) || 20, 100);
+  const merits = BEHAVIOUR_ITEMS.filter((i) => i.kind === 1);
+  const demerits = BEHAVIOUR_ITEMS.filter((i) => i.kind === 2);
+  const meritPoints = merits.reduce((n, i) => n + i.points, 0);
+  const demeritPoints = demerits.reduce((n, i) => n + i.points, 0);
+  return {
+    studentName: "Malek Ahmed Hassan",
+    className: "8B",
+    meritPoints,
+    demeritPoints,
+    net: meritPoints - demeritPoints,
+    meritCount: merits.length,
+    demeritCount: demerits.length,
+    house: { id: 2, name: "Falcons", colour: "#2E9E6B", rank: 1, houseCount: 4, points: 412 },
+    items: BEHAVIOUR_ITEMS.slice((page - 1) * pageSize, page * pageSize),
+    totalItems: BEHAVIOUR_ITEMS.length,
+    page,
+    pageSize,
+    certificates: [{ id: 3, name: "Bronze certificate", threshold: 25, awardedAt: at(-13, "12:00"), colour: "#C07A12" }],
+    nextMilestone: { name: "Silver certificate", threshold: 50, remaining: 50 - (meritPoints - demeritPoints) },
+  };
+}

@@ -267,6 +267,8 @@ export type StudentStackParamList = {
   /** `title` shows while the meeting loads; a notification sends only the id. */
   StudentClassMeeting: { id: number; title?: string };
   StudentMaterials: undefined;
+  /** Behaviour points: totals, house, certificates and history. */
+  StudentBehaviour: undefined;
   StudentMaterial: { id: number; title?: string };
   /** The parent app's newsletter screens, on the student endpoints. */
   Newsletter: NewsletterParams;

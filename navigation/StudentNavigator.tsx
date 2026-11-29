@@ -15,7 +15,7 @@ import { FeatureOffState } from "@/components/FeatureOffState";
 import { ScreenTemplate } from "@/components/ui";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFeatures } from "@/hooks/queries/useFeatures";
-import { useSafeSpaceEnabled } from "@/hooks/useStudentFeatures";
+import { useSafeSpaceEnabled, useStudentBehaviourEnabled } from "@/hooks/useStudentFeatures";
 import ChangePasswordScreen from "@/screens/main/ChangePasswordScreen";
 import NewsletterDetailScreen from "@/screens/main/NewsletterDetailScreen";
 import NewsletterScreen from "@/screens/main/NewsletterScreen";
@@ -26,6 +26,7 @@ import SafeSpaceCaseScreen from "@/screens/student/safeSpace/SafeSpaceCaseScreen
 import SafeSpaceScreen from "@/screens/student/safeSpace/SafeSpaceScreen";
 import StudentAccountScreen from "@/screens/student/StudentAccountScreen";
 import StudentAttendanceScreen from "@/screens/student/StudentAttendanceScreen";
+import StudentBehaviourScreen from "@/screens/student/StudentBehaviourScreen";
 import StudentCalendarScreen from "@/screens/student/StudentCalendarScreen";
 import StudentClassMeetingScreen from "@/screens/student/StudentClassMeetingScreen";
 import StudentClassMeetingsScreen from "@/screens/student/StudentClassMeetingsScreen";
@@ -128,6 +129,7 @@ function StudentAppOff() {
 export default function StudentNavigator() {
   const { data: features } = useFeatures();
   const safeSpace = useSafeSpaceEnabled();
+  const behaviour = useStudentBehaviourEnabled();
 
   // Only a known "off" closes the app; unknown switches leave it to the server.
   if (features && !features.studentApp) return <StudentAppOff />;
@@ -142,6 +144,7 @@ export default function StudentNavigator() {
       <Stack.Screen name="StudentClassMeetings" component={StudentClassMeetingsScreen} />
       <Stack.Screen name="StudentClassMeeting" component={StudentClassMeetingScreen} />
       <Stack.Screen name="StudentMaterials" component={StudentMaterialsScreen} />
+      {behaviour ? <Stack.Screen name="StudentBehaviour" component={StudentBehaviourScreen} /> : null}
       <Stack.Screen name="StudentMaterial" component={StudentMaterialScreen} />
       {/* Parent screens typed for the parent stack; they pick the student API by role. */}
       <Stack.Screen name="Newsletter" component={NewsletterScreen as React.ComponentType<object>} />

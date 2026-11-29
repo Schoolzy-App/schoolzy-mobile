@@ -16,7 +16,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useStudentDashboard } from "@/hooks";
 import { useRefetchOnRefocus } from "@/hooks/useRefetchOnRefocus";
-import { useSafeSpaceEnabled } from "@/hooks/useStudentFeatures";
+import { useSafeSpaceEnabled, useStudentBehaviourEnabled } from "@/hooks/useStudentFeatures";
 import type { StudentStackParamList } from "@/navigation/types";
 import type {
   StudentDashboardDto,
@@ -41,6 +41,7 @@ export default function StudentHomeScreen() {
   const navigation = useNavigation<Nav>();
   const dashboard = useStudentDashboard();
   const safeSpace = useSafeSpaceEnabled();
+  const behaviourOn = useStudentBehaviourEnabled();
   useRefetchOnRefocus(dashboard.refetch);
 
   const data = dashboard.data;
@@ -76,6 +77,7 @@ export default function StudentHomeScreen() {
               onHomework={() => openTodo(data.work.missing > 0 ? "missing" : "assigned")}
               onAverage={() => navigation.navigate("StudentGrades")}
               onAttendance={() => navigation.navigate("StudentAttendance")}
+              onBehaviour={behaviourOn ? () => navigation.navigate("StudentBehaviour") : undefined}
             />
 
             <Card
@@ -371,6 +373,7 @@ function StatTiles({
   onHomework,
   onAverage,
   onAttendance,
+  onBehaviour,
 }: {
   data: StudentDashboardDto;
   attendanceFailed: boolean;
@@ -378,6 +381,7 @@ function StatTiles({
   onHomework: () => void;
   onAverage: () => void;
   onAttendance: () => void;
+  onBehaviour?: () => void;
 }) {
   const { colors } = useTheme();
   const attendance = data.attendance;
@@ -416,6 +420,7 @@ function StatTiles({
           ]
             .filter(Boolean)
             .join(" · ")}
+          onPress={onBehaviour}
         />
       ) : null}
       <Stat

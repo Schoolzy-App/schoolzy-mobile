@@ -120,6 +120,7 @@ export {
   useStudentClassMeetings,
   useStudentClassMeeting,
   useStudentMaterials,
+  useStudentBehaviour,
   useStudentMaterial,
   useStudentSubject,
   useStudentSubjectPeople,

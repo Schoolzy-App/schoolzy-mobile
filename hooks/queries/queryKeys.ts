@@ -174,6 +174,7 @@ export const queryKeys = {
     classMeetings: (from?: string, to?: string) =>
       [...queryKeys.student.all, "classMeetings", from ?? "", to ?? ""] as const,
     classMeeting: (id: number) => [...queryKeys.student.all, "classMeeting", id] as const,
+    behaviour: () => [...queryKeys.student.all, "behaviour"] as const,
     materials: (subjectId?: number) => [...queryKeys.student.all, "materials", subjectId ?? "all"] as const,
     material: (id: number) => [...queryKeys.student.all, "material", id] as const,
     timetableWeek: (date?: string) =>

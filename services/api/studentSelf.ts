@@ -10,6 +10,7 @@ import type {
   MaterialListItemDto,
   StudentAttendancePageDto,
   StudentCalendarDto,
+  StudentSelfBehaviourDto,
   StudentAttendanceQuery,
   StudentWeekTimetableDto,
   SubjectPageDto,
@@ -87,6 +88,14 @@ export const studentSelfApi = {
 
   material(id: number): Promise<MaterialDetailDto> {
     return request<MaterialDetailDto>({ method: "GET", url: ROUTES.student.material(id) });
+  },
+
+  behaviour(page: number, pageSize = 20): Promise<StudentSelfBehaviourDto> {
+    return request<StudentSelfBehaviourDto>({
+      method: "GET",
+      url: ROUTES.student.behaviour,
+      params: { page, pageSize },
+    });
   },
 
   subject(subjectId: number): Promise<SubjectPageDto> {

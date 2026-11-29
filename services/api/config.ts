@@ -249,6 +249,8 @@ export const ROUTES = {
     materials: "/api/mobile/student/materials",
     material: (id: number) => `/api/mobile/student/materials/${id}`,
     /** Same shapes as `newsletters`, for the student's own grade and year; no read state. */
+    /** Paged history; 403 FeatureDisabled when Behaviour is off. */
+    behaviour: "/api/mobile/student/behaviour",
     newsletters: "/api/mobile/student/newsletters",
     newsletter: (source: NewsletterItemSource, id: number) =>
       `/api/mobile/student/newsletters/${source}/${id}`,

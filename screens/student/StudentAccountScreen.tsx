@@ -4,6 +4,7 @@ import {
   BellIcon,
   FolderOpenIcon,
   NewspaperIcon,
+  StarIcon,
   LockKeyIcon,
   SignOutIcon,
   type Icon,
@@ -17,6 +18,7 @@ import { Palette, Radius, Shadow, Type } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useStudentMe } from "@/hooks";
+import { useStudentBehaviourEnabled } from "@/hooks/useStudentFeatures";
 import type { StudentStackParamList } from "@/navigation/types";
 import { confirmAction } from "@/utils/confirm";
 
@@ -28,6 +30,7 @@ import StudentPlaceholder from "./StudentPlaceholder";
  */
 export default function StudentAccountScreen() {
   const { logout } = useAuth();
+  const behaviour = useStudentBehaviourEnabled();
   const navigation =
     useNavigation<NativeStackNavigationProp<StudentStackParamList>>();
 
@@ -59,6 +62,14 @@ export default function StudentAccountScreen() {
             Icon={NewspaperIcon}
             onPress={() => navigation.navigate("Newsletter")}
           />
+          {behaviour ? (
+            <LinkRow
+              title="Behaviour points"
+              description="Your points, house and certificates."
+              Icon={StarIcon}
+              onPress={() => navigation.navigate("StudentBehaviour")}
+            />
+          ) : null}
         </>
       }
       sections={[
