@@ -231,6 +231,10 @@ function StudentBus({
     );
   }
 
+  /** Picked up, dropped off or absent: nothing left to wait for at home. */
+  const stopFinished =
+    bus.stop != null && bus.stop.status !== BusStopStatus.Waiting;
+
   const chip =
     view.status === "live"
       ? { label: B.live, fg: Palette.status.success.fg, bg: Palette.status.success.tint, dot: Palette.status.success.solid }
@@ -279,7 +283,9 @@ function StudentBus({
               </Text>
             ) : null}
             <StopLine bus={bus} />
-            {view.near ? (
+            {/* Once the child is picked up, dropped off or absent, the bus's
+                distance to home no longer concerns this parent. */}
+            {view.near && !stopFinished ? (
               <View style={[styles.nearBanner, { backgroundColor: Palette.status.success.tint }]}>
                 <MapPinIcon size={18} weight="fill" color={Palette.status.success.fg} />
                 <Text style={Type.cardHeading} color={Palette.status.success.fg}>
@@ -287,7 +293,7 @@ function StudentBus({
                 </Text>
               </View>
             ) : null}
-            {view.home ? (
+            {view.home && !stopFinished ? (
               <View style={styles.stats}>
                 <Stat label={B.distance} value={view.distance != null ? B.meters(view.distance) : "—"} />
                 <Stat label={B.eta} value={view.eta != null ? B.minutes(view.eta) : "—"} />
