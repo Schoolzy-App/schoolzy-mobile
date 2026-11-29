@@ -275,6 +275,8 @@ export type StudentStackParamList = {
   NewsletterDetail: NewsletterDetailParams;
   /** The notifications inbox (the Home bell). */
   Notification: undefined;
+  /** Demo mode only: every question type (shared question components). */
+  QuestionsPreview: undefined;
   /** Safe Space — student wellbeing cases. */
   SafeSpace: undefined;
   NewSafeSpaceCase: undefined;

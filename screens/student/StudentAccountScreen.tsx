@@ -5,6 +5,7 @@ import {
   FolderOpenIcon,
   NewspaperIcon,
   StarIcon,
+  ListNumbersIcon,
   LockKeyIcon,
   SignOutIcon,
   type Icon,
@@ -20,6 +21,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { useStudentMe, useUnreadNotificationCount } from "@/hooks";
 import { useStudentBehaviourEnabled } from "@/hooks/useStudentFeatures";
 import type { StudentStackParamList } from "@/navigation/types";
+import { DEMO_MODE } from "@/services/demo/demoMode";
 import { confirmAction } from "@/utils/confirm";
 
 import StudentPlaceholder from "./StudentPlaceholder";
@@ -87,6 +89,13 @@ export default function StudentAccountScreen() {
         Icon={LockKeyIcon}
         onPress={() => navigation.navigate("ChangePassword")}
       />
+      {DEMO_MODE ? (
+        <Row
+          label="Question types (demo)"
+          Icon={ListNumbersIcon}
+          onPress={() => navigation.navigate("QuestionsPreview")}
+        />
+      ) : null}
       <Row label="Log out" Icon={SignOutIcon} onPress={confirmLogout} danger />
     </StudentPlaceholder>
   );

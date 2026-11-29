@@ -13,6 +13,7 @@ import React from "react";
 
 import { FeatureOffState } from "@/components/FeatureOffState";
 import { ScreenTemplate } from "@/components/ui";
+import { DEMO_MODE } from "@/services/demo/demoMode";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFeatures } from "@/hooks/queries/useFeatures";
 import { useSafeSpaceEnabled, useStudentBehaviourEnabled } from "@/hooks/useStudentFeatures";
@@ -24,6 +25,7 @@ import PdfScreen from "@/screens/main/PdfScreen";
 import NewSafeSpaceCaseScreen from "@/screens/student/safeSpace/NewSafeSpaceCaseScreen";
 import SafeSpaceCaseScreen from "@/screens/student/safeSpace/SafeSpaceCaseScreen";
 import SafeSpaceScreen from "@/screens/student/safeSpace/SafeSpaceScreen";
+import QuestionsPreviewScreen from "@/screens/student/QuestionsPreviewScreen";
 import StudentAccountScreen from "@/screens/student/StudentAccountScreen";
 import StudentAttendanceScreen from "@/screens/student/StudentAttendanceScreen";
 import StudentBehaviourScreen from "@/screens/student/StudentBehaviourScreen";
@@ -158,6 +160,9 @@ export default function StudentNavigator() {
         name="Notification"
         component={NotificationScreen as React.ComponentType<object>}
       />
+      {DEMO_MODE ? (
+        <Stack.Screen name="QuestionsPreview" component={QuestionsPreviewScreen} />
+      ) : null}
       {/* PdfScreen is typed for the parent stack; it only reads route.params. */}
       <Stack.Screen name="Pdf" component={PdfScreen as React.ComponentType<object>} />
       {safeSpace ? (
