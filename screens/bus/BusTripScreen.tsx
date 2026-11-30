@@ -65,12 +65,14 @@ export default function BusTripScreen({ navigation }: Props) {
   // running (app restarted), drop one that was ended elsewhere.
   useEffect(() => {
     if (!data) return;
-    if (serverTrip && tracker.trip?.tripId !== serverTrip.tripId) {
+    // No mode yet: after a restart the OS may have resumed the location task
+    // (and set the trip) before this screen; register it again from here.
+    if (serverTrip && (tracker.trip?.tripId !== serverTrip.tripId || !tracker.mode)) {
       void startTracking(serverTrip, data.sendIntervalSeconds);
     } else if (!serverTrip && tracker.trip) {
       void stopTracking("notActive");
     }
-  }, [data, serverTrip, tracker.trip]);
+  }, [data, serverTrip, tracker.trip, tracker.mode]);
 
   // The sender stopped on its own (409 trip not active): back to the start.
   useEffect(() => {

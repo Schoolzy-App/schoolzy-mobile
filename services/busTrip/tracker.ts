@@ -244,7 +244,26 @@ export async function startTracking(
   };
 
   if (state.trip?.tripId === active.tripId && state.mode) return state.mode;
-  if (state.trip && state.trip.tripId !== active.tripId) await stopTracking();
+  // The screen and the start button may both ask at once: one start per trip.
+  if (starting?.tripId === active.tripId) return starting.result;
+  const result = doStart(active);
+  starting = { tripId: active.tripId, result };
+  try {
+    return await result;
+  } finally {
+    if (starting?.result === result) starting = null;
+  }
+}
+
+let starting: { tripId: number; result: Promise<StartResult> } | null = null;
+
+async function doStart(active: ActiveTrip): Promise<StartResult> {
+  // Same trip without a mode: the app was restarted mid-trip and the OS
+  // relaunched the location task first (it set the trip from storage). Keep
+  // its queue and register again, which also brings back the foreground
+  // service: Android can't start it while the app is in the background.
+  const resuming = state.trip?.tripId === active.tripId;
+  if (state.trip && !resuming) await stopTracking();
 
   const fg = await Location.requestForegroundPermissionsAsync();
   if (fg.status !== "granted") {
@@ -252,14 +271,16 @@ export async function startTracking(
     return "denied";
   }
 
-  queue = [];
-  lastQueuedAt = 0;
-  lastFlushAt = 0;
+  if (!resuming) {
+    queue = [];
+    lastQueuedAt = 0;
+    lastFlushAt = 0;
+  }
   setState({
     trip: active,
     mode: null,
-    queued: 0,
-    lastSentAt: null,
+    queued: queue.length,
+    lastSentAt: resuming ? state.lastSentAt : null,
     offline: false,
     stopped: null,
   });

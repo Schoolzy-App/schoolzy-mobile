@@ -6,7 +6,8 @@
     "start": "expo start",
     "add-app": "node ./scripts/add-app.js",
     "android": "expo run:android",
-    "ios": "expo run:ios"
+    "ios": "expo run:ios",
+    "postinstall": "patch-package"
   },
   "dependencies": {
     "@expo/metro-runtime": "~55.0.11",
@@ -60,8 +61,19 @@
     "eslint-import-resolver-typescript": "^4.4.4",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.0.1",
+    "patch-package": "^8.0.0",
     "react-native-svg-transformer": "^1.5.3",
     "typescript": "~5.9.2"
   },
-  "private": true
+  "private": true,
+  "expo": {
+    "autolinking": {
+      "android": {
+        "buildFromSource": [
+          "unimodules-app-loader",
+          "expo-task-manager"
+        ]
+      }
+    }
+  }
 }
