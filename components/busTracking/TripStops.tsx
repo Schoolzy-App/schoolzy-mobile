@@ -67,6 +67,7 @@ export default function TripStops({
   const stops = draft ?? data?.stops ?? [];
   const done = stops.filter((s) => s.status !== BusStopStatus.Waiting).length;
   const nextId = stops.find((s) => s.status === BusStopStatus.Waiting)?.studentId;
+  const moved = movedToday(stops);
 
   const move = (i: number, by: -1 | 1) => {
     const list = [...stops];
@@ -123,6 +124,7 @@ export default function TripStops({
           doneLabel={doneLabel}
           busy={busy === s.studentId}
           reordering={!!draft}
+          moved={moved.has(s.studentId)}
           canUp={i > 0}
           canDown={i < stops.length - 1}
           onUp={() => move(i, -1)}
@@ -163,6 +165,27 @@ function ProgressBar({ value, color }: { value: number; color: string }) {
   );
 }
 
+/**
+ * Riders whose place differs from the school's order: one that now comes
+ * before a rider the school put ahead of it, or after one it put behind.
+ * Riders the school gave the same number (a tie) never count as moved.
+ */
+function movedToday(stops: BusTripStopDto[]): Set<number> {
+  const moved = new Set<number>();
+  stops.forEach((a, i) => {
+    const pa = a.plannedOrder;
+    if (pa == null) return;
+    stops.forEach((b, j) => {
+      const pb = b.plannedOrder;
+      if (pb == null || i === j) return;
+      if ((j < i && pb > pa) || (j > i && pb < pa)) {
+        moved.add(a.studentId);
+      }
+    });
+  });
+  return moved;
+}
+
 /** Full name in the app's language; the server never shortens it. */
 const stopName = (s: BusTripStopDto) => (isArabic && s.nameAr ? s.nameAr : s.name);
 
@@ -177,6 +200,7 @@ function StopRow({
   doneLabel,
   busy,
   reordering,
+  moved,
   canUp,
   canDown,
   onUp,
@@ -189,6 +213,7 @@ function StopRow({
   doneLabel: string;
   busy: boolean;
   reordering: boolean;
+  moved: boolean;
   canUp: boolean;
   canDown: boolean;
   onUp: () => void;
@@ -196,7 +221,6 @@ function StopRow({
   onMark: (status: BusStopStatus) => void;
 }) {
   const waiting = stop.status === BusStopStatus.Waiting;
-  const moved = stop.plannedOrder != null && stop.plannedOrder !== stop.order;
   const chip =
     stop.status === BusStopStatus.Done
       ? { label: `${doneLabel} · ${formatClock(stop.atUtc)}`, fg: Palette.status.success.fg, bg: Palette.status.success.tint }
