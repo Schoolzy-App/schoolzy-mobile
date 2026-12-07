@@ -17,6 +17,7 @@ import {
   UpcomingList,
 } from "@/components/home/HomeSections";
 import { QueryState, ScreenTemplate } from "@/components/ui";
+import { FeatureFlags } from "@/constants/featureFlags";
 import { Radius, Spacing } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -25,6 +26,7 @@ import {
   useQuickActionsCatalog,
   useResetQuickActions,
   useSaveQuickActions,
+  useServerFeature,
   useStyles,
 } from "@/hooks";
 import type { RootStackParamList } from "@/navigation/types";
@@ -40,6 +42,19 @@ import type {
   GlanceTile,
   QuickAction,
 } from "@/services/mappers";
+
+/** Catalogue codes that open Parents' Evening. */
+const PARENTS_EVENING_CODES = new Set(["parents-evening", "parents-evenings"]);
+
+/**
+ * True for a Home item (alert, glance tile, upcoming row) that belongs to
+ * Parents' Evening: by its catalogue code, its type, or the route it opens.
+ */
+function isParentsEveningItem(item: { code?: string; type?: string; route?: string }): boolean {
+  if (item.code && PARENTS_EVENING_CODES.has(item.code.toLowerCase())) return true;
+  const text = `${item.type ?? ""} ${item.route ?? ""}`.toLowerCase();
+  return /parents?[-_ ]?evening/.test(text);
+}
 
 /**
  * Catalogue codes that don't need a child.
@@ -69,6 +84,36 @@ export default function HomeScreen() {
 
   const { data, isLoading, error, refetch } = useParentDashboard();
 
+  // Parents' Evening needs the build flag and the school's switch; while off,
+  // its quick action is hidden and a stale tap goes nowhere.
+  const parentsEveningServerOn = useServerFeature("parentsEvening");
+  const parentsEveningOn = FeatureFlags.parentsEvening && parentsEveningServerOn;
+  const quickActions = useMemo(
+    () =>
+      (data?.quickActions ?? []).filter(
+        (action) => parentsEveningOn || !PARENTS_EVENING_CODES.has(action.code),
+      ),
+    [data?.quickActions, parentsEveningOn],
+  );
+  // While off, its alerts, tiles and upcoming rows (and the counts they
+  // carry) are hidden too, not just made inert.
+  const attention = useMemo(
+    () =>
+      (data?.attention ?? []).filter(
+        (item) =>
+          parentsEveningOn || !isParentsEveningItem({ code: item.actionCode, type: item.type }),
+      ),
+    [data?.attention, parentsEveningOn],
+  );
+  const glance = useMemo(
+    () => (data?.glance ?? []).filter((tile) => parentsEveningOn || !isParentsEveningItem(tile)),
+    [data?.glance, parentsEveningOn],
+  );
+  const upcoming = useMemo(
+    () => (data?.upcoming ?? []).filter((item) => parentsEveningOn || !isParentsEveningItem(item)),
+    [data?.upcoming, parentsEveningOn],
+  );
+
   const [editing, setEditing] = useState(false);
   /**
    * `undefined` until the stored preference is read. The server hands back
@@ -89,6 +134,13 @@ export default function HomeScreen() {
 
   // Only fetched once the editor is open — nothing on Home needs it.
   const catalog = useQuickActionsCatalog(editing);
+  const catalogActions = useMemo(
+    () =>
+      (catalog.data ?? []).filter(
+        (action) => parentsEveningOn || !PARENTS_EVENING_CODES.has(action.code),
+      ),
+    [catalog.data, parentsEveningOn],
+  );
   const { mutateAsync: saveQuickActions, isPending: isSavingActions } =
     useSaveQuickActions();
   const { mutateAsync: resetQuickActions } = useResetQuickActions();
@@ -185,6 +237,11 @@ export default function HomeScreen() {
         case "newsletter":
           navigation.navigate("Newsletter");
           return true;
+        case "parents-evening":
+        case "parents-evenings":
+          // Off: swallow the tap instead of falling through to a child.
+          if (parentsEveningOn) navigation.navigate("ParentsEvenings");
+          return true;
         case "update-data":
           navigation.navigate("EditParentInfo");
           return true;
@@ -195,7 +252,7 @@ export default function HomeScreen() {
           return false;
       }
     },
-    [navigation],
+    [navigation, parentsEveningOn],
   );
 
   /**
@@ -275,9 +332,22 @@ export default function HomeScreen() {
       await setQuickActionsCleared(items.length === 0);
       setCleared(items.length === 0);
 
+      // While Parents' Evening is switched off its actions are hidden from
+      // the editor, not removed: keep any the parent had pinned at the end,
+      // so they come back when the school switches it on again.
+      const hidden =
+        parentsEveningOn || items.length === 0
+          ? []
+          : (data?.quickActions ?? [])
+              .filter((action) => PARENTS_EVENING_CODES.has(action.code))
+              .map((action) => ({
+                code: action.code,
+                pinnedStudentId: action.pinnedStudentId,
+              }));
+
       try {
         await saveQuickActions({
-          items: items.map((item, index) => ({
+          items: [...items, ...hidden].map((item, index) => ({
             code: item.code,
             order: index + 1,
             pinnedStudentId: item.pinnedStudentId,
@@ -290,7 +360,7 @@ export default function HomeScreen() {
       }
       setEditing(false);
     },
-    [saveQuickActions],
+    [saveQuickActions, parentsEveningOn, data?.quickActions],
   );
 
   const handleResetActions = useCallback(async () => {
@@ -348,7 +418,7 @@ export default function HomeScreen() {
           {/* Held back until the dashboard loads, so the quiet state doesn't
               flash before real attention items arrive. */}
           {data ? (
-            <AttentionCard items={data.attention} onAction={handleAttention} />
+            <AttentionCard items={attention} onAction={handleAttention} />
           ) : null}
         </View>
       }
@@ -362,7 +432,7 @@ export default function HomeScreen() {
                   parent who cleared their list gets the empty line, not the
                   defaults the server returns for them. */}
               <QuickActionsRow
-                actions={cleared ? [] : data.quickActions}
+                actions={cleared ? [] : quickActions}
                 ready={cleared !== undefined}
                 pinnedNames={pinnedNames}
                 onSelect={handleQuickAction}
@@ -375,8 +445,8 @@ export default function HomeScreen() {
                 onSelect={handleChild}
               />
 
-              {data.glance.length ? (
-                <GlanceGrid tiles={data.glance} onSelect={handleTile} />
+              {glance.length ? (
+                <GlanceGrid tiles={glance} onSelect={handleTile} />
               ) : null}
 
               <NewsletterList
@@ -392,7 +462,7 @@ export default function HomeScreen() {
               />
 
               <UpcomingList
-                items={data.upcoming}
+                items={upcoming}
                 onSelect={handleUpcoming}
               />
             </>
@@ -403,7 +473,7 @@ export default function HomeScreen() {
       <CustomizeQuickActions
         visible={editing}
         current={cleared ? [] : (data?.quickActions ?? [])}
-        catalog={catalog.data ?? []}
+        catalog={catalogActions}
         students={children}
         isSaving={isSavingActions}
         onSave={handleSaveActions}

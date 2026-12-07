@@ -87,6 +87,8 @@ export const NotificationType = {
   BusNear: 19,
   /** A child was picked up, dropped off or marked absent. referenceId = studentId. */
   BusStop: 20,
+  /** Booking open / booked / changed / cancelled / reminders. */
+  ParentEvening: 45,
 } as const;
 
 export type NotificationType =

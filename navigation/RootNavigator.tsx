@@ -3,8 +3,9 @@ import React from "react";
 
 import AuthNavigator from "./AuthNavigator";
 import TabNavigator from "./TabNavigator";
-import type { RootStackParamList } from "./types";
+import type { RootStackParamList, RootStackScreenProps } from "./types";
 
+import { FeatureGate } from "@/components/FeatureOffState";
 import { useAuth } from "@/contexts/AuthContext";
 import AddComplaintScreen from "@/screens/main/AddComplaintScreen";
 import AddRelativeScreen from "@/screens/main/AddRelativeScreen";
@@ -25,6 +26,9 @@ import { useFeatures } from "@/hooks/queries/useFeatures";
 import { FeatureFlags } from "@/constants/featureFlags";
 import { S as HomeLocationStrings } from "@/components/homeLocation/strings";
 import { withFeatureGate } from "@/components/withFeatureGate";
+import ParentsEveningBookingsScreen from "@/screens/main/ParentsEveningBookingsScreen";
+import ParentsEveningsScreen from "@/screens/main/ParentsEveningsScreen";
+import ParentsEveningTeachersScreen from "@/screens/main/ParentsEveningTeachersScreen";
 import ComplaintDetailsScreen from "@/screens/main/ComplaintDetailsScreen";
 import ComplaintsScreen from "@/screens/main/ComplaintsScreen";
 import AgendaScreen from "@/screens/main/AgendaScreen";
@@ -72,6 +76,47 @@ const GatedBusTrackingScreen = withFeatureGate(
   "busTracking",
   BusStrings.title,
 );
+// Parents' Evening screens show the "turned off" state when the school has
+// switched the module off, so an old link or notification lands somewhere.
+function GatedParentsEvenings(props: RootStackScreenProps<"ParentsEvenings">) {
+  return (
+    <FeatureGate
+      feature="parentsEvening"
+      title="Parents' Evening"
+      onBack={props.navigation.goBack}
+    >
+      <ParentsEveningsScreen {...props} />
+    </FeatureGate>
+  );
+}
+
+function GatedParentsEveningTeachers(
+  props: RootStackScreenProps<"ParentsEveningTeachers">,
+) {
+  return (
+    <FeatureGate
+      feature="parentsEvening"
+      title="Book meetings"
+      onBack={props.navigation.goBack}
+    >
+      <ParentsEveningTeachersScreen {...props} />
+    </FeatureGate>
+  );
+}
+
+function GatedParentsEveningBookings(
+  props: RootStackScreenProps<"ParentsEveningBookings">,
+) {
+  return (
+    <FeatureGate
+      feature="parentsEvening"
+      title="My bookings"
+      onBack={props.navigation.goBack}
+    >
+      <ParentsEveningBookingsScreen />
+    </FeatureGate>
+  );
+}
 
 export default function RootNavigator() {
   const { authenticated, role } = useAuth();
@@ -140,6 +185,15 @@ export default function RootNavigator() {
           {FeatureFlags.busTracking ? (
             <Stack.Screen name="BusTracking" component={GatedBusTrackingScreen} />
           ) : null}
+          <Stack.Screen name="ParentsEvenings" component={GatedParentsEvenings} />
+          <Stack.Screen
+            name="ParentsEveningTeachers"
+            component={GatedParentsEveningTeachers}
+          />
+          <Stack.Screen
+            name="ParentsEveningBookings"
+            component={GatedParentsEveningBookings}
+          />
           <Stack.Screen name="StudentProfile" component={StudentProfileScreen} />
           <Stack.Screen name="Reports" component={ReportsScreen} />
           <Stack.Screen name="Wellness" component={WellnessScreen} />

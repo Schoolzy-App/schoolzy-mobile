@@ -1,5 +1,7 @@
 import { checkBusTrackingEnabled } from "@/hooks/useBusTrackingFeature";
 import { checkHomeLocationEnabled } from "@/hooks/useHomeLocationFeature";
+import { FeatureFlags } from "@/constants/featureFlags";
+import { ensureFeatures, getKnownFeatures } from "@/hooks/queries/useFeatures";
 import { newslettersApi, studentsApi } from "@/services/api";
 import { selectStudentReports } from "@/services/mappers";
 import { NotificationType } from "@/types/api";
@@ -26,6 +28,16 @@ const REPORT_CATEGORY: Partial<Record<number, number>> = {
 
 /** The parent's Home tab: where a notification of a switched-off module lands. */
 const PARENT_HOME: NotificationDestination = { screen: "Main", params: { screen: "Home" } };
+/**
+ * Parents' Evening is on in this build and the school has it switched on.
+ * Non-hook twin of the screens' check. A cold-start tap can arrive before
+ * the switches are read, so they're fetched then; unknown counts as off.
+ */
+async function isParentsEveningEnabled(): Promise<boolean> {
+  if (!FeatureFlags.parentsEvening) return false;
+  const features = getKnownFeatures() ?? (await ensureFeatures());
+  return features?.parentsEvening === true;
+}
 
 const BY_NAME = NotificationType as Record<string, number>;
 
@@ -144,6 +156,14 @@ export async function resolveNotification(
         return hasId
           ? { screen: "BusTracking", params: { studentId: id } }
           : { screen: "BusTracking" };
+      // The reference is a booking id, or an evening id for "booking open",
+      // and nothing says which: the list covers both.
+      case NotificationType.ParentEvening:
+        // Switched off (build or school): open Home rather than a screen
+        // that answers "turned off".
+        return (await isParentsEveningEnabled())
+          ? { screen: "ParentsEvenings" }
+          : { screen: "Main", params: { screen: "Home" } };
 
       // Exams, homework, timetable, meetings and general notices name no
       // student, so there's no screen they can open on their own.

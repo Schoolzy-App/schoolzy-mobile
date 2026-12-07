@@ -92,6 +92,16 @@ export const queryKeys = {
       [...queryKeys.documentRequests.all, "createOptions"] as const,
   },
 
+  parentsEvening: {
+    all: ["parentsEvening"] as const,
+    list: () => [...queryKeys.parentsEvening.all, "list"] as const,
+    /** Prefix of every child's teachers — invalidating it refreshes them all. */
+    teachersAll: () => [...queryKeys.parentsEvening.all, "teachers"] as const,
+    teachers: (eveningId: number, studentId: number) =>
+      [...queryKeys.parentsEvening.teachersAll(), eveningId, studentId] as const,
+    myBookings: () => [...queryKeys.parentsEvening.all, "myBookings"] as const,
+  },
+
   newsletters: {
     all: ["newsletters"] as const,
     list: () => [...queryKeys.newsletters.all, "list"] as const,

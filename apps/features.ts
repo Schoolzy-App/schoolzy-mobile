@@ -36,6 +36,12 @@ export interface AppFeatures {
    * build with expo-task-manager and background location.
    */
   busTracking: boolean;
+  /**
+   * Parents' Evening booking: the More-menu and Account entries, the
+   * quick action and opening type-30 notifications. The screens stay
+   * registered either way.
+   */
+  parentsEvening: boolean;
   /** Payment methods offered on the Payment Details screen. */
   paymentMethods: {
     applePay: boolean;
@@ -57,6 +63,7 @@ export const DEFAULT_FEATURES: AppFeatures = {
   // Off until the backend (feature/bus-trip-tracking) ships; try it locally
   // with EXPO_PUBLIC_ENABLE_BUS_TRACKING=1 (and EXPO_PUBLIC_BUS_TRACKING_MOCK=1).
   busTracking: false,
+  parentsEvening: true,
   paymentMethods: {
     // InstaPay -> POST /student-payments/online (proof upload, starts Pending).
     // Wallet   -> POST /student-payments/wallet (completes immediately).

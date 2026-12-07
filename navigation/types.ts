@@ -175,6 +175,13 @@ export type PdfParams = {
   kind?: "pdf" | "image";
 };
 
+/** One child's teachers in one evening; the screen can switch child. */
+export type ParentsEveningTeachersParams = {
+  eveningId: number;
+  /** Student id (not the student-season id). */
+  studentId: number;
+};
+
 export type NotificationParams = undefined;
 export type EditParentInfoParams = undefined;
 export type ComplaintsParams = undefined;
@@ -219,6 +226,9 @@ export type RootStackParamList = {
   BusTracking: { studentId?: number } | undefined;
   /** Bus login: the only screen of the bus tracking mode. */
   BusTrip: undefined;
+  ParentsEvenings: undefined;
+  ParentsEveningTeachers: ParentsEveningTeachersParams;
+  ParentsEveningBookings: undefined;
   StudentProfile: StudentProfileParams;
   Reports: ReportsParams;
   Wellness: WellnessParams;

@@ -16,6 +16,7 @@ export { gateRequestsApi, GATE_REQUESTS_PAGE_SIZE } from "./gateRequests";
 export { homeLocationApi } from "./homeLocation";
 export { BUS_TRACKING_MOCK, busTrackingApi, busTripApi } from "./busTracking";
 export { documentRequestsApi } from "./documentRequests";
+export { parentsEveningApi } from "./parentsEvening";
 export { newslettersApi } from "./newsletters";
 export { parentDashboardApi } from "./parentDashboard";
 export { parentProfileApi, resolvePhotoUrl } from "./parentProfile";
