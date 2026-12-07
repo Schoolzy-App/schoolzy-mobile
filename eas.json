@@ -13,12 +13,22 @@
       "channel": "preview",
       "autoIncrement": true
     },
+    "testflight": {
+      "channel": "preview",
+      "autoIncrement": true
+    },
     "production": {
       "channel": "production",
       "autoIncrement": true
     }
   },
   "submit": {
+    "testflight": {
+      "ios": {
+        "appleId": "info@edugistics.com",
+        "ascAppId": "6463766894"
+      }
+    },
     "production": {
       "ios": {
         "appleId": "info@edugistics.com",
