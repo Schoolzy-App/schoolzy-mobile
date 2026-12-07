@@ -1,13 +1,16 @@
 import { CommonActions, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
+  ChalkboardTeacherIcon,
   ChatCircleTextIcon,
   ClipboardTextIcon,
   GearSixIcon,
+  HandHeartIcon,
   DoorIcon,
   DotsThreeOutlineIcon,
   HouseIcon,
   NewspaperIcon,
+  SignatureIcon,
   UsersThreeIcon,
   type Icon,
   type IconWeight,
@@ -18,8 +21,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Text } from "@/components/ui";
 import { FeatureFlags } from "@/constants";
+import { consentStrings } from "@/constants/consentFormStrings";
 import { IconSize, Palette, Radius, Shadow, Size, Spacing } from "@/constants/tokens";
+import { useServerFeature } from "@/hooks/queries/useFeatures";
+import { useCounsellorAppointmentsEnabled } from "@/hooks/queries/useCounsellorAppointments";
+import { useConsentPendingCount } from "@/hooks/queries/useConsentForms";
 import { useGateEligibility } from "@/hooks/queries/useGateRequests";
+import { useConsentFormsEnabled } from "@/hooks/useConsentFormsEnabled";
 
 import type { MainTabParamList, RootStackParamList } from "./types";
 
@@ -40,9 +48,12 @@ type ParamlessRootRoute = {
 
 export type TabName = Exclude<keyof MainTabParamList, "Add">;
 
-type TabEntry = {
-  /** A tab route, or a key for entries that only push a root screen. */
-  name: TabName | "Newsletters" | "Relatives" | "Complaints";
+export type TabEntry = {
+  /**
+   * A tab route, or a key for entries that only push a root screen. Typed as
+   * a string so the student app can pass its own tab names.
+   */
+  name: string;
   label: string;
   Icon: Icon;
   /** Inactive weight; the active pill always uses fill. */
@@ -105,6 +116,30 @@ export const TABS: TabEntry[] = [
         },
       ]
     : []),
+  ...(FeatureFlags.parentsEvening
+    ? [
+        {
+          name: "ParentsEvenings" as const,
+          label: "Parents' Evening",
+          Icon: ChalkboardTeacherIcon,
+          weight: "fill" as const,
+          pushesRoute: "ParentsEvenings" as const,
+          more: true,
+        },
+      ]
+    : []),
+  ...(FeatureFlags.counsellorAppointments
+    ? [
+        {
+          name: "CounsellorAppointments" as const,
+          label: "Counsellor",
+          Icon: HandHeartIcon,
+          weight: "fill" as const,
+          pushesRoute: "CounsellorAppointments" as const,
+          more: true,
+        },
+      ]
+    : []),
   {
     name: "Relatives",
     label: "Relatives",
@@ -121,33 +156,66 @@ export const TABS: TabEntry[] = [
     pushesRoute: "Complaints",
     more: true,
   },
+  {
+    name: "ConsentForms",
+    label: consentStrings().title,
+    Icon: SignatureIcon,
+    weight: "fill",
+    pushesRoute: "ConsentForms",
+    more: true,
+  },
   { name: "Account", label: "Account", Icon: GearSixIcon, weight: "regular" },
 ];
 
-export interface FloatingTabBarProps {
+export interface FloatingTabBarProps<Name extends string = TabName> {
   /** The highlighted tab. */
-  active: TabName;
+  active: Name;
   /** Called for tabs that switch rather than push. */
-  onSelect: (name: TabName) => void;
+  onSelect: (name: Name) => void;
+  /**
+   * Entries to show instead of the parent app's `TABS` — the student app
+   * passes its own. Custom entries skip the parent-only Gate eligibility call.
+   */
+  tabs?: TabEntry[];
 }
 
-export function FloatingTabBar({ active, onSelect }: FloatingTabBarProps) {
+export function FloatingTabBar<Name extends string = TabName>({
+  active,
+  onSelect,
+  tabs: customTabs,
+}: FloatingTabBarProps<Name>) {
   const insets = useSafeAreaInsets();
   const rootNavigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   // The flag only offers the Gate tab: parents /eligibility rejects never see
-  // it. No request at all while the flag is off.
+  // it. No request at all while the flag is off, or in the student app.
   const { data: gateEligibility } = useGateEligibility({
-    enabled: FeatureFlags.gateRequestsTab,
+    enabled: FeatureFlags.gateRequestsTab && !customTabs,
   });
-  const tabs = gateEligibility?.canUse
-    ? TABS
-    : TABS.filter((tab) => tab.name !== "GateTab");
+  // Parents' Evening also needs the school's switch (TABS only has the build flag).
+  const parentsEveningOn = useServerFeature("parentsEvening");
+  // Counsellor also needs the school's Wellbeing switch (TABS only has the
+  // build flag).
+  const counsellorOn = useCounsellorAppointmentsEnabled();
+  // Consent forms: build flag AND the school's switch.
+  const consentForms = useConsentFormsEnabled();
+  const tabs =
+    customTabs ??
+    TABS.filter(
+      (tab) =>
+        (tab.name !== "GateTab" || gateEligibility?.canUse) &&
+        (tab.name !== "ParentsEvenings" || parentsEveningOn) &&
+        (tab.name !== "CounsellorAppointments" || counsellorOn) &&
+        (tab.name !== "ConsentForms" || consentForms),
+    );
   // Home, Newsletters and Account stay on the bar; the rest sit under "More".
   const barTabs = tabs.filter((tab) => !tab.more);
   const moreTabs = tabs.filter((tab) => tab.more);
   const [moreOpen, setMoreOpen] = useState(false);
+  // Forms waiting for an answer: a count next to the menu entry.
+  // No request while Consent forms is off.
+  const { data: consentPending = 0 } = useConsentPendingCount({ enabled: consentForms });
   const bottom = Spacing.bottomInset.navFromBottom + (insets.bottom || 0);
 
   const openTab = (tab: TabEntry) => {
@@ -156,7 +224,7 @@ export function FloatingTabBar({ active, onSelect }: FloatingTabBarProps) {
       rootNavigation.navigate(tab.pushesRoute);
       return;
     }
-    onSelect(tab.name as TabName);
+    onSelect(tab.name as Name);
   };
 
   return (
@@ -173,7 +241,12 @@ export function FloatingTabBar({ active, onSelect }: FloatingTabBarProps) {
           const onPress = () => openTab(tab);
 
           return (
-            <TabButton key={tab.name} isActive={isActive} onPress={onPress}>
+            <TabButton
+              key={tab.name}
+              label={tab.label}
+              isActive={isActive}
+              onPress={onPress}
+            >
               {isActive ? (
                 <View style={styles.activePill}>
                   <tab.Icon
@@ -244,6 +317,13 @@ export function FloatingTabBar({ active, onSelect }: FloatingTabBarProps) {
                 <Text style={styles.moreLabel} color={Palette.text.onBrand}>
                   {tab.label === "Gate" ? "Gate Requests" : tab.label}
                 </Text>
+                {tab.name === "ConsentForms" && consentPending > 0 ? (
+                  <View style={styles.moreBadge}>
+                    <Text style={styles.moreBadgeText} color={Palette.text.onBrand}>
+                      {consentPending > 99 ? "99+" : consentPending}
+                    </Text>
+                  </View>
+                ) : null}
               </Pressable>
             ))}
           </View>
@@ -275,10 +355,13 @@ export function StackTabBar({ active = "Home" }: { active?: TabName }) {
 
 function TabButton({
   children,
+  label,
   isActive,
   onPress,
 }: {
   children: React.ReactNode;
+  /** Read by screen readers — inactive tabs show only an icon. */
+  label?: string;
   isActive: boolean;
   onPress: () => void;
 }) {
@@ -295,7 +378,13 @@ function TabButton({
 
   return (
     <Animated.View style={{ transform: [{ scale }] }}>
-      <Pressable onPress={onPress} hitSlop={6}>
+      <Pressable
+        onPress={onPress}
+        hitSlop={6}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ selected: isActive }}
+      >
         {children}
       </Pressable>
     </Animated.View>
@@ -364,5 +453,19 @@ const styles = StyleSheet.create({
   moreLabel: {
     fontSize: 15,
     fontWeight: "500",
+  },
+  moreBadge: {
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: 6,
+    borderRadius: 10,
+    backgroundColor: Palette.nav.badge,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  moreBadgeText: {
+    fontSize: 11,
+    fontWeight: "700",
+    lineHeight: 14,
   },
 });

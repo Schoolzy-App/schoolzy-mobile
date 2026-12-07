@@ -18,6 +18,7 @@ import {
   Spacing,
   Type,
 } from "@/constants/tokens";
+import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useNewsletterDetail, useStyles } from "@/hooks";
 import type { RootStackScreenProps } from "@/navigation/types";
@@ -30,6 +31,7 @@ type Props = RootStackScreenProps<"NewsletterDetail">;
 export default function NewsletterDetailScreen({ navigation, route }: Props) {
   const styles = useStyles(createStyles);
   const { source, id } = route.params;
+  const audience = useAuth().role === "student" ? "student" : "parent";
   // Loading this marks the newsletter read on the server.
   const { data, isLoading, error, refetch } = useNewsletterDetail(source, id);
 
@@ -37,11 +39,11 @@ export default function NewsletterDetailScreen({ navigation, route }: Props) {
     if (!data?.attachment) return;
     navigation.navigate("Pdf", {
       title: data.attachment.name || data.title,
-      uri: newslettersApi.getFileUrl(source, id),
+      uri: newslettersApi.getFileUrl(source, id, audience),
       headers: await newslettersApi.getFileHeaders(),
       kind: data.attachment.isPdf ? "pdf" : undefined,
     });
-  }, [data, navigation, source, id]);
+  }, [data, navigation, source, id, audience]);
 
   return (
     <ScreenTemplate

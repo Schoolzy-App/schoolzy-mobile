@@ -3,15 +3,21 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import {
   ArrowUUpLeftIcon,
   BellSimpleIcon,
+  BusIcon,
   CaretRightIcon,
+  ChalkboardTeacherIcon,
   ChatCircleTextIcon,
   ClipboardTextIcon,
   DoorOpenIcon,
   FingerprintIcon,
+  HouseLineIcon,
+  HandHeartIcon,
   IdentificationCardIcon,
   LockSimpleIcon,
   PlusIcon,
+  SignatureIcon,
   SignOutIcon,
+  StarIcon,
   UserMinusIcon,
   UsersThreeIcon,
 } from "phosphor-react-native";
@@ -19,23 +25,39 @@ import React, { useCallback } from "react";
 import { Alert, Pressable, StyleSheet, Switch, View } from "react-native";
 
 import type { ColorPalette } from "@/apps";
+import SegmentedControl from "@/components/SegmentedControl";
 import { ScreenTemplate, Text } from "@/components/ui";
+import { B as BusStrings } from "@/components/busTracking/strings";
+import { S as HomeLocationStrings } from "@/components/homeLocation/strings";
+import { FeatureFlags } from "@/constants/featureFlags";
+import { consentStrings } from "@/constants/consentFormStrings";
 import { Palette, Radius, Spacing, Type } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
+import { useBusTrackingEnabled } from "@/hooks/useBusTrackingFeature";
+import { useHomeLocationEnabled } from "@/hooks/useHomeLocationFeature";
 import {
+  useBehaviourNotificationSetting,
   useBiometricSetting,
   useComplaints,
+  useCounsellorAppointmentsEnabled,
+  useConsentPendingCount,
   useCurrentUser,
   useDocumentRequests,
   useGateEligibility,
   useGuardianStudentsRaw,
   useParentInfo,
   useRelatives,
+  useServerFeature,
+  useSaveBehaviourNotificationSetting,
   useStudents,
   useStyles,
 } from "@/hooks";
+import { useBehaviourEnabled } from "@/hooks/useBehaviourFeature";
+import { behaviourStrings } from "@/i18n/behaviour";
+import { useConsentFormsEnabled } from "@/hooks/useConsentFormsEnabled";
 import type { RootStackParamList } from "@/navigation/types";
+import type { BehaviourNotificationMode } from "@/types/api";
 
 /** Avatar colours, in order, for people without one of their own. */
 const PEOPLE = ["#4E7FD0", "#B0627E", "#5BA3A0", "#C07A12"];
@@ -64,9 +86,16 @@ export default function AccountScreen() {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const { logout } = useAuth();
+  const homeLocationEnabled = useHomeLocationEnabled();
+  const busTrackingEnabled = useBusTrackingEnabled();
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const biometric = useBiometricSetting();
+  // Build flag and the school's switch.
+  const parentsEveningServerOn = useServerFeature("parentsEvening");
+  const parentsEveningOn = FeatureFlags.parentsEvening && parentsEveningServerOn;
+  // Build flag and the school's Wellbeing switch.
+  const counsellorOn = useCounsellorAppointmentsEnabled();
 
   // Enrollment can change while Account is in the stack behind another screen
   // (a password change clears it), so re-read it whenever Account is shown.
@@ -85,6 +114,11 @@ export default function AccountScreen() {
   const { data: complaints } = useComplaints();
   const { data: requests } = useDocumentRequests();
   const { data: gateEligibility } = useGateEligibility();
+  const behaviourEnabled = useBehaviourEnabled();
+  // Consent forms: build flag AND the school's switch; no request while off.
+  const consentForms = useConsentFormsEnabled();
+  const { data: consentPending = 0 } = useConsentPendingCount({ enabled: consentForms });
+  const consentText = consentStrings();
 
   // ── Header ────────────────────────────────────────────────────────────
   const name = info?.name || currentUser?.name || "";
@@ -313,6 +347,121 @@ export default function AccountScreen() {
           </Tile>
         ) : null}
 
+        {/* ── Home location (bus tracking) ─────────────────────────── */}
+        {homeLocationEnabled ? (
+          <Tile
+            style={styles.gate}
+            onPress={() => navigation.navigate("HomeLocation")}
+          >
+            <View style={[styles.iconTile, { backgroundColor: `${colors.primary}1A` }]}>
+              <HouseLineIcon weight="fill" size={22} color={colors.primary} />
+            </View>
+            <View style={[styles.flex, styles.titleBlock]}>
+              <Text style={styles.tileTitle} numberOfLines={1}>
+                {HomeLocationStrings.accountRowTitle}
+              </Text>
+              <Text style={Type.caption} color={Palette.text.tertiary} numberOfLines={1}>
+                {HomeLocationStrings.accountRowSubtitle}
+              </Text>
+            </View>
+            <CaretRightIcon weight="bold" size={14} color={Palette.text.chevron} />
+          </Tile>
+        ) : null}
+
+        {busTrackingEnabled ? (
+          <Tile
+            style={styles.gate}
+            onPress={() => navigation.navigate("BusTracking")}
+          >
+            <View style={[styles.iconTile, { backgroundColor: `${colors.primary}1A` }]}>
+              <BusIcon weight="fill" size={22} color={colors.primary} />
+            </View>
+            <View style={[styles.flex, styles.titleBlock]}>
+              <Text style={styles.tileTitle} numberOfLines={1}>
+                {BusStrings.accountRowTitle}
+              </Text>
+              <Text style={Type.caption} color={Palette.text.tertiary} numberOfLines={1}>
+                {BusStrings.accountRowSubtitle}
+              </Text>
+            </View>
+            <CaretRightIcon weight="bold" size={14} color={Palette.text.chevron} />
+          </Tile>
+        ) : null}
+
+        {/* ── Parents' Evening ─────────────────────────────────────── */}
+        {parentsEveningOn ? (
+          <Tile
+            style={styles.gate}
+            onPress={() => navigation.navigate("ParentsEvenings")}
+          >
+            <View style={[styles.iconTile, { backgroundColor: Palette.status.info.tint }]}>
+              <ChalkboardTeacherIcon weight="fill" size={22} color={Palette.status.info.fg} />
+            </View>
+            <View style={[styles.flex, styles.titleBlock]}>
+              <Text style={styles.tileTitle} numberOfLines={1}>
+                Parents&apos; Evening
+              </Text>
+              <Text style={Type.caption} color={Palette.text.tertiary} numberOfLines={1}>
+                Book meetings with teachers
+              </Text>
+            </View>
+            <CaretRightIcon weight="bold" size={14} color={Palette.text.chevron} />
+          </Tile>
+        ) : null}
+
+        {/* ── Consent forms ───────────────────────────────────────── */}
+        {consentForms ? (
+          <Tile
+            style={styles.gate}
+            onPress={() => navigation.navigate("ConsentForms")}
+          >
+            <View style={[styles.iconTile, { backgroundColor: Palette.status.info.tint }]}>
+              <SignatureIcon weight="fill" size={22} color={Palette.status.info.fg} />
+            </View>
+            <View style={[styles.flex, styles.titleBlock]}>
+              <Text style={styles.tileTitle} numberOfLines={1}>
+                {consentText.title}
+              </Text>
+              <Text style={Type.caption} color={Palette.text.tertiary} numberOfLines={1}>
+                {consentPending > 0
+                  ? consentText.pendingCount(consentPending)
+                  : consentText.menuSubtitle}
+              </Text>
+            </View>
+            {consentPending > 0 ? (
+              <View style={styles.consentBadge}>
+                <Text style={Type.badge} color={Palette.text.onBrand}>
+                  {consentPending > 99 ? "99+" : consentPending}
+                </Text>
+              </View>
+            ) : null}
+            <CaretRightIcon weight="bold" size={14} color={Palette.text.chevron} />
+          </Tile>
+        ) : null}
+
+        {/* ── Counsellor appointments ──────────────────────────────── */}
+        {counsellorOn ? (
+          <Tile
+            style={styles.gate}
+            onPress={() => navigation.navigate("CounsellorAppointments")}
+          >
+            <View style={[styles.iconTile, { backgroundColor: Palette.status.success.tint }]}>
+              <HandHeartIcon weight="fill" size={22} color={Palette.status.success.fg} />
+            </View>
+            <View style={[styles.flex, styles.titleBlock]}>
+              <Text style={styles.tileTitle} numberOfLines={1}>
+                Counsellor
+              </Text>
+              <Text style={Type.caption} color={Palette.text.tertiary} numberOfLines={1}>
+                Book a time with the school counsellor
+              </Text>
+            </View>
+            <CaretRightIcon weight="bold" size={14} color={Palette.text.chevron} />
+          </Tile>
+        ) : null}
+
+        {behaviourEnabled ? <BehaviourNotificationsCard /> : null}
+
         <View style={styles.row}>
           <RequestsTile
             pending={pendingRequests}
@@ -391,6 +540,57 @@ export default function AccountScreen() {
 }
 
 // ─── Pieces ──────────────────────────────────────────────────────────────────
+
+/**
+ * Which behaviour pushes this parent gets. Hidden until the current choice
+ * loads (or if the server doesn't have the endpoint), so it never shows a
+ * value that isn't the saved one.
+ */
+function BehaviourNotificationsCard() {
+  const styles = useStyles(createStyles);
+  const t = behaviourStrings();
+  const { data: mode } = useBehaviourNotificationSetting();
+  const { mutate: save } = useSaveBehaviourNotificationSetting();
+
+  const handleChange = useCallback(
+    (next: BehaviourNotificationMode) => {
+      if (next === mode) return;
+      save(next, {
+        onError: () => Alert.alert(t.notificationsTitle, t.saveFailed),
+      });
+    },
+    [mode, save, t],
+  );
+
+  if (!mode) return null;
+
+  return (
+    <View style={styles.behaviourCard}>
+      <View style={styles.behaviourHead}>
+        <View style={[styles.iconTile, { backgroundColor: Palette.module.behaviour.tint }]}>
+          <StarIcon weight="fill" size={22} color={Palette.module.behaviour.solid} />
+        </View>
+        <View style={[styles.flex, styles.titleBlock]}>
+          <Text style={styles.tileTitle} numberOfLines={1}>
+            {t.notificationsTitle}
+          </Text>
+          <Text style={Type.caption} color={Palette.text.tertiary}>
+            {t.notificationsHint}
+          </Text>
+        </View>
+      </View>
+      <SegmentedControl<BehaviourNotificationMode>
+        options={[
+          { value: "All", label: t.modeAll },
+          { value: "PositiveOnly", label: t.modePositive },
+          { value: "None", label: t.modeNone },
+        ]}
+        value={mode}
+        onChange={handleChange}
+      />
+    </View>
+  );
+}
 
 function Tile({
   children,
@@ -730,6 +930,26 @@ const createStyles = (colors: ColorPalette) =>
       alignItems: "center",
       gap: 12,
       padding: 14,
+    },
+    behaviourCard: {
+      gap: 12,
+      padding: 14,
+      borderRadius: Radius.financeCard,
+      backgroundColor: colors.surface,
+    },
+    behaviourHead: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+    },
+    consentBadge: {
+      minWidth: 20,
+      height: 20,
+      paddingHorizontal: 6,
+      borderRadius: 10,
+      backgroundColor: Palette.nav.badge,
+      alignItems: "center",
+      justifyContent: "center",
     },
     biometric: {
       flexDirection: "row",

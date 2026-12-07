@@ -26,15 +26,37 @@ function invalidateFor(message: PushMessage) {
   log.debug(`invalidating caches for type="${type || "(none)"}"`);
 
   const kind = toNotificationType(message.data.type);
+
+  if (kind === NotificationType.SafeSpaceReply) {
+    // The list's unread count and the case thread both changed.
+    queryClient.invalidateQueries({ queryKey: queryKeys.safeSpace.all });
+    queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all });
+    return;
+  }
+
   const isGateRequest =
     kind === NotificationType.GateRequestSubmitted ||
     kind === NotificationType.GateRequestConfirmed ||
     kind === NotificationType.GateRequestCancelled;
 
-  if (isGateRequest) {
+  if (kind === NotificationType.ConsentForm) {
+    queryClient.invalidateQueries({ queryKey: queryKeys.consentForms.all });
+  } else if (isGateRequest) {
     // Checked first: the type name contains "request", which would otherwise
     // refresh document requests instead.
     queryClient.invalidateQueries({ queryKey: queryKeys.gateRequests.all });
+  } else if (kind === NotificationType.HomeLocation) {
+    // The school decided on a change request: the pin / request state moved.
+    queryClient.invalidateQueries({ queryKey: queryKeys.homeLocation.all });
+  } else if (kind === NotificationType.BusNear || kind === NotificationType.BusStop) {
+    queryClient.invalidateQueries({ queryKey: queryKeys.busTracking.parent() });
+  } else if (
+    kind === NotificationType.Behaviour ||
+    kind === NotificationType.BehaviourAlert
+  ) {
+    // Behaviour lives under `students` (refreshed below for every type); a
+    // certificate is also a published report, so newsletters go stale too.
+    queryClient.invalidateQueries({ queryKey: queryKeys.newsletters.all });
   } else if (type.includes("newsletter") || type.includes("report")) {
     // A published report shows up in both places.
     queryClient.invalidateQueries({ queryKey: queryKeys.newsletters.all });
@@ -66,7 +88,7 @@ function invalidateFor(message: PushMessage) {
 export function usePushNotifications() {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { authenticated } = useAuth();
+  const { authenticated, role } = useAuth();
   const [banner, setBanner] = useState<PushMessage | null>(null);
 
   /** Guards against handling the cold-start notification twice. */
@@ -77,6 +99,8 @@ export function usePushNotifications() {
       const destination = await resolveNotification(
         message.data.type,
         message.data.referenceId,
+        role,
+        message.data.actionUrl,
       );
       if (!destination) {
         log.warn(
@@ -98,7 +122,7 @@ export function usePushNotifications() {
       ) => void;
       navigate(destination.screen, destination.params);
     },
-    [navigation],
+    [navigation, role],
   );
 
   // ── Foreground: refresh data, show a banner (the OS shows nothing) ──────
