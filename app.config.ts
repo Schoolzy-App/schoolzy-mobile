@@ -40,14 +40,20 @@ const configs: Record<string, ExpoConfig> = {
     "owner": "schoolzy-app",
     /**
      * ⚠️ Marketing version — bump this for every App Store submission.
-     * 3.0.0 is already approved, so Apple closed that train: a build
-     * resubmitted under it is rejected with 90062 / 90186.
+     * Apple closes a train once a build under it is approved: resubmitting
+     * under a used version is rejected with 90062 / 90186.
      *
      * It also drives `runtimeVersion` (policy: appVersion) below, so changing
      * it starts a NEW OTA runtime — updates published at the old version do
-     * not reach builds made from this one.
+     * not reach builds made from this one, and vice versa.
+     *
+     * 3.2.0 carries the student app, bus tracking, parents' evening,
+     * counsellor appointments, behaviour points and consent forms. These add
+     * native modules (MapLibre, expo-location, expo-task-manager,
+     * expo-keep-awake, expo-document-picker), so the release CANNOT reach
+     * 3.1.0 builds over the air — it needs new binaries.
      */
-    version: '3.1.0',
+    version: '3.2.0',
     orientation: 'portrait',
     // The app icon is its own opaque, full-bleed tile. `logo.png` stays the
     // transparent in-app mark (login, splash, brand slots) — the two have
