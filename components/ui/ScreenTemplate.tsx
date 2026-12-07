@@ -3,7 +3,7 @@ import { useNavigation } from "@react-navigation/native";
 import React, { FC, useContext } from "react";
 import {
   Pressable,
-  RefreshControlProps,
+  type RefreshControlProps,
   ScrollView,
   StyleProp,
   StyleSheet,
@@ -49,7 +49,7 @@ type ScreenTemplateProps = {
   /** Tab roots have nowhere to go back to: show no back button. */
   hideBack?: boolean;
   bottomContent?: React.ReactNode;
-  /** Pull-to-refresh. The page bounces only when one is given. */
+  /** Pull to refresh on the body; also turns bouncing back on. */
   refreshControl?: React.ReactElement<RefreshControlProps>;
 };
 

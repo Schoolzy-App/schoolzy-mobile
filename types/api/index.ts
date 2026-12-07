@@ -6,6 +6,7 @@ export * from "./complaints";
 export * from "./dashboard";
 export * from "./gateRequests";
 export * from "./homeLocation";
+export * from "./consentForms";
 export * from "./parentDashboard";
 export * from "./parentProfile";
 export * from "./documentRequests";

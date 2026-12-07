@@ -18,10 +18,12 @@ import {
 } from "@/components/home/HomeSections";
 import { QueryState, ScreenTemplate } from "@/components/ui";
 import { FeatureFlags } from "@/constants/featureFlags";
+import { consentStrings } from "@/constants/consentFormStrings";
 import { Radius, Spacing } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   useCounsellorAppointmentsEnabled,
+  useConsentPendingCount,
   useCurrentUser,
   useParentDashboard,
   useQuickActionsCatalog,
@@ -31,6 +33,7 @@ import {
   useStyles,
 } from "@/hooks";
 import { BEHAVIOUR_CODES, useBehaviourEnabled } from "@/hooks/useBehaviourFeature";
+import { useConsentFormsEnabled } from "@/hooks/useConsentFormsEnabled";
 import type { RootStackParamList } from "@/navigation/types";
 import {
   isQuickActionsCleared,
@@ -82,7 +85,11 @@ const PARENT_ONLY = new Set([
   "newsletter",
   "update-data",
   "change-password",
+  "consent-forms",
 ]);
+
+/** Catalogue-style code for the client-side consent forms attention item. */
+const CONSENT_FORMS_CODE = "consent-forms";
 
 // ─── Screen ──────────────────────────────────────────────────────────────────
 export default function HomeScreen() {
@@ -107,26 +114,60 @@ export default function HomeScreen() {
   // Behaviour switched off (by the app or the school): leave its actions and
   // tiles out too.
   const behaviourEnabled = useBehaviourEnabled();
+  // Consent forms: build flag AND the school's switch. While off there is no
+  // request, and any consent item the server still sends is dropped.
+  const consentForms = useConsentFormsEnabled();
+  const { data: consentPending = 0 } = useConsentPendingCount({ enabled: consentForms });
   const quickActions = useMemo(
     () =>
       (data?.quickActions ?? []).filter(
         (action) =>
           (parentsEveningOn || !PARENTS_EVENING_CODES.has(action.code)) &&
           (counsellorOn || !COUNSELLOR_CODES.has(action.code)) &&
-          (behaviourEnabled || !BEHAVIOUR_CODES.has(action.code)),
+          (behaviourEnabled || !BEHAVIOUR_CODES.has(action.code)) &&
+          (consentForms || action.code !== CONSENT_FORMS_CODE),
       ),
-    [data?.quickActions, parentsEveningOn, counsellorOn, behaviourEnabled],
+    [
+      data?.quickActions,
+      parentsEveningOn,
+      counsellorOn,
+      behaviourEnabled,
+      consentForms,
+    ],
   );
-  // While off, its alerts, tiles and upcoming rows (and the counts they
-  // carry) are hidden too, not just made inert.
-  const attention = useMemo(
-    () =>
-      (data?.attention ?? []).filter(
-        (item) =>
-          parentsEveningOn || !isParentsEveningItem({ code: item.actionCode, type: item.type }),
-      ),
-    [data?.attention, parentsEveningOn],
-  );
+  // While off, a module's alerts, tiles and upcoming rows (and the counts
+  // they carry) are hidden too, not just made inert. Consent forms waiting
+  // for an answer also lead the attention card: the dashboard payload
+  // doesn't carry them, so the item is added here unless the server already
+  // sent one.
+  const attention = useMemo<DashboardAttention[]>(() => {
+    const items = (data?.attention ?? []).filter(
+      (item) =>
+        (parentsEveningOn ||
+          !isParentsEveningItem({ code: item.actionCode, type: item.type })) &&
+        (consentForms || item.actionCode !== CONSENT_FORMS_CODE),
+    );
+    if (
+      !consentForms ||
+      consentPending <= 0 ||
+      items.some((a) => a.actionCode === CONSENT_FORMS_CODE)
+    ) {
+      return items;
+    }
+    const s = consentStrings();
+    return [
+      {
+        id: `consent-forms-${consentPending}`,
+        type: "ConsentForms",
+        title: s.attentionTitle(consentPending),
+        subtitle: s.attentionSubtitle,
+        actionLabel: s.attentionAction,
+        actionCode: CONSENT_FORMS_CODE,
+        studentId: null,
+      },
+      ...items,
+    ];
+  }, [data?.attention, parentsEveningOn, consentForms, consentPending]);
   const glance = useMemo(
     () =>
       (data?.glance ?? []).filter(
@@ -173,9 +214,17 @@ export default function HomeScreen() {
       (catalog.data ?? []).filter(
         (action) =>
           (parentsEveningOn || !PARENTS_EVENING_CODES.has(action.code)) &&
-          (counsellorOn || !COUNSELLOR_CODES.has(action.code)),
+          (counsellorOn || !COUNSELLOR_CODES.has(action.code)) &&
+          (behaviourEnabled || !BEHAVIOUR_CODES.has(action.code)) &&
+          (consentForms || action.code !== CONSENT_FORMS_CODE),
       ),
-    [catalog.data, parentsEveningOn, counsellorOn],
+    [
+      catalog.data,
+      parentsEveningOn,
+      counsellorOn,
+      behaviourEnabled,
+      consentForms,
+    ],
   );
   const { mutateAsync: saveQuickActions, isPending: isSavingActions } =
     useSaveQuickActions();
@@ -293,11 +342,15 @@ export default function HomeScreen() {
         case "change-password":
           navigation.navigate("ChangePassword");
           return true;
+        case CONSENT_FORMS_CODE:
+          // Handled either way, so a stale tile can't fall through to a child.
+          if (consentForms) navigation.navigate("ConsentForms");
+          return true;
         default:
           return false;
       }
     },
-    [navigation, parentsEveningOn],
+      [navigation, parentsEveningOn, consentForms],
   );
 
   /**
@@ -387,10 +440,10 @@ export default function HomeScreen() {
       await setQuickActionsCleared(items.length === 0);
       setCleared(items.length === 0);
 
-      // While Parents' Evening, Counsellor or Behaviour is switched off, its
-      // actions are hidden from the editor, not removed: keep any the parent
-      // had pinned at the end, so they come back when the school switches it
-      // on again.
+      // While Parents' Evening, Counsellor, Behaviour or Consent forms is
+      // switched off, its actions are hidden from the editor, not removed:
+      // keep any the parent had pinned at the end, so they come back when the
+      // school switches it on again.
       const hidden =
         items.length === 0
           ? []
@@ -399,7 +452,8 @@ export default function HomeScreen() {
                 (action) =>
                   (!parentsEveningOn && PARENTS_EVENING_CODES.has(action.code)) ||
                   (!counsellorOn && COUNSELLOR_CODES.has(action.code)) ||
-                  (!behaviourEnabled && BEHAVIOUR_CODES.has(action.code)),
+                  (!behaviourEnabled && BEHAVIOUR_CODES.has(action.code)) ||
+                  (!consentForms && action.code === CONSENT_FORMS_CODE),
               )
               .map((action) => ({
                 code: action.code,
@@ -426,6 +480,7 @@ export default function HomeScreen() {
       parentsEveningOn,
       counsellorOn,
       behaviourEnabled,
+      consentForms,
       data?.quickActions,
     ],
   );

@@ -258,6 +258,9 @@ export type RootStackParamList = {
   CounsellorAppointments: CounsellorAppointmentsParams | undefined;
   CounsellorBook: CounsellorBookParams;
   CounsellorAppointmentDetail: CounsellorAppointmentDetailParams;
+  ConsentForms: undefined;
+  /** `recipientId` is the consent form recipient row (the notification's referenceId). */
+  ConsentFormDetails: { recipientId: number };
   StudentProfile: StudentProfileParams;
   Reports: ReportsParams;
   Wellness: WellnessParams;

@@ -107,6 +107,8 @@ export const NotificationType = {
   Behaviour: 25,
   /** Staff only (coordinators) — a parent never receives it. */
   BehaviourAlert: 26,
+  /** A consent form waiting for the parent; `referenceId` is the recipient id. */
+  ConsentForm: 21,
 } as const;
 
 export type NotificationType =

@@ -61,6 +61,12 @@ export {
   useParentBusTracking,
 } from "./useBusTracking";
 export {
+  useConsentForms,
+  useConsentForm,
+  useConsentPendingCount,
+  useRespondConsentForm,
+} from "./useConsentForms";
+export {
   useDocumentRequests,
   useDocumentRequest,
   useDocumentRequestOptions,

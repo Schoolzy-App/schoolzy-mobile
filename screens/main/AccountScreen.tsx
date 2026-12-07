@@ -15,6 +15,7 @@ import {
   IdentificationCardIcon,
   LockSimpleIcon,
   PlusIcon,
+  SignatureIcon,
   SignOutIcon,
   StarIcon,
   UserMinusIcon,
@@ -29,6 +30,7 @@ import { ScreenTemplate, Text } from "@/components/ui";
 import { B as BusStrings } from "@/components/busTracking/strings";
 import { S as HomeLocationStrings } from "@/components/homeLocation/strings";
 import { FeatureFlags } from "@/constants/featureFlags";
+import { consentStrings } from "@/constants/consentFormStrings";
 import { Palette, Radius, Spacing, Type } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
@@ -39,6 +41,7 @@ import {
   useBiometricSetting,
   useComplaints,
   useCounsellorAppointmentsEnabled,
+  useConsentPendingCount,
   useCurrentUser,
   useDocumentRequests,
   useGateEligibility,
@@ -52,6 +55,7 @@ import {
 } from "@/hooks";
 import { useBehaviourEnabled } from "@/hooks/useBehaviourFeature";
 import { behaviourStrings } from "@/i18n/behaviour";
+import { useConsentFormsEnabled } from "@/hooks/useConsentFormsEnabled";
 import type { RootStackParamList } from "@/navigation/types";
 import type { BehaviourNotificationMode } from "@/types/api";
 
@@ -111,6 +115,10 @@ export default function AccountScreen() {
   const { data: requests } = useDocumentRequests();
   const { data: gateEligibility } = useGateEligibility();
   const behaviourEnabled = useBehaviourEnabled();
+  // Consent forms: build flag AND the school's switch; no request while off.
+  const consentForms = useConsentFormsEnabled();
+  const { data: consentPending = 0 } = useConsentPendingCount({ enabled: consentForms });
+  const consentText = consentStrings();
 
   // ── Header ────────────────────────────────────────────────────────────
   const name = info?.name || currentUser?.name || "";
@@ -397,6 +405,36 @@ export default function AccountScreen() {
                 Book meetings with teachers
               </Text>
             </View>
+            <CaretRightIcon weight="bold" size={14} color={Palette.text.chevron} />
+          </Tile>
+        ) : null}
+
+        {/* ── Consent forms ───────────────────────────────────────── */}
+        {consentForms ? (
+          <Tile
+            style={styles.gate}
+            onPress={() => navigation.navigate("ConsentForms")}
+          >
+            <View style={[styles.iconTile, { backgroundColor: Palette.status.info.tint }]}>
+              <SignatureIcon weight="fill" size={22} color={Palette.status.info.fg} />
+            </View>
+            <View style={[styles.flex, styles.titleBlock]}>
+              <Text style={styles.tileTitle} numberOfLines={1}>
+                {consentText.title}
+              </Text>
+              <Text style={Type.caption} color={Palette.text.tertiary} numberOfLines={1}>
+                {consentPending > 0
+                  ? consentText.pendingCount(consentPending)
+                  : consentText.menuSubtitle}
+              </Text>
+            </View>
+            {consentPending > 0 ? (
+              <View style={styles.consentBadge}>
+                <Text style={Type.badge} color={Palette.text.onBrand}>
+                  {consentPending > 99 ? "99+" : consentPending}
+                </Text>
+              </View>
+            ) : null}
             <CaretRightIcon weight="bold" size={14} color={Palette.text.chevron} />
           </Tile>
         ) : null}
@@ -903,6 +941,15 @@ const createStyles = (colors: ColorPalette) =>
       flexDirection: "row",
       alignItems: "center",
       gap: 12,
+    },
+    consentBadge: {
+      minWidth: 20,
+      height: 20,
+      paddingHorizontal: 6,
+      borderRadius: 10,
+      backgroundColor: Palette.nav.badge,
+      alignItems: "center",
+      justifyContent: "center",
     },
     biometric: {
       flexDirection: "row",

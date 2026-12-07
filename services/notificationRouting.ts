@@ -6,6 +6,7 @@ import { isSafeSpaceEnabled } from "@/hooks/useStudentFeatures";
 import { isCounsellorAppointmentsEnabled } from "@/hooks/queries/useCounsellorAppointments";
 import { isBehaviourEnabled } from "@/hooks/useBehaviourFeature";
 import { behaviourApi, newslettersApi, studentsApi } from "@/services/api";
+import { isConsentFormsEnabled } from "@/hooks/useConsentFormsEnabled";
 import { selectStudentReports } from "@/services/mappers";
 import { NotificationType, type AppRole } from "@/types/api";
 import { createLogger } from "@/utils/logger";
@@ -329,6 +330,13 @@ export async function resolveNotification(
       // Staff-only; a parent has nowhere to go.
       case NotificationType.BehaviourAlert:
         return null;
+      // referenceId is the consent form recipient id (one per child).
+      case NotificationType.ConsentForm:
+        // Switched off (school or build): open Home rather than a dead screen.
+        if (!isConsentFormsEnabled()) return { screen: "Main", params: { screen: "Home" } };
+        return hasId
+          ? { screen: "ConsentFormDetails", params: { recipientId: id } }
+          : { screen: "ConsentForms" };
 
       // Exams, homework, timetable, meetings and general notices name no
       // student, so there's no screen they can open on their own.

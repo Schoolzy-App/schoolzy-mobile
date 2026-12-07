@@ -161,6 +161,23 @@ export const FeatureFlags = {
   ),
 
   /**
+   * Whether this app ships Consent forms.
+   *
+   * The outer limit only: the school's `consentForms` switch (GET
+   * /api/v1/features) must also be on, so read the effective value through
+   * `useConsentFormsEnabled()` / `isConsentFormsEnabled()`, not this flag.
+   * When off, the screens aren't registered and every entry point (More menu,
+   * Account tile, Home attention item, notifications) is hidden.
+   *
+   * Per-app default in `apps/<variant>.ts`; override with
+   * `EXPO_PUBLIC_ENABLE_CONSENT_FORMS=0`.
+   */
+  consentForms: envFlag(
+    process.env.EXPO_PUBLIC_ENABLE_CONSENT_FORMS,
+    appFeatures.consentForms,
+  ),
+
+  /**
    * Which payment methods are offered on the Payment Details screen.
    *
    * Only InstaPay is live today — Apple Pay and the in-app wallet have no

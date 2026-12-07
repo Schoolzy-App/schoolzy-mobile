@@ -1,4 +1,7 @@
-import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import {
+  createNativeStackNavigator,
+  type NativeStackNavigationProp,
+} from "@react-navigation/native-stack";
 import React from "react";
 
 import AuthNavigator from "./AuthNavigator";
@@ -7,6 +10,7 @@ import TabNavigator from "./TabNavigator";
 import type { RootStackParamList, RootStackScreenProps } from "./types";
 
 import { FeatureGate } from "@/components/FeatureOffState";
+import { consentStrings } from "@/constants/consentFormStrings";
 import { useAuth } from "@/contexts/AuthContext";
 import { behaviourStrings } from "@/i18n/behaviour";
 import AddComplaintScreen from "@/screens/main/AddComplaintScreen";
@@ -34,6 +38,8 @@ import ParentsEveningTeachersScreen from "@/screens/main/ParentsEveningTeachersS
 import CounsellorAppointmentDetailScreen from "@/screens/main/CounsellorAppointmentDetailScreen";
 import CounsellorAppointmentsScreen from "@/screens/main/CounsellorAppointmentsScreen";
 import CounsellorBookScreen from "@/screens/main/CounsellorBookScreen";
+import ConsentFormDetailsScreen from "@/screens/main/ConsentFormDetailsScreen";
+import ConsentFormsScreen from "@/screens/main/ConsentFormsScreen";
 import ComplaintDetailsScreen from "@/screens/main/ComplaintDetailsScreen";
 import ComplaintsScreen from "@/screens/main/ComplaintsScreen";
 import AgendaScreen from "@/screens/main/AgendaScreen";
@@ -121,6 +127,26 @@ function GatedParentsEveningTeachers(
   );
 }
 
+/** Back, or Home when the gated screen was opened with nothing under it. */
+function backOrHome(
+  navigation: Pick<NativeStackNavigationProp<RootStackParamList>, "canGoBack" | "goBack" | "navigate">,
+) {
+  if (navigation.canGoBack()) navigation.goBack();
+  else navigation.navigate("Main");
+}
+
+function GatedConsentForms(props: RootStackScreenProps<"ConsentForms">) {
+  return (
+    <FeatureGate
+      feature="consentForms"
+      title={consentStrings().title}
+      onBack={() => backOrHome(props.navigation)}
+    >
+      <ConsentFormsScreen {...props} />
+    </FeatureGate>
+  );
+}
+
 function GatedParentsEveningBookings(
   props: RootStackScreenProps<"ParentsEveningBookings">,
 ) {
@@ -166,6 +192,18 @@ function GatedBehaviourScreen(props: RootStackScreenProps<"Behaviour">) {
   return (
     <FeatureGate feature="behaviour" title={behaviourStrings().module} onBack={props.navigation.goBack}>
       <BehaviourScreen {...props} />
+    </FeatureGate>
+  );
+}
+
+function GatedConsentFormDetails(props: RootStackScreenProps<"ConsentFormDetails">) {
+  return (
+    <FeatureGate
+      feature="consentForms"
+      title={consentStrings().formTitle}
+      onBack={() => backOrHome(props.navigation)}
+    >
+      <ConsentFormDetailsScreen {...props} />
     </FeatureGate>
   );
 }
@@ -258,6 +296,18 @@ export default function RootNavigator() {
             name="CounsellorAppointmentDetail"
             component={GatedCounsellorAppointmentDetail}
           />
+          {/* Registered whenever the app ships Consent forms, so an old link
+              or notification still lands; the school's switch is checked
+              inside (FeatureGate shows "turned off" instead of the form). */}
+          {FeatureFlags.consentForms ? (
+            <Stack.Group>
+              <Stack.Screen name="ConsentForms" component={GatedConsentForms} />
+              <Stack.Screen
+                name="ConsentFormDetails"
+                component={GatedConsentFormDetails}
+              />
+            </Stack.Group>
+          ) : null}
           <Stack.Screen name="StudentProfile" component={StudentProfileScreen} />
           <Stack.Screen name="Reports" component={ReportsScreen} />
           <Stack.Screen name="Wellness" component={WellnessScreen} />
