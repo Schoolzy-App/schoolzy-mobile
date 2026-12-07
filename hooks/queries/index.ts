@@ -160,3 +160,13 @@ export {
   useStudentTodo,
   useStudentGrades,
 } from "./useStudentClassroom";
+export {
+  useCounsellorAppointmentsEnabled,
+  isCounsellorAppointmentsEnabled,
+  useCounsellorAppointments,
+  useCounsellors,
+  useCounsellorSlots,
+  useCounsellorAppointment,
+  useBookCounsellorAppointment,
+  useCancelCounsellorAppointment,
+} from "./useCounsellorAppointments";

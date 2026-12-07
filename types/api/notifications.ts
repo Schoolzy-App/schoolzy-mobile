@@ -89,7 +89,10 @@ export const NotificationType = {
   BusStop: 20,
   /** Booking open / booked / changed / cancelled / reminders. */
   ParentEvening: 45,
-  /** Counsellor appointment confirmed or answered; referenceId = appointment id. */
+  /**
+   * Wellbeing. A parent gets it only for their counsellor appointments
+   * (booked / answered); the reference is the appointment id.
+   */
   Wellbeing: 30,
   /** "You have a reply in Safe Space" (student); referenceId = case id. */
   SafeSpaceReply: 31,

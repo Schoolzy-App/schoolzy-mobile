@@ -11,6 +11,7 @@ import {
   DoorOpenIcon,
   FingerprintIcon,
   HouseLineIcon,
+  HandHeartIcon,
   IdentificationCardIcon,
   LockSimpleIcon,
   PlusIcon,
@@ -34,6 +35,7 @@ import { useHomeLocationEnabled } from "@/hooks/useHomeLocationFeature";
 import {
   useBiometricSetting,
   useComplaints,
+  useCounsellorAppointmentsEnabled,
   useCurrentUser,
   useDocumentRequests,
   useGateEligibility,
@@ -81,6 +83,8 @@ export default function AccountScreen() {
   // Build flag and the school's switch.
   const parentsEveningServerOn = useServerFeature("parentsEvening");
   const parentsEveningOn = FeatureFlags.parentsEvening && parentsEveningServerOn;
+  // Build flag and the school's Wellbeing switch.
+  const counsellorOn = useCounsellorAppointmentsEnabled();
 
   // Enrollment can change while Account is in the stack behind another screen
   // (a password change clears it), so re-read it whenever Account is shown.
@@ -383,6 +387,27 @@ export default function AccountScreen() {
               </Text>
               <Text style={Type.caption} color={Palette.text.tertiary} numberOfLines={1}>
                 Book meetings with teachers
+              </Text>
+            </View>
+            <CaretRightIcon weight="bold" size={14} color={Palette.text.chevron} />
+          </Tile>
+        ) : null}
+
+        {/* ── Counsellor appointments ──────────────────────────────── */}
+        {counsellorOn ? (
+          <Tile
+            style={styles.gate}
+            onPress={() => navigation.navigate("CounsellorAppointments")}
+          >
+            <View style={[styles.iconTile, { backgroundColor: Palette.status.success.tint }]}>
+              <HandHeartIcon weight="fill" size={22} color={Palette.status.success.fg} />
+            </View>
+            <View style={[styles.flex, styles.titleBlock]}>
+              <Text style={styles.tileTitle} numberOfLines={1}>
+                Counsellor
+              </Text>
+              <Text style={Type.caption} color={Palette.text.tertiary} numberOfLines={1}>
+                Book a time with the school counsellor
               </Text>
             </View>
             <CaretRightIcon weight="bold" size={14} color={Palette.text.chevron} />

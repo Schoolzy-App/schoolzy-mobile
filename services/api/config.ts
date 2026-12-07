@@ -168,6 +168,23 @@ export const ROUTES = {
     booking: (bookingId: number) =>
       `/api/v1/parent/parents-evenings/bookings/${bookingId}`,
   },
+  /**
+   * Counsellor appointments for one child. `studentId` is the Student id
+   * (not the student-season id); the server checks it with
+   * IStudentAccessService.
+   */
+  counsellorAppointments: {
+    list: (studentId: number) =>
+      `/api/mobile/students/${studentId}/counsellor-appointments`,
+    counsellors: (studentId: number) =>
+      `/api/mobile/students/${studentId}/counsellor-appointments/counsellors`,
+    slots: (studentId: number, counsellorId: number) =>
+      `/api/mobile/students/${studentId}/counsellor-appointments/counsellors/${counsellorId}/slots`,
+    detail: (studentId: number, id: number) =>
+      `/api/mobile/students/${studentId}/counsellor-appointments/${id}`,
+    cancel: (studentId: number, id: number) =>
+      `/api/mobile/students/${studentId}/counsellor-appointments/${id}/cancel`,
+  },
   documentRequests: {
     createOptions: "/api/mobile/document-requests/create-options",
     list: "/api/mobile/document-requests",

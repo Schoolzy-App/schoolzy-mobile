@@ -183,6 +183,23 @@ export type ParentsEveningTeachersParams = {
   studentId: number;
 };
 
+/** Counsellor appointments; opens on this child when given. */
+export type CounsellorAppointmentsParams = {
+  /** Student id (not the student-season id). */
+  studentId?: number;
+};
+
+export type CounsellorBookParams = {
+  /** Student id (not the student-season id). */
+  studentId: number;
+};
+
+export type CounsellorAppointmentDetailParams = {
+  /** Student id (not the student-season id). */
+  studentId: number;
+  appointmentId: number;
+};
+
 export type NotificationParams = undefined;
 export type EditParentInfoParams = undefined;
 export type ComplaintsParams = undefined;
@@ -232,6 +249,9 @@ export type RootStackParamList = {
   ParentsEvenings: undefined;
   ParentsEveningTeachers: ParentsEveningTeachersParams;
   ParentsEveningBookings: undefined;
+  CounsellorAppointments: CounsellorAppointmentsParams | undefined;
+  CounsellorBook: CounsellorBookParams;
+  CounsellorAppointmentDetail: CounsellorAppointmentDetailParams;
   StudentProfile: StudentProfileParams;
   Reports: ReportsParams;
   Wellness: WellnessParams;

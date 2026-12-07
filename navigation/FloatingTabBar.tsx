@@ -5,6 +5,7 @@ import {
   ChatCircleTextIcon,
   ClipboardTextIcon,
   GearSixIcon,
+  HandHeartIcon,
   DoorIcon,
   DotsThreeOutlineIcon,
   HouseIcon,
@@ -21,6 +22,7 @@ import { Text } from "@/components/ui";
 import { FeatureFlags } from "@/constants";
 import { IconSize, Palette, Radius, Shadow, Size, Spacing } from "@/constants/tokens";
 import { useServerFeature } from "@/hooks/queries/useFeatures";
+import { useCounsellorAppointmentsEnabled } from "@/hooks/queries/useCounsellorAppointments";
 import { useGateEligibility } from "@/hooks/queries/useGateRequests";
 
 import type { MainTabParamList, RootStackParamList } from "./types";
@@ -122,6 +124,18 @@ export const TABS: TabEntry[] = [
         },
       ]
     : []),
+  ...(FeatureFlags.counsellorAppointments
+    ? [
+        {
+          name: "CounsellorAppointments" as const,
+          label: "Counsellor",
+          Icon: HandHeartIcon,
+          weight: "fill" as const,
+          pushesRoute: "CounsellorAppointments" as const,
+          more: true,
+        },
+      ]
+    : []),
   {
     name: "Relatives",
     label: "Relatives",
@@ -169,12 +183,16 @@ export function FloatingTabBar<Name extends string = TabName>({
   });
   // Parents' Evening also needs the school's switch (TABS only has the build flag).
   const parentsEveningOn = useServerFeature("parentsEvening");
+  // Counsellor also needs the school's Wellbeing switch (TABS only has the
+  // build flag).
+  const counsellorOn = useCounsellorAppointmentsEnabled();
   const tabs =
     customTabs ??
     TABS.filter(
       (tab) =>
         (tab.name !== "GateTab" || gateEligibility?.canUse) &&
-        (tab.name !== "ParentsEvenings" || parentsEveningOn),
+        (tab.name !== "ParentsEvenings" || parentsEveningOn) &&
+        (tab.name !== "CounsellorAppointments" || counsellorOn),
     );
   // Home, Newsletters and Account stay on the bar; the rest sit under "More".
   const barTabs = tabs.filter((tab) => !tab.more);

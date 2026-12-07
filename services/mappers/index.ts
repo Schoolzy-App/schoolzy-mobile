@@ -207,3 +207,13 @@ export {
   selectGroupedBookings,
 } from "./parentsEvening";
 export type { GroupedBookings, PeTone } from "./parentsEvening";
+export {
+  counsellorStatusLabel,
+  counsellorStatusTone,
+  counsellorPeriodLabel,
+  counsellorDayLabel,
+  counsellorAppointmentWhen,
+  localDatePart,
+  localTimePart,
+} from "./counsellorAppointments";
+export type { CounsellorTone } from "./counsellorAppointments";

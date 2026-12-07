@@ -21,6 +21,7 @@ import { FeatureFlags } from "@/constants/featureFlags";
 import { Radius, Spacing } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
 import {
+  useCounsellorAppointmentsEnabled,
   useCurrentUser,
   useParentDashboard,
   useQuickActionsCatalog,
@@ -57,6 +58,17 @@ function isParentsEveningItem(item: { code?: string; type?: string; route?: stri
 }
 
 /**
+ * Catalogue codes that open Counsellor appointments. The server catalogue
+ * has none yet; these are accepted so a code added later works and is
+ * hidden with the school's Wellbeing switch.
+ */
+const COUNSELLOR_CODES = new Set([
+  "counsellor",
+  "counsellor-appointment",
+  "counsellor-appointments",
+]);
+
+/**
  * Catalogue codes that don't need a child.
  *
  * The payload's `scope` is authoritative; this is only the fallback for a
@@ -88,12 +100,17 @@ export default function HomeScreen() {
   // its quick action is hidden and a stale tap goes nowhere.
   const parentsEveningServerOn = useServerFeature("parentsEvening");
   const parentsEveningOn = FeatureFlags.parentsEvening && parentsEveningServerOn;
+  // Counsellor appointments need the build flag and the school's Wellbeing
+  // switch; while off, their quick action is hidden the same way.
+  const counsellorOn = useCounsellorAppointmentsEnabled();
   const quickActions = useMemo(
     () =>
       (data?.quickActions ?? []).filter(
-        (action) => parentsEveningOn || !PARENTS_EVENING_CODES.has(action.code),
+        (action) =>
+          (parentsEveningOn || !PARENTS_EVENING_CODES.has(action.code)) &&
+          (counsellorOn || !COUNSELLOR_CODES.has(action.code)),
       ),
-    [data?.quickActions, parentsEveningOn],
+    [data?.quickActions, parentsEveningOn, counsellorOn],
   );
   // While off, its alerts, tiles and upcoming rows (and the counts they
   // carry) are hidden too, not just made inert.
@@ -137,9 +154,11 @@ export default function HomeScreen() {
   const catalogActions = useMemo(
     () =>
       (catalog.data ?? []).filter(
-        (action) => parentsEveningOn || !PARENTS_EVENING_CODES.has(action.code),
+        (action) =>
+          (parentsEveningOn || !PARENTS_EVENING_CODES.has(action.code)) &&
+          (counsellorOn || !COUNSELLOR_CODES.has(action.code)),
       ),
-    [catalog.data, parentsEveningOn],
+    [catalog.data, parentsEveningOn, counsellorOn],
   );
   const { mutateAsync: saveQuickActions, isPending: isSavingActions } =
     useSaveQuickActions();
@@ -264,6 +283,16 @@ export default function HomeScreen() {
    */
   const runAction = useCallback(
     (code: string, label: string, studentId: number | null) => {
+      if (COUNSELLOR_CODES.has(code)) {
+        // Off: swallow the tap instead of falling through to a child. The
+        // screen has its own child switcher, so a pin only preselects.
+        if (counsellorOn) {
+          navigation.navigate("CounsellorAppointments", {
+            studentId: childBySeason(studentId)?.studentId,
+          });
+        }
+        return;
+      }
       if (openForParent(code)) return;
 
       const direct =
@@ -280,7 +309,7 @@ export default function HomeScreen() {
         run: (child) => openForChild(code, child),
       });
     },
-    [openForParent, childBySeason, children, openForChild],
+    [openForParent, childBySeason, children, openForChild, counsellorOn, navigation],
   );
 
   const handleQuickAction = useCallback(
@@ -332,14 +361,18 @@ export default function HomeScreen() {
       await setQuickActionsCleared(items.length === 0);
       setCleared(items.length === 0);
 
-      // While Parents' Evening is switched off its actions are hidden from
-      // the editor, not removed: keep any the parent had pinned at the end,
-      // so they come back when the school switches it on again.
+      // While Parents' Evening or Counsellor is switched off, its actions are
+      // hidden from the editor, not removed: keep any the parent had pinned at
+      // the end, so they come back when the school switches it on again.
       const hidden =
-        parentsEveningOn || items.length === 0
+        items.length === 0
           ? []
           : (data?.quickActions ?? [])
-              .filter((action) => PARENTS_EVENING_CODES.has(action.code))
+              .filter(
+                (action) =>
+                  (!parentsEveningOn && PARENTS_EVENING_CODES.has(action.code)) ||
+                  (!counsellorOn && COUNSELLOR_CODES.has(action.code)),
+              )
               .map((action) => ({
                 code: action.code,
                 pinnedStudentId: action.pinnedStudentId,
@@ -360,7 +393,7 @@ export default function HomeScreen() {
       }
       setEditing(false);
     },
-    [saveQuickActions, parentsEveningOn, data?.quickActions],
+    [saveQuickActions, parentsEveningOn, counsellorOn, data?.quickActions],
   );
 
   const handleResetActions = useCallback(async () => {
@@ -472,7 +505,7 @@ export default function HomeScreen() {
 
       <CustomizeQuickActions
         visible={editing}
-        current={cleared ? [] : (data?.quickActions ?? [])}
+        current={cleared ? [] : quickActions}
         catalog={catalogActions}
         students={children}
         isSaving={isSavingActions}

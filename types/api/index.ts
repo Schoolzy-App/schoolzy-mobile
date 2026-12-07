@@ -33,3 +33,4 @@ export * from "./studentHomework";
 export * from "./studentExams";
 export * from "./studentSelfTests";
 export * from "./features";
+export * from "./counsellorAppointments";

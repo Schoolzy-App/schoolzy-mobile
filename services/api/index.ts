@@ -17,6 +17,7 @@ export { homeLocationApi } from "./homeLocation";
 export { BUS_TRACKING_MOCK, busTrackingApi, busTripApi } from "./busTracking";
 export { documentRequestsApi } from "./documentRequests";
 export { parentsEveningApi } from "./parentsEvening";
+export { counsellorAppointmentsApi } from "./counsellorAppointments";
 export { newslettersApi } from "./newsletters";
 export { parentDashboardApi } from "./parentDashboard";
 export { parentProfileApi, resolvePhotoUrl } from "./parentProfile";

@@ -52,6 +52,12 @@ export interface AppFeatures {
    * backend — see docs/student-app-plan.md.
    */
   safeSpace: boolean;
+  /**
+   * Counsellor appointments (parent side): the More-menu and Account entries,
+   * the quick action and opening type-30 notifications. Also needs the
+   * school's `wellbeing` switch. The screens stay registered either way.
+   */
+  counsellorAppointments: boolean;
   /** Payment methods offered on the Payment Details screen. */
   paymentMethods: {
     applePay: boolean;
@@ -78,6 +84,7 @@ export const DEFAULT_FEATURES: AppFeatures = {
   // EXPO_PUBLIC_ENABLE_STUDENT_APP=1 / EXPO_PUBLIC_ENABLE_SAFE_SPACE=1.
   studentApp: false,
   safeSpace: false,
+  counsellorAppointments: true,
   paymentMethods: {
     // InstaPay -> POST /student-payments/online (proof upload, starts Pending).
     // Wallet   -> POST /student-payments/wallet (completes immediately).

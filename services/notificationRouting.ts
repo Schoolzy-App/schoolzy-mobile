@@ -3,6 +3,7 @@ import { checkHomeLocationEnabled } from "@/hooks/useHomeLocationFeature";
 import { FeatureFlags } from "@/constants/featureFlags";
 import { ensureFeatures, getKnownFeatures } from "@/hooks/queries/useFeatures";
 import { isSafeSpaceEnabled } from "@/hooks/useStudentFeatures";
+import { isCounsellorAppointmentsEnabled } from "@/hooks/queries/useCounsellorAppointments";
 import { newslettersApi, studentsApi } from "@/services/api";
 import { selectStudentReports } from "@/services/mappers";
 import { NotificationType, type AppRole } from "@/types/api";
@@ -222,6 +223,16 @@ export async function resolveNotification(
         // that answers "turned off".
         return (await isParentsEveningEnabled())
           ? { screen: "ParentsEvenings" }
+          : { screen: "Main", params: { screen: "Home" } };
+
+      // A parent's counsellor appointment (booked or answered). The
+      // reference is the appointment id but the route also needs the child,
+      // which the notification doesn't carry: the list covers it.
+      case NotificationType.Wellbeing:
+        // Switched off (build or school): open Home rather than a screen
+        // that answers "turned off".
+        return (await isCounsellorAppointmentsEnabled())
+          ? { screen: "CounsellorAppointments" }
           : { screen: "Main", params: { screen: "Home" } };
 
       // Exams, homework, timetable, meetings and general notices name no
