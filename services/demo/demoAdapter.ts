@@ -26,6 +26,15 @@ import {
   demoTimetableWeek,
 } from "./demoPortal";
 import { demoExam, demoExamResult, demoExams, demoStartExam, demoSubmitExam } from "./demoExams";
+import {
+  demoCreateSelfTest,
+  demoSelfTest,
+  demoSelfTestAvailable,
+  demoSelfTestResult,
+  demoSelfTests,
+  demoSelfTestSetup,
+  demoSubmitSelfTest,
+} from "./demoSelfTests";
 import { demoHomework, demoHomeworkGrade, demoHomeworks, demoSubmitHomework } from "./demoWork";
 import type {
   NotificationDto,
@@ -302,6 +311,35 @@ export const demoAdapter: AxiosAdapter = async (config) => {
     const found = notifications.find((n) => n.id === Number(readOne[1]));
     if (found) found.isRead = true;
     return ok(config, true);
+  }
+
+  // ── Self-tests (PR 276) ──
+  if (url === "/api/mobile/student/self-tests") {
+    if (method === "get") return ok(config, demoSelfTests());
+    if (method === "post") {
+      const r = demoCreateSelfTest(config.data);
+      return "error" in r ? badRequest(config, r.error, r.error) : ok(config, r);
+    }
+  }
+  if (url === "/api/mobile/student/self-tests/setup") return ok(config, demoSelfTestSetup());
+  if (url === "/api/mobile/student/self-tests/available-count") {
+    return ok(config, demoSelfTestAvailable(config.params as Record<string, unknown> | undefined));
+  }
+  const stSubmit = url.match(/^\/api\/mobile\/student\/self-tests\/(\d+)\/submit$/);
+  if (stSubmit && method === "post") {
+    const r = demoSubmitSelfTest(Number(stSubmit[1]), config.data);
+    if (!r) return notFound(config);
+    return "error" in r ? conflict(config, r.error) : ok(config, r);
+  }
+  const stResult = url.match(/^\/api\/mobile\/student\/self-tests\/(\d+)\/result$/);
+  if (stResult) {
+    const found = demoSelfTestResult(Number(stResult[1]));
+    return found ? ok(config, found) : notFound(config);
+  }
+  const st = url.match(/^\/api\/mobile\/student\/self-tests\/(\d+)$/);
+  if (st) {
+    const found = demoSelfTest(Number(st[1]));
+    return found ? ok(config, found) : notFound(config);
   }
 
   // ── Exams (PR 276) ──

@@ -13,6 +13,11 @@ import type {
   StudentSelfBehaviourDto,
   HomeworkDetailDto,
   ExamDetailDto,
+  CreateSelfTestDto,
+  SelfTestIndexDto,
+  SelfTestResultDto,
+  SelfTestSetupDto,
+  SelfTestTakeDto,
   ExamListItemDto,
   ExamResultDto,
   ExamSessionDto,
@@ -176,6 +181,43 @@ export const studentSelfApi = {
 
   examResult(submissionId: number): Promise<ExamResultDto> {
     return request<ExamResultDto>({ method: "GET", url: ROUTES.student.examResult(submissionId) });
+  },
+
+  selfTests(pageNumber: number, pageSize = 10): Promise<SelfTestIndexDto> {
+    return request<SelfTestIndexDto>({
+      method: "GET",
+      url: ROUTES.student.selfTests,
+      params: { pageNumber, pageSize },
+    });
+  },
+
+  selfTestSetup(): Promise<SelfTestSetupDto> {
+    return request<SelfTestSetupDto>({ method: "GET", url: ROUTES.student.selfTestSetup });
+  },
+
+  selfTestAvailable(subjectId: number, difficulty: string): Promise<number> {
+    return request<number>({
+      method: "GET",
+      url: ROUTES.student.selfTestAvailable,
+      params: { subjectId, difficulty: difficulty === "any" ? undefined : difficulty },
+    });
+  },
+
+  /** Creates the test and starts its timer. */
+  createSelfTest(body: CreateSelfTestDto): Promise<{ id: number }> {
+    return request<{ id: number }>({ method: "POST", url: ROUTES.student.selfTests, data: body });
+  },
+
+  selfTest(id: number): Promise<SelfTestTakeDto> {
+    return request<SelfTestTakeDto>({ method: "GET", url: ROUTES.student.selfTest(id) });
+  },
+
+  submitSelfTest(id: number, answers: AnswerItemPayload[]): Promise<SubmitResultDto> {
+    return request<SubmitResultDto>({ method: "POST", url: ROUTES.student.selfTestSubmit(id), data: { answers } });
+  },
+
+  selfTestResult(id: number): Promise<SelfTestResultDto> {
+    return request<SelfTestResultDto>({ method: "GET", url: ROUTES.student.selfTestResult(id) });
   },
 
   behaviour(page: number, pageSize = 20): Promise<StudentSelfBehaviourDto> {

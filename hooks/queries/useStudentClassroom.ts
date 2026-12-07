@@ -10,6 +10,9 @@ import type {
   ClassMeetingDetailDto,
   HomeworkDetailDto,
   ExamDetailDto,
+  SelfTestResultDto,
+  SelfTestSetupDto,
+  SelfTestTakeDto,
   ExamResultDto,
   ExamSessionDto,
   HomeworkGradeDto,
@@ -103,6 +106,57 @@ export function useStudentClassMeeting(id: number) {
   return useQuery<ClassMeetingDetailDto, Error>({
     queryKey: queryKeys.student.classMeeting(id),
     queryFn: () => studentSelfApi.classMeeting(id),
+  });
+}
+
+/** GET /api/mobile/student/self-tests — progress, plus history 10 a page. */
+export function useStudentSelfTests() {
+  return useInfiniteQuery({
+    queryKey: queryKeys.student.selfTests(),
+    queryFn: ({ pageParam }) => studentSelfApi.selfTests(pageParam, 10),
+    initialPageParam: 1,
+    getNextPageParam: (last) => (last.history.hasNextPage ? last.history.pageNumber + 1 : undefined),
+  });
+}
+
+/** GET /api/mobile/student/self-tests/setup */
+export function useStudentSelfTestSetup() {
+  return useQuery<SelfTestSetupDto, Error>({
+    queryKey: queryKeys.student.selfTestSetup(),
+    queryFn: () => studentSelfApi.selfTestSetup(),
+  });
+}
+
+/** GET /api/mobile/student/self-tests/available-count — for the picked subject and difficulty. */
+export function useStudentSelfTestAvailable(subjectId: number | null, difficulty: string) {
+  return useQuery<number, Error>({
+    queryKey: queryKeys.student.selfTestAvailable(subjectId ?? 0, difficulty),
+    queryFn: () => studentSelfApi.selfTestAvailable(subjectId as number, difficulty),
+    enabled: subjectId != null,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * GET /api/mobile/student/self-tests/{id} — questions and the timer.
+ * `receivedAt` is the phone time the answer arrived (server-clock offset).
+ */
+export function useStudentSelfTest(id: number) {
+  return useQuery<SelfTestTakeDto & { receivedAt: number }, Error>({
+    queryKey: queryKeys.student.selfTest(id),
+    queryFn: async () => ({ ...(await studentSelfApi.selfTest(id)), receivedAt: Date.now() }),
+    retry: false,
+    staleTime: Infinity,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** GET /api/mobile/student/self-tests/{id}/result */
+export function useStudentSelfTestResult(id: number) {
+  return useQuery<SelfTestResultDto, Error>({
+    queryKey: queryKeys.student.selfTestResult(id),
+    queryFn: () => studentSelfApi.selfTestResult(id),
   });
 }
 

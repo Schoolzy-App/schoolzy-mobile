@@ -39,6 +39,10 @@ import StudentExamScreen from "@/screens/student/StudentExamScreen";
 import StudentExamsScreen from "@/screens/student/StudentExamsScreen";
 import StudentExamTakeScreen from "@/screens/student/StudentExamTakeScreen";
 import StudentGradesScreen from "@/screens/student/StudentGradesScreen";
+import StudentSelfTestNewScreen from "@/screens/student/StudentSelfTestNewScreen";
+import StudentSelfTestResultScreen from "@/screens/student/StudentSelfTestResultScreen";
+import StudentSelfTestsScreen from "@/screens/student/StudentSelfTestsScreen";
+import StudentSelfTestTakeScreen from "@/screens/student/StudentSelfTestTakeScreen";
 import StudentHomeworkGradeScreen from "@/screens/student/StudentHomeworkGradeScreen";
 import StudentHomeworkScreen from "@/screens/student/StudentHomeworkScreen";
 import StudentHomeworksScreen from "@/screens/student/StudentHomeworksScreen";
@@ -161,6 +165,14 @@ export default function StudentNavigator() {
       {/* No swipe-back while answering: leaving asks first (TimedAnswering). */}
       <Stack.Screen name="StudentExamTake" component={StudentExamTakeScreen} options={{ gestureEnabled: false }} />
       <Stack.Screen name="StudentExamResult" component={StudentExamResultScreen} />
+      <Stack.Screen name="StudentSelfTests" component={StudentSelfTestsScreen} />
+      <Stack.Screen name="StudentSelfTestNew" component={StudentSelfTestNewScreen} />
+      <Stack.Screen
+        name="StudentSelfTestTake"
+        component={StudentSelfTestTakeScreen}
+        options={{ gestureEnabled: false }}
+      />
+      <Stack.Screen name="StudentSelfTestResult" component={StudentSelfTestResultScreen} />
       {behaviour ? <Stack.Screen name="StudentBehaviour" component={StudentBehaviourScreen} /> : null}
       <Stack.Screen name="StudentMaterial" component={StudentMaterialScreen} />
       {/* Parent screens typed for the parent stack; they pick the student API by role. */}

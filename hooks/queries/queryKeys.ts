@@ -177,6 +177,12 @@ export const queryKeys = {
     behaviour: () => [...queryKeys.student.all, "behaviour"] as const,
     homeworks: () => [...queryKeys.student.all, "homeworks"] as const,
     exams: () => [...queryKeys.student.all, "exams"] as const,
+    selfTests: () => [...queryKeys.student.all, "selfTests"] as const,
+    selfTestSetup: () => [...queryKeys.student.all, "selfTestSetup"] as const,
+    selfTestAvailable: (subjectId: number, difficulty: string) =>
+      [...queryKeys.student.all, "selfTestAvailable", subjectId, difficulty] as const,
+    selfTest: (id: number) => [...queryKeys.student.all, "selfTest", id] as const,
+    selfTestResult: (id: number) => [...queryKeys.student.all, "selfTestResult", id] as const,
     exam: (id: number) => [...queryKeys.student.all, "exam", id] as const,
     examSession: (id: number) => [...queryKeys.student.all, "examSession", id] as const,
     examResult: (submissionId: number) => [...queryKeys.student.all, "examResult", submissionId] as const,

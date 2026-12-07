@@ -263,6 +263,14 @@ export const ROUTES = {
     /** Refused (409 timeUp) after endsAt + grace. */
     examSubmit: (id: number) => `/api/mobile/student/exams/${id}/submit`,
     examResult: (submissionId: number) => `/api/mobile/student/exams/submissions/${submissionId}/grade`,
+    /** GET: progress + history (paged). POST: create (the timer starts). */
+    selfTests: "/api/mobile/student/self-tests",
+    selfTestSetup: "/api/mobile/student/self-tests/setup",
+    /** `?subjectId=&difficulty=` → a number. */
+    selfTestAvailable: "/api/mobile/student/self-tests/available-count",
+    selfTest: (id: number) => `/api/mobile/student/self-tests/${id}`,
+    selfTestSubmit: (id: number) => `/api/mobile/student/self-tests/${id}/submit`,
+    selfTestResult: (id: number) => `/api/mobile/student/self-tests/${id}/result`,
     /** Paged history; 403 FeatureDisabled when Behaviour is off. */
     behaviour: "/api/mobile/student/behaviour",
     newsletters: "/api/mobile/student/newsletters",

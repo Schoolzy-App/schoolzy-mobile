@@ -28,4 +28,5 @@ export * from "./studentMaterials";
 export * from "./studentBehaviour";
 export * from "./studentHomework";
 export * from "./studentExams";
+export * from "./studentSelfTests";
 export * from "./features";
