@@ -256,6 +256,74 @@ export const ROUTES = {
     /** Idempotency-protected, multipart with payment proof. */
     checkoutInsta: "/api/mobile/cafeteriaa/checkout/insta",
   },
+  /**
+   * The student app's own endpoints (`Student` policy). No student id is ever
+   * sent: the server resolves the student from the token.
+   */
+  student: {
+    me: "/api/mobile/student/me",
+    home: "/api/mobile/student/home",
+    /** The Home page in one call (header, today, stats, due soon, results, subjects). */
+    dashboard: "/api/mobile/student/dashboard",
+    /** The student's photo; binary, needs the bearer header. 404 when none. */
+    photo: "/api/mobile/student/me/photo",
+    /** `?date=yyyy-MM-dd` (default today); 7 days from the week start. */
+    timetableWeek: "/api/mobile/student/timetable/week",
+    /** Paged; `status` repeats or is comma-separated. */
+    attendance: "/api/mobile/student/attendance",
+    /** `from` and `to` required, at most 120 days. */
+    calendar: "/api/mobile/student/calendar",
+    classMeetings: "/api/mobile/student/class-meetings",
+    classMeeting: (id: number) => `/api/mobile/student/class-meetings/${id}`,
+    /** `?subjectId=` optional; not paged. */
+    materials: "/api/mobile/student/materials",
+    material: (id: number) => `/api/mobile/student/materials/${id}`,
+    /** Same shapes as `newsletters`, for the student's own grade and year; no read state. */
+    homeworks: "/api/mobile/student/homeworks",
+    homework: (id: number) => `/api/mobile/student/homeworks/${id}`,
+    /** JSON answers only. */
+    homeworkSubmit: (id: number) => `/api/mobile/student/homeworks/${id}/submit`,
+    /** Multipart: `answers` (JSON text) + `files` (≤ 5, ≤ 10 MB, JPEG/PNG/WebP/PDF). */
+    homeworkSubmitWithFiles: (id: number) => `/api/mobile/student/homeworks/${id}/submit-with-files`,
+    homeworkGrade: (submissionId: number) => `/api/mobile/student/homeworks/submissions/${submissionId}/grade`,
+    exams: "/api/mobile/student/exams",
+    exam: (id: number) => `/api/mobile/student/exams/${id}`,
+    /** Starts or resumes (same startedAt / endsAt / order). */
+    examStart: (id: number) => `/api/mobile/student/exams/${id}/start`,
+    /** Refused (409 timeUp) after endsAt + grace. */
+    examSubmit: (id: number) => `/api/mobile/student/exams/${id}/submit`,
+    examResult: (submissionId: number) => `/api/mobile/student/exams/submissions/${submissionId}/grade`,
+    /** GET: progress + history (paged). POST: create (the timer starts). */
+    selfTests: "/api/mobile/student/self-tests",
+    selfTestSetup: "/api/mobile/student/self-tests/setup",
+    /** `?subjectId=&difficulty=` → a number. */
+    selfTestAvailable: "/api/mobile/student/self-tests/available-count",
+    selfTest: (id: number) => `/api/mobile/student/self-tests/${id}`,
+    selfTestSubmit: (id: number) => `/api/mobile/student/self-tests/${id}/submit`,
+    selfTestResult: (id: number) => `/api/mobile/student/self-tests/${id}/result`,
+    /** Paged history; 403 FeatureDisabled when Behaviour is off. */
+    behaviour: "/api/mobile/student/behaviour",
+    newsletters: "/api/mobile/student/newsletters",
+    newsletter: (source: NewsletterItemSource, id: number) =>
+      `/api/mobile/student/newsletters/${source}/${id}`,
+    newsletterFile: (source: NewsletterItemSource, id: number) =>
+      `/api/mobile/student/newsletters/${source}/${id}/file`,
+    subject: (subjectId: number) => `/api/mobile/student/subjects/${subjectId}`,
+    subjectPeople: (subjectId: number) =>
+      `/api/mobile/student/subjects/${subjectId}/people`,
+    todo: "/api/mobile/student/todo",
+    grades: "/api/mobile/student/grades",
+  },
+  /** Student wellbeing cases — contract in docs/wellbeing-api-spec.md. */
+  safeSpace: {
+    categories: "/api/mobile/safe-space/categories",
+    /** GET the student's own cases; POST (multipart) a new one. */
+    cases: "/api/mobile/safe-space/cases",
+    detail: (id: number) => `/api/mobile/safe-space/cases/${id}`,
+    messages: (id: number) => `/api/mobile/safe-space/cases/${id}/messages`,
+    attachment: (id: number, attachmentId: number) =>
+      `/api/mobile/safe-space/cases/${id}/attachments/${attachmentId}`,
+  },
 } as const;
 
 /** True when a path belongs to the versioned mobile surface. */

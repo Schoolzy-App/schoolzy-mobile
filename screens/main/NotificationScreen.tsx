@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { NotificationItem } from "@/components";
 import { QueryState, ScreenTemplate, Text } from "@/components/ui";
+import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import {
   useMarkAllNotificationsRead,
@@ -20,6 +21,7 @@ type Props = RootStackScreenProps<"Notification">;
 export default function NotificationScreen({ navigation }: Props) {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
+  const { role } = useAuth();
 
   const {
     data,
@@ -57,7 +59,8 @@ export default function NotificationScreen({ navigation }: Props) {
     async (item: NotificationListItem) => {
       if (item.unread) markRead(item.notificationId);
 
-      const destination = await resolveNotification(item.type, item.referenceId);
+      // Both apps mount this inbox; each opens only its own screens.
+      const destination = await resolveNotification(item.type, item.referenceId, role ?? "parent");
       if (!destination) return;
 
       const navigate = navigation.navigate as (
@@ -66,7 +69,7 @@ export default function NotificationScreen({ navigation }: Props) {
       ) => void;
       navigate(destination.screen, destination.params);
     },
-    [markRead, navigation],
+    [markRead, navigation, role],
   );
 
   return (

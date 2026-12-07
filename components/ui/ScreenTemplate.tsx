@@ -45,6 +45,8 @@ type ScreenTemplateProps = {
   showHeader?: boolean;
   title?: string | React.ReactElement;
   onBack?: () => void;
+  /** Tab roots have nowhere to go back to: show no back button. */
+  hideBack?: boolean;
   bottomContent?: React.ReactNode;
 };
 
@@ -60,6 +62,7 @@ const ScreenTemplate: FC<ScreenTemplateProps> = ({
   showHeader = true,
   title,
   onBack,
+  hideBack = false,
   bottomContent,
 }) => {
   const insets = useSafeAreaInsets();
@@ -86,15 +89,24 @@ const ScreenTemplate: FC<ScreenTemplateProps> = ({
 
   const titleContent = title ? (
     <View style={styles.titleRow}>
-      <Pressable onPress={handleBack} hitSlop={12}>
-        <IconContainer size={40} color={colors.surface}>
-          {isForm ? (
-            <ArrowLeftIcon weight="bold" size={18} color={colors.textPrimary} />
-          ) : (
-            <Icons.BackIcon width={20} height={20} color={colors.textPrimary} />
-          )}
-        </IconContainer>
-      </Pressable>
+      {hideBack ? (
+        <View style={{ width: 40 }} />
+      ) : (
+        <Pressable
+          onPress={handleBack}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+        >
+          <IconContainer size={40} color={colors.surface}>
+            {isForm ? (
+              <ArrowLeftIcon weight="bold" size={18} color={colors.textPrimary} />
+            ) : (
+              <Icons.BackIcon width={20} height={20} color={colors.textPrimary} />
+            )}
+          </IconContainer>
+        </Pressable>
+      )}
       <View style={styles.titleCenter}>
         {typeof title === "string" ? (
           isForm ? (

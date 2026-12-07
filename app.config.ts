@@ -153,9 +153,9 @@ const configs: Record<string, ExpoConfig> = {
         'expo-image-picker',
         {
           photosPermission:
-            'Allow $(PRODUCT_NAME) to access your photos so you can attach a deposit screenshot or wellness documents.',
+            'Allow $(PRODUCT_NAME) to access your photos so you can attach a deposit screenshot, wellness documents or homework answers.',
           cameraPermission:
-            'Allow $(PRODUCT_NAME) to use the camera to capture a deposit screenshot.',
+            'Allow $(PRODUCT_NAME) to use the camera to capture a deposit screenshot or a photo of your homework.',
         },
       ],
       // Free OSM-tiled map for Home location (no API key).
@@ -273,9 +273,9 @@ const configs: Record<string, ExpoConfig> = {
         'expo-image-picker',
         {
           photosPermission:
-            'Allow $(PRODUCT_NAME) to access your photos so you can attach a deposit screenshot or wellness documents.',
+            'Allow $(PRODUCT_NAME) to access your photos so you can attach a deposit screenshot, wellness documents or homework answers.',
           cameraPermission:
-            'Allow $(PRODUCT_NAME) to use the camera to capture a deposit screenshot.',
+            'Allow $(PRODUCT_NAME) to use the camera to capture a deposit screenshot or a photo of your homework.',
         },
       ],
       // Free OSM-tiled map for Home location (no API key).
@@ -406,9 +406,9 @@ const configs: Record<string, ExpoConfig> = {
         'expo-image-picker',
         {
           photosPermission:
-            'Allow $(PRODUCT_NAME) to access your photos so you can attach a deposit screenshot or wellness documents.',
+            'Allow $(PRODUCT_NAME) to access your photos so you can attach a deposit screenshot, wellness documents or homework answers.',
           cameraPermission:
-            'Allow $(PRODUCT_NAME) to use the camera to capture a deposit screenshot.',
+            'Allow $(PRODUCT_NAME) to use the camera to capture a deposit screenshot or a photo of your homework.',
         },
       ],
       // Free OSM-tiled map for Home location (no API key).
@@ -497,6 +497,15 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const variant = process.env.APP_VARIANT ?? 'brighton';
   const appConfig = configs[variant] ?? configs.brighton;
   const merged = { ...config, ...appConfig };
+  // Local browser preview only (`EXPO_WEB_PREVIEW=1 npx expo start --web`).
+  // Store builds never set it, so they stay iOS + Android. MapLibre is
+  // native-only, so the web preview skips the bus-tracking plugin.
+  if (process.env.EXPO_WEB_PREVIEW === '1') {
+    return {
+      ...merged,
+      platforms: [...(appConfig.platforms ?? []), 'web'],
+    };
+  }
   return BUS_TRACKING_ENV || BUS_TRACKING_VARIANTS.includes(variant)
     ? withBusTracking(merged)
     : merged;

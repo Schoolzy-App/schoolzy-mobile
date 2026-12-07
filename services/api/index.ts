@@ -27,4 +27,11 @@ export { notificationsApi } from "./notifications";
 export { homeApi, pingApi, currentUserApi } from "./misc";
 export { timetableApi } from "./timetable";
 export { walletApi } from "./wallet";
+export {
+  safeSpaceApi,
+  SAFE_SPACE_MAX_ATTACHMENTS,
+  SAFE_SPACE_MAX_PHOTO_BYTES,
+  SAFE_SPACE_MAX_TEXT_LENGTH,
+} from "./safeSpace";
+export { studentSelfApi } from "./studentSelf";
 export { featuresApi } from "./features";

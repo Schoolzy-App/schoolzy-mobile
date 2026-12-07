@@ -2,6 +2,7 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import React from "react";
 
 import AuthNavigator from "./AuthNavigator";
+import StudentNavigator from "./StudentNavigator";
 import TabNavigator from "./TabNavigator";
 import type { RootStackParamList, RootStackScreenProps } from "./types";
 
@@ -137,6 +138,9 @@ export default function RootNavigator() {
           <Stack.Screen name="BusTrip" component={BusTripScreen} />
           <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
         </Stack.Group>
+      ) : authenticated && role === "student" ? (
+        // ─── Student app: its own tabs and screens, no parent routes ───────
+        <Stack.Screen name="Student" component={StudentNavigator} />
       ) : authenticated ? (
         // ─── Authenticated: main app + every nested screen ─────────────────
         <Stack.Group>

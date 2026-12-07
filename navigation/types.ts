@@ -1,4 +1,5 @@
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type { NavigatorScreenParams } from '@react-navigation/native';
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { StudentReport } from '@/services/mappers';
 import type { ChildAvatarIcon } from '@/types/child';
@@ -205,6 +206,8 @@ export type NewsletterDetailParams = {
 export type RootStackParamList = {
   Auth: undefined;
   Main: undefined;
+  /** The student app — see `StudentNavigator`. */
+  Student: undefined;
   ChangePassword: undefined;
   ChatWithSchool: undefined;
   Relatives: RelativesParams;
@@ -251,3 +254,62 @@ export type RootStackNavigationProp<T extends keyof RootStackParamList> =
 
 export type RootStackScreenProps<T extends keyof RootStackParamList> =
   NativeStackScreenProps<RootStackParamList, T>;
+
+// ─── Student app ─────────────────────────────────────────────────────────────
+
+export type StudentTodoTab = "assigned" | "missing" | "done";
+
+export type StudentTabParamList = {
+  StudentHome: undefined;
+  /** Home's counters open a given segment. */
+  StudentTodo: { tab?: StudentTodoTab } | undefined;
+  /** Week timetable, attendance, due dates and meetings (was Calendar). */
+  StudentTimetable: undefined;
+  StudentAccount: undefined;
+};
+
+export type StudentStackParamList = {
+  /** The tabs; a push notification can name the tab to open. */
+  StudentMain: NavigatorScreenParams<StudentTabParamList> | undefined;
+  ChangePassword: undefined;
+  Pdf: PdfParams;
+  /** Name and colour come from the Home card so the header shows at once. */
+  StudentSubject: { subjectId: number; name: string; colorHex: string };
+  StudentGrades: undefined;
+  /** This year's attendance records and totals. */
+  StudentAttendance: undefined;
+  /** Homework/exam due dates and class meetings by month. */
+  StudentCalendar: undefined;
+  StudentClassMeetings: undefined;
+  /** `title` shows while the meeting loads; a notification sends only the id. */
+  StudentClassMeeting: { id: number; title?: string };
+  StudentMaterials: undefined;
+  StudentHomeworks: undefined;
+  /** `title` shows while it loads; a notification sends only the id. */
+  StudentHomework: { id: number; title?: string };
+  StudentHomeworkGrade: { submissionId: number; title?: string };
+  StudentExams: undefined;
+  StudentExam: { id: number; title?: string };
+  /** Starts or resumes the exam (the server keeps the same deadline). */
+  StudentExamTake: { id: number; title?: string };
+  StudentExamResult: { submissionId: number; title?: string; justSubmitted?: boolean };
+  /** Practice tests: progress and history. */
+  StudentSelfTests: undefined;
+  StudentSelfTestNew: undefined;
+  StudentSelfTestTake: { id: number };
+  StudentSelfTestResult: { id: number; justSubmitted?: boolean; timeUp?: boolean };
+  /** Behaviour points: totals, house, certificates and history. */
+  StudentBehaviour: undefined;
+  StudentMaterial: { id: number; title?: string };
+  /** The parent app's newsletter screens, on the student endpoints. */
+  Newsletter: NewsletterParams;
+  NewsletterDetail: NewsletterDetailParams;
+  /** The notifications inbox (the Home bell). */
+  Notification: undefined;
+  /** Demo mode only: every question type (shared question components). */
+  QuestionsPreview: undefined;
+  /** Safe Space — student wellbeing cases. */
+  SafeSpace: undefined;
+  NewSafeSpaceCase: undefined;
+  SafeSpaceCase: { caseId: number };
+};

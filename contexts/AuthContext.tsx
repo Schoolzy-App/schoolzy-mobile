@@ -30,6 +30,7 @@ import {
   unregisterForPushNotifications,
 } from "@/services/notifications";
 import { ApiError, type AppRole, type AuthSession, type AuthUser } from "@/types/api";
+import { DEMO_MODE, DEMO_STUDENT } from "@/services/demo/demoMode";
 import { resolveAppRole } from "@/utils/appRole";
 import { createLogger } from "@/utils/logger";
 
@@ -42,8 +43,9 @@ interface AuthContextValue {
   /** The signed-in user, when the login response exposed one. */
   user: AuthUser | null;
   /**
-   * Which app to show: the parent app or the bus tracking mode. Null only
-   * while signed out. Derived from the login response's `UserType`.
+   * Which app to show: the parent app, the student app or the bus tracking
+   * mode. Null only while signed out. Derived from the login response's
+   * `UserType`.
    */
   role: AppRole | null;
   /** True until the persisted session has been restored on app start. */
@@ -74,6 +76,17 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 const UNSUPPORTED_ACCOUNT_MESSAGE =
   "This account type can't be used in the app yet.";
 
+/** Shown when a student signs in while the school has the student app off. */
+const STUDENT_APP_OFF_MESSAGE =
+  "The student app is turned off by your school. Contact the school if you need it.";
+
+/** A server refusal because the school turned the student app off. */
+function asStudentAppOff(error: unknown): unknown {
+  return error instanceof ApiError && error.disabledFeature === "studentApp"
+    ? new ApiError(STUDENT_APP_OFF_MESSAGE, 403, error.errors, false, "studentApp")
+    : error;
+}
+
 /**
  * Refuses a freshly issued session whose account type has no app (teacher,
  * staff, …). The server refuses those too; this is the app's own check, so a
@@ -89,6 +102,21 @@ async function assertSupportedRole(session: AuthSession): Promise<AppRole> {
     await authApi.logout().catch(() => undefined);
     throw busTrackingOffError();
   }
+
+  // The school's switch. Usually the server already refused the login; this
+  // covers a server that doesn't check yet. Unknown switches (offline, never
+  // fetched) let the server decide.
+  if (role === "student") {
+    const features = await ensureFeatures();
+    if (features && !features.studentApp) {
+      log.warn("student app is turned off by the school — discarding session");
+      await authApi.logout().catch(() => {
+        /* tokens are cleared locally either way */
+      });
+      throw new ApiError(STUDENT_APP_OFF_MESSAGE, 403, [], false, "studentApp");
+    }
+  }
+
   if (role) return role;
   log.warn("unsupported account type — discarding session", {
     userType: session.user?.userType,
@@ -100,8 +128,9 @@ async function assertSupportedRole(session: AuthSession): Promise<AppRole> {
 }
 
 /**
- * Push is for parents. A bus login gets 403 AccountTypeNotAllowed on the
- * device endpoints, so it never registers (or unregisters) a device.
+ * Push is for parents and students. A bus login gets 403
+ * AccountTypeNotAllowed on the device endpoints, so it never registers
+ * (or unregisters) a device.
  */
 const wantsPush = (user: AuthUser | null) => resolveAppRole(user) !== "bus";
 
@@ -141,6 +170,14 @@ export function AuthProvider({
     let cancelled = false;
 
     (async () => {
+      // Demo mode (dev bundles only): start signed in as a made-up student.
+      if (DEMO_MODE) {
+        log.info("demo mode — signed in as a demo student, no server");
+        setUser(DEMO_STUDENT);
+        setAuthenticated(true);
+        setIsRestoring(false);
+        return;
+      }
       try {
         const session = await authApi.restoreSession();
         if (cancelled) return;
@@ -193,7 +230,9 @@ export function AuthProvider({
     setIsLoggingIn(true);
     try {
       log.info(`login attempt for ${email}`);
-      const session = await authApi.login({ email, password });
+      const session = await authApi.login({ email, password }).catch((e) => {
+        throw asStudentAppOff(e);
+      });
       await assertSupportedRole(session);
       log.info("login succeeded ✓", {
         user: session.user,
@@ -256,10 +295,11 @@ export function AuthProvider({
 
     setIsLoggingIn(true);
     try {
-      const session = await authApi.biometricLogin(
-        await getDeviceId(),
-        read.token,
-      );
+      const session = await authApi
+        .biometricLogin(await getDeviceId(), read.token)
+        .catch((e) => {
+          throw asStudentAppOff(e);
+        });
       await assertSupportedRole(session);
       log.info("biometric login succeeded ✓", {
         user: session.user,

@@ -42,6 +42,16 @@ export interface AppFeatures {
    * registered either way.
    */
   parentsEvening: boolean;
+  /**
+   * Whether student accounts may sign in and get the student app. Off: a
+   * student login is refused with the "account type" message, as today.
+   */
+  studentApp: boolean;
+  /**
+   * Safe Space (student wellbeing cases) inside the student app. Needs its
+   * backend — see docs/student-app-plan.md.
+   */
+  safeSpace: boolean;
   /** Payment methods offered on the Payment Details screen. */
   paymentMethods: {
     applePay: boolean;
@@ -64,6 +74,10 @@ export const DEFAULT_FEATURES: AppFeatures = {
   // with EXPO_PUBLIC_ENABLE_BUS_TRACKING=1 (and EXPO_PUBLIC_BUS_TRACKING_MOCK=1).
   busTracking: false,
   parentsEvening: true,
+  // Both stay off until their backend ships; try them locally with
+  // EXPO_PUBLIC_ENABLE_STUDENT_APP=1 / EXPO_PUBLIC_ENABLE_SAFE_SPACE=1.
+  studentApp: false,
+  safeSpace: false,
   paymentMethods: {
     // InstaPay -> POST /student-payments/online (proof upload, starts Pending).
     // Wallet   -> POST /student-payments/wallet (completes immediately).

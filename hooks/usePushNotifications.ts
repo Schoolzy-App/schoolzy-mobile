@@ -26,6 +26,14 @@ function invalidateFor(message: PushMessage) {
   log.debug(`invalidating caches for type="${type || "(none)"}"`);
 
   const kind = toNotificationType(message.data.type);
+
+  if (kind === NotificationType.SafeSpaceReply) {
+    // The list's unread count and the case thread both changed.
+    queryClient.invalidateQueries({ queryKey: queryKeys.safeSpace.all });
+    queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all });
+    return;
+  }
+
   const isGateRequest =
     kind === NotificationType.GateRequestSubmitted ||
     kind === NotificationType.GateRequestConfirmed ||
@@ -71,7 +79,7 @@ function invalidateFor(message: PushMessage) {
 export function usePushNotifications() {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-  const { authenticated } = useAuth();
+  const { authenticated, role } = useAuth();
   const [banner, setBanner] = useState<PushMessage | null>(null);
 
   /** Guards against handling the cold-start notification twice. */
@@ -82,6 +90,7 @@ export function usePushNotifications() {
       const destination = await resolveNotification(
         message.data.type,
         message.data.referenceId,
+        role,
       );
       if (!destination) {
         log.warn(
@@ -103,7 +112,7 @@ export function usePushNotifications() {
       ) => void;
       navigate(destination.screen, destination.params);
     },
-    [navigation],
+    [navigation, role],
   );
 
   // ── Foreground: refresh data, show a banner (the OS shows nothing) ──────

@@ -42,9 +42,12 @@ type ParamlessRootRoute = {
 
 export type TabName = Exclude<keyof MainTabParamList, "Add">;
 
-type TabEntry = {
-  /** A tab route, or a key for entries that only push a root screen. */
-  name: TabName | "Newsletters" | "Relatives" | "Complaints" | "ParentsEvenings";
+export type TabEntry = {
+  /**
+   * A tab route, or a key for entries that only push a root screen. Typed as
+   * a string so the student app can pass its own tab names.
+   */
+  name: string;
   label: string;
   Icon: Icon;
   /** Inactive weight; the active pill always uses fill. */
@@ -138,30 +141,41 @@ export const TABS: TabEntry[] = [
   { name: "Account", label: "Account", Icon: GearSixIcon, weight: "regular" },
 ];
 
-export interface FloatingTabBarProps {
+export interface FloatingTabBarProps<Name extends string = TabName> {
   /** The highlighted tab. */
-  active: TabName;
+  active: Name;
   /** Called for tabs that switch rather than push. */
-  onSelect: (name: TabName) => void;
+  onSelect: (name: Name) => void;
+  /**
+   * Entries to show instead of the parent app's `TABS` — the student app
+   * passes its own. Custom entries skip the parent-only Gate eligibility call.
+   */
+  tabs?: TabEntry[];
 }
 
-export function FloatingTabBar({ active, onSelect }: FloatingTabBarProps) {
+export function FloatingTabBar<Name extends string = TabName>({
+  active,
+  onSelect,
+  tabs: customTabs,
+}: FloatingTabBarProps<Name>) {
   const insets = useSafeAreaInsets();
   const rootNavigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   // The flag only offers the Gate tab: parents /eligibility rejects never see
-  // it. No request at all while the flag is off.
+  // it. No request at all while the flag is off, or in the student app.
   const { data: gateEligibility } = useGateEligibility({
-    enabled: FeatureFlags.gateRequestsTab,
+    enabled: FeatureFlags.gateRequestsTab && !customTabs,
   });
   // Parents' Evening also needs the school's switch (TABS only has the build flag).
   const parentsEveningOn = useServerFeature("parentsEvening");
-  const tabs = TABS.filter(
-    (tab) =>
-      (tab.name !== "GateTab" || gateEligibility?.canUse) &&
-      (tab.name !== "ParentsEvenings" || parentsEveningOn),
-  );
+  const tabs =
+    customTabs ??
+    TABS.filter(
+      (tab) =>
+        (tab.name !== "GateTab" || gateEligibility?.canUse) &&
+        (tab.name !== "ParentsEvenings" || parentsEveningOn),
+    );
   // Home, Newsletters and Account stay on the bar; the rest sit under "More".
   const barTabs = tabs.filter((tab) => !tab.more);
   const moreTabs = tabs.filter((tab) => tab.more);
@@ -174,7 +188,7 @@ export function FloatingTabBar({ active, onSelect }: FloatingTabBarProps) {
       rootNavigation.navigate(tab.pushesRoute);
       return;
     }
-    onSelect(tab.name as TabName);
+    onSelect(tab.name as Name);
   };
 
   return (
@@ -191,7 +205,12 @@ export function FloatingTabBar({ active, onSelect }: FloatingTabBarProps) {
           const onPress = () => openTab(tab);
 
           return (
-            <TabButton key={tab.name} isActive={isActive} onPress={onPress}>
+            <TabButton
+              key={tab.name}
+              label={tab.label}
+              isActive={isActive}
+              onPress={onPress}
+            >
               {isActive ? (
                 <View style={styles.activePill}>
                   <tab.Icon
@@ -293,10 +312,13 @@ export function StackTabBar({ active = "Home" }: { active?: TabName }) {
 
 function TabButton({
   children,
+  label,
   isActive,
   onPress,
 }: {
   children: React.ReactNode;
+  /** Read by screen readers — inactive tabs show only an icon. */
+  label?: string;
   isActive: boolean;
   onPress: () => void;
 }) {
@@ -313,7 +335,13 @@ function TabButton({
 
   return (
     <Animated.View style={{ transform: [{ scale }] }}>
-      <Pressable onPress={onPress} hitSlop={6}>
+      <Pressable
+        onPress={onPress}
+        hitSlop={6}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ selected: isActive }}
+      >
         {children}
       </Pressable>
     </Animated.View>

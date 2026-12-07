@@ -2,9 +2,10 @@ import { checkBusTrackingEnabled } from "@/hooks/useBusTrackingFeature";
 import { checkHomeLocationEnabled } from "@/hooks/useHomeLocationFeature";
 import { FeatureFlags } from "@/constants/featureFlags";
 import { ensureFeatures, getKnownFeatures } from "@/hooks/queries/useFeatures";
+import { isSafeSpaceEnabled } from "@/hooks/useStudentFeatures";
 import { newslettersApi, studentsApi } from "@/services/api";
 import { selectStudentReports } from "@/services/mappers";
-import { NotificationType } from "@/types/api";
+import { NotificationType, type AppRole } from "@/types/api";
 import { createLogger } from "@/utils/logger";
 
 const log = createLogger("notification:route");
@@ -71,17 +72,75 @@ async function findReport(reportId: number, category: number) {
   return null;
 }
 
+const studentTab = (screen: "StudentTodo" | "StudentTimetable") => ({
+  screen: "StudentMain",
+  params: { screen },
+});
+
+/**
+ * The student app's destinations. Only screens in `StudentNavigator` — the
+ * parent screens aren't mounted for a student, and the parent API refuses a
+ * student token, so nothing here calls it. The types a student receives are
+ * listed in Schoolzy-LMS `docs/mobile-api/student-portal-endpoints.md`.
+ *
+ * Homework and exams open the To-do tab until phases 2 and 3 add their own
+ * screens; then they open the record by `referenceId`.
+ */
+function resolveStudentNotification(
+  kind: number | null,
+  id: number | null,
+): NotificationDestination | null {
+  switch (kind) {
+    case NotificationType.Homework:
+      return id !== null ? { screen: "StudentHomework", params: { id } } : { screen: "StudentHomeworks" };
+    case NotificationType.Exam:
+      return id !== null ? { screen: "StudentExam", params: { id } } : { screen: "StudentExams" };
+
+    // A class meeting published or updated; it may since have been cancelled,
+    // which its page shows.
+    case NotificationType.Meeting:
+      return id !== null
+        ? { screen: "StudentClassMeeting", params: { id } }
+        : { screen: "StudentClassMeetings" };
+
+    // The class timetable was (re)published: the week view.
+    case NotificationType.Timetable:
+      return studentTab("StudentTimetable");
+
+    case NotificationType.SafeSpaceReply:
+      // Switched off by the school: open Home rather than a screen that's gone.
+      if (!isSafeSpaceEnabled()) return { screen: "StudentMain", params: { screen: "StudentHome" } };
+      return id !== null
+        ? { screen: "SafeSpaceCase", params: { caseId: id } }
+        : { screen: "SafeSpace" };
+
+    // A counsellor appointment booked or answered. The student app has no
+    // booking screen yet, so it opens Safe Space, where they talk to the school.
+    case NotificationType.Wellbeing:
+      return isSafeSpaceEnabled() ? { screen: "SafeSpace" } : null;
+
+    // General notices have nowhere to go; the inbox row is the message.
+    default:
+      return null;
+  }
+}
+
 /**
  * Where tapping a notification should go — the specific record when the
- * notification names one, its list otherwise, or nowhere (null).
+ * notification names one, its list otherwise, or nowhere (null). `role` is
+ * the app the user is in: each has its own screens and API.
  */
 export async function resolveNotification(
   type: number | string | null | undefined,
   referenceId: number | string | null | undefined,
+  role: AppRole | null = "parent",
 ): Promise<NotificationDestination | null> {
   const kind = toNotificationType(type);
   const id = referenceId == null || referenceId === "" ? null : Number(referenceId);
   const hasId = id !== null && !Number.isNaN(id) && id > 0;
+
+  if (role === "student") return resolveStudentNotification(kind, hasId ? id : null);
+  if (role !== "parent") return null;
 
   try {
     // ── Reports: clinic, monthly, dynamic, admin forms ────────────────
