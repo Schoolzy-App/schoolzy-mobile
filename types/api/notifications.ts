@@ -80,6 +80,22 @@ export const NotificationType = {
   GateRequestSubmitted: 14,
   GateRequestConfirmed: 15,
   GateRequestCancelled: 16,
+  ExamReport: 17,
+  /** School approved, rejected or replaced a home-location request; referenceId = studentId. */
+  HomeLocation: 18,
+  /** "Bus is near" (morning pickup or afternoon drop-off). referenceId = studentId. */
+  BusNear: 19,
+  /** A child was picked up, dropped off or marked absent. referenceId = studentId. */
+  BusStop: 20,
+  /** Booking open / booked / changed / cancelled / reminders. */
+  ParentEvening: 45,
+  /**
+   * Wellbeing. A parent gets it only for their counsellor appointments
+   * (booked / answered); the reference is the appointment id.
+   */
+  Wellbeing: 30,
+  /** "You have a reply in Safe Space" (student); referenceId = case id. */
+  SafeSpaceReply: 31,
 } as const;
 
 export type NotificationType =

@@ -5,7 +5,13 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from "axios";
 
-import { ApiError, type ApiResponse, type AuthTokens } from "@/types/api";
+import {
+  ApiError,
+  FEATURE_DISABLED_ERROR,
+  FEATURE_DISABLED_MESSAGE,
+  type ApiResponse,
+  type AuthTokens,
+} from "@/types/api";
 import { createIdempotencyKey } from "@/utils/idempotency";
 import { createLogger } from "@/utils/logger";
 
@@ -17,6 +23,8 @@ import {
   isMobileRoute,
 } from "./config";
 import { tokenStorage } from "./tokenStorage";
+import { demoAdapter } from "../demo/demoAdapter";
+import { DEMO_MODE } from "../demo/demoMode";
 
 const log = createLogger("api");
 
@@ -51,11 +59,25 @@ export function setUnauthorizedHandler(handler: UnauthorizedHandler | null) {
   onUnauthorized = handler;
 }
 
+/**
+ * Called when any endpoint answers 403 FeatureDisabled, so the app re-reads
+ * the school's switches and hides the module. Registered by the query layer.
+ */
+type FeatureDisabledHandler = (feature: string) => void;
+let onFeatureDisabled: FeatureDisabledHandler | null = null;
+
+export function setFeatureDisabledHandler(handler: FeatureDisabledHandler | null) {
+  onFeatureDisabled = handler;
+}
+
 export const api: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
   timeout: API_TIMEOUT_MS,
   headers: { Accept: "application/json" },
 });
+
+// Demo mode (dev bundles only): answer from local made-up data, no network.
+if (DEMO_MODE) api.defaults.adapter = demoAdapter;
 
 // ─── Request: attach bearer token + api-version ──────────────────────────────
 api.interceptors.request.use((config) => {
@@ -128,7 +150,19 @@ async function refreshTokens(): Promise<AuthTokens | null> {
 
     await tokenStorage.save(tokens);
     return tokens;
-  } catch {
+  } catch (error) {
+    // The school switched the account's module off (a bus phone while bus
+    // tracking is off): the session isn't wrong, so it isn't signed out. The
+    // switches are re-read and the module's "turned off" screen takes over.
+    const response = axios.isAxiosError(error) ? error.response : undefined;
+    const envelope = response?.data as Partial<ApiResponse<unknown>> | undefined;
+    if (response?.status === 403 && envelope?.errors?.includes(FEATURE_DISABLED_ERROR)) {
+      const feature =
+        (envelope.data as { feature?: string } | null | undefined)?.feature ?? "unknown";
+      log.warn(`token refresh refused: feature "${feature}" is turned off by the school`);
+      onFeatureDisabled?.(feature);
+      throw new ApiError(FEATURE_DISABLED_MESSAGE, 403, envelope.errors, false, feature);
+    }
     return null;
   }
 }
@@ -241,8 +275,12 @@ api.interceptors.response.use(
       log.warn("401 — attempting token refresh");
 
       refreshPromise = refreshPromise ?? refreshTokens();
-      const tokens = await refreshPromise;
-      refreshPromise = null;
+      let tokens: AuthTokens | null;
+      try {
+        tokens = await refreshPromise;
+      } finally {
+        refreshPromise = null;
+      }
 
       if (tokens?.accessToken) {
         log.info("token refreshed, retrying original request");
@@ -256,6 +294,18 @@ api.interceptors.response.use(
     }
 
     const envelope = data as Partial<ApiResponse<unknown>> | undefined;
+
+    // The school switched this module off: one clear message everywhere
+    // instead of a generic error, and the switches are re-read so the module
+    // disappears from the app.
+    if (status === 403 && envelope?.errors?.includes(FEATURE_DISABLED_ERROR)) {
+      const feature =
+        (envelope.data as { feature?: string } | null | undefined)?.feature ?? "unknown";
+      log.warn(`feature "${feature}" is turned off by the school`);
+      onFeatureDisabled?.(feature);
+      throw new ApiError(FEATURE_DISABLED_MESSAGE, status, envelope.errors, false, feature);
+    }
+
     const message =
       envelope?.message ||
       envelope?.errors?.[0] ||
@@ -271,7 +321,9 @@ api.interceptors.response.use(
  * Throws when the server reports `success: false` so failures surface the same
  * way as HTTP errors.
  */
-export async function request<T>(config: AxiosRequestConfig): Promise<T> {
+export async function request<T>(
+  config: AxiosRequestConfig & RequestFlags,
+): Promise<T> {
   const response = await api.request<ApiResponse<T>>(config);
   const body = response.data;
 

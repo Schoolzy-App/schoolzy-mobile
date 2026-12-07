@@ -2,9 +2,11 @@ import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import React from "react";
 
 import AuthNavigator from "./AuthNavigator";
+import StudentNavigator from "./StudentNavigator";
 import TabNavigator from "./TabNavigator";
-import type { RootStackParamList } from "./types";
+import type { RootStackParamList, RootStackScreenProps } from "./types";
 
+import { FeatureGate } from "@/components/FeatureOffState";
 import { useAuth } from "@/contexts/AuthContext";
 import AddComplaintScreen from "@/screens/main/AddComplaintScreen";
 import AddRelativeScreen from "@/screens/main/AddRelativeScreen";
@@ -14,6 +16,23 @@ import AddRequestScreen from "@/screens/main/AddRequestScreen";
 import AddGateRequestScreen from "@/screens/main/AddGateRequestScreen";
 import GateRequestDetailsScreen from "@/screens/main/GateRequestDetailsScreen";
 import GateRequestsScreen from "@/screens/main/GateRequestsScreen";
+import HomeLocationDetailsScreen from "@/screens/main/HomeLocationDetailsScreen";
+import HomeLocationPickerScreen from "@/screens/main/HomeLocationPickerScreen";
+import HomeLocationScreen from "@/screens/main/HomeLocationScreen";
+import BusTrackingScreen from "@/screens/main/BusTrackingScreen";
+import BusTrackingOffScreen from "@/screens/bus/BusTrackingOffScreen";
+import BusTripScreen from "@/screens/bus/BusTripScreen";
+import { B as BusStrings } from "@/components/busTracking/strings";
+import { useFeatures } from "@/hooks/queries/useFeatures";
+import { FeatureFlags } from "@/constants/featureFlags";
+import { S as HomeLocationStrings } from "@/components/homeLocation/strings";
+import { withFeatureGate } from "@/components/withFeatureGate";
+import ParentsEveningBookingsScreen from "@/screens/main/ParentsEveningBookingsScreen";
+import ParentsEveningsScreen from "@/screens/main/ParentsEveningsScreen";
+import ParentsEveningTeachersScreen from "@/screens/main/ParentsEveningTeachersScreen";
+import CounsellorAppointmentDetailScreen from "@/screens/main/CounsellorAppointmentDetailScreen";
+import CounsellorAppointmentsScreen from "@/screens/main/CounsellorAppointmentsScreen";
+import CounsellorBookScreen from "@/screens/main/CounsellorBookScreen";
 import ComplaintDetailsScreen from "@/screens/main/ComplaintDetailsScreen";
 import ComplaintsScreen from "@/screens/main/ComplaintsScreen";
 import AgendaScreen from "@/screens/main/AgendaScreen";
@@ -38,12 +57,127 @@ import RequestScreen from "../screens/main/RequestScreen";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+// Registered on the build flag alone so an old link or notification still
+// lands somewhere; the school's `homeLocation` switch is checked inside.
+const GatedHomeLocationScreen = withFeatureGate(
+  HomeLocationScreen,
+  "homeLocation",
+  HomeLocationStrings.title,
+);
+const GatedHomeLocationDetailsScreen = withFeatureGate(
+  HomeLocationDetailsScreen,
+  "homeLocation",
+  HomeLocationStrings.title,
+);
+const GatedHomeLocationPickerScreen = withFeatureGate(
+  HomeLocationPickerScreen,
+  "homeLocation",
+  HomeLocationStrings.title,
+);
+
+const GatedBusTrackingScreen = withFeatureGate(
+  BusTrackingScreen,
+  "busTracking",
+  BusStrings.title,
+);
+// Parents' Evening screens show the "turned off" state when the school has
+// switched the module off, so an old link or notification lands somewhere.
+function GatedParentsEvenings(props: RootStackScreenProps<"ParentsEvenings">) {
+  return (
+    <FeatureGate
+      feature="parentsEvening"
+      title="Parents' Evening"
+      onBack={props.navigation.goBack}
+    >
+      <ParentsEveningsScreen {...props} />
+    </FeatureGate>
+  );
+}
+
+// Counsellor appointments are part of the school's Wellbeing switch. The
+// screens show the "turned off" state when it is off, so an old link or
+// notification lands somewhere.
+function GatedCounsellorAppointments(props: RootStackScreenProps<"CounsellorAppointments">) {
+  return (
+    <FeatureGate feature="wellbeing" title="Counsellor" onBack={props.navigation.goBack}>
+      <CounsellorAppointmentsScreen {...props} />
+    </FeatureGate>
+  );
+}
+
+function GatedParentsEveningTeachers(
+  props: RootStackScreenProps<"ParentsEveningTeachers">,
+) {
+  return (
+    <FeatureGate
+      feature="parentsEvening"
+      title="Book meetings"
+      onBack={props.navigation.goBack}
+    >
+      <ParentsEveningTeachersScreen {...props} />
+    </FeatureGate>
+  );
+}
+
+function GatedParentsEveningBookings(
+  props: RootStackScreenProps<"ParentsEveningBookings">,
+) {
+  return (
+    <FeatureGate
+      feature="parentsEvening"
+      title="My bookings"
+      onBack={props.navigation.goBack}
+    >
+      <ParentsEveningBookingsScreen />
+    </FeatureGate>
+  );
+}
+
+function GatedCounsellorBook(props: RootStackScreenProps<"CounsellorBook">) {
+  return (
+    <FeatureGate
+      feature="wellbeing"
+      title="Book an appointment"
+      onBack={props.navigation.goBack}
+    >
+      <CounsellorBookScreen {...props} />
+    </FeatureGate>
+  );
+}
+
+function GatedCounsellorAppointmentDetail(
+  props: RootStackScreenProps<"CounsellorAppointmentDetail">,
+) {
+  return (
+    <FeatureGate feature="wellbeing" title="Appointment" onBack={props.navigation.goBack}>
+      <CounsellorAppointmentDetailScreen {...props} />
+    </FeatureGate>
+  );
+}
+
 export default function RootNavigator() {
-  const { authenticated } = useAuth();
+  const { authenticated, role } = useAuth();
+  const { data: features } = useFeatures();
+
+  // A bus phone whose school switched bus tracking off. Only a known "off"
+  // closes the mode; unknown switches leave it to the server.
+  if (authenticated && role === "bus" && features && !features.busTracking) {
+    return <BusTrackingOffScreen />;
+  }
 
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
-      {authenticated ? (
+      {authenticated && role === "bus" ? (
+        // ─── Bus login: tracking only. The API refuses every other endpoint
+        // for this account, so no parent route is registered. ───────────────
+        <Stack.Group>
+          <Stack.Screen name="BusTrip" component={BusTripScreen} />
+          <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
+        </Stack.Group>
+      ) : authenticated && role === "student" ? (
+        // ─── Student app: its own tabs and screens, no parent routes ───────
+        <Stack.Screen name="Student" component={StudentNavigator} />
+      ) : authenticated ? (
         // ─── Authenticated: main app + every nested screen ─────────────────
         <Stack.Group>
           <Stack.Screen name="Main" component={TabNavigator} />
@@ -72,6 +206,42 @@ export default function RootNavigator() {
           <Stack.Screen
             name="GateRequestDetails"
             component={GateRequestDetailsScreen}
+          />
+          {FeatureFlags.homeLocation ? (
+            <>
+              <Stack.Screen name="HomeLocation" component={GatedHomeLocationScreen} />
+              <Stack.Screen
+                name="HomeLocationDetails"
+                component={GatedHomeLocationDetailsScreen}
+              />
+              <Stack.Screen
+                name="HomeLocationPicker"
+                component={GatedHomeLocationPickerScreen}
+                // The map pans horizontally; an edge swipe would fight it.
+                options={{ gestureEnabled: false }}
+              />
+            </>
+          ) : null}
+          {FeatureFlags.busTracking ? (
+            <Stack.Screen name="BusTracking" component={GatedBusTrackingScreen} />
+          ) : null}
+          <Stack.Screen name="ParentsEvenings" component={GatedParentsEvenings} />
+          <Stack.Screen
+            name="ParentsEveningTeachers"
+            component={GatedParentsEveningTeachers}
+          />
+          <Stack.Screen
+            name="ParentsEveningBookings"
+            component={GatedParentsEveningBookings}
+          />
+          <Stack.Screen
+            name="CounsellorAppointments"
+            component={GatedCounsellorAppointments}
+          />
+          <Stack.Screen name="CounsellorBook" component={GatedCounsellorBook} />
+          <Stack.Screen
+            name="CounsellorAppointmentDetail"
+            component={GatedCounsellorAppointmentDetail}
           />
           <Stack.Screen name="StudentProfile" component={StudentProfileScreen} />
           <Stack.Screen name="Reports" component={ReportsScreen} />

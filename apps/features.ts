@@ -23,6 +23,41 @@ export interface AppFeatures {
    * stays either way.
    */
   gateRequestsTab: boolean;
+  /**
+   * Home location (bus tracking, step 1): the Account row and screens where a
+   * parent pins the child's home once and later requests changes. Needs a
+   * dev/production build that includes MapLibre and expo-location.
+   */
+  homeLocation: boolean;
+  /**
+   * Live bus tracking: the parent "Bus" screen, bus-near notifications, and
+   * the bus phone's tracking mode (a login of type "Bus"). Off: bus logins are
+   * refused like any other unsupported account type. Needs a dev/production
+   * build with expo-task-manager and background location.
+   */
+  busTracking: boolean;
+  /**
+   * Parents' Evening booking: the More-menu and Account entries, the
+   * quick action and opening type-30 notifications. The screens stay
+   * registered either way.
+   */
+  parentsEvening: boolean;
+  /**
+   * Whether student accounts may sign in and get the student app. Off: a
+   * student login is refused with the "account type" message, as today.
+   */
+  studentApp: boolean;
+  /**
+   * Safe Space (student wellbeing cases) inside the student app. Needs its
+   * backend — see docs/student-app-plan.md.
+   */
+  safeSpace: boolean;
+  /**
+   * Counsellor appointments (parent side): the More-menu and Account entries,
+   * the quick action and opening type-30 notifications. Also needs the
+   * school's `wellbeing` switch. The screens stay registered either way.
+   */
+  counsellorAppointments: boolean;
   /** Payment methods offered on the Payment Details screen. */
   paymentMethods: {
     applePay: boolean;
@@ -40,6 +75,16 @@ export const DEFAULT_FEATURES: AppFeatures = {
   chatTab: false,
   requestsTab: true,
   gateRequestsTab: true,
+  homeLocation: false,
+  // Off until the backend (feature/bus-trip-tracking) ships; try it locally
+  // with EXPO_PUBLIC_ENABLE_BUS_TRACKING=1 (and EXPO_PUBLIC_BUS_TRACKING_MOCK=1).
+  busTracking: false,
+  parentsEvening: true,
+  // Both stay off until their backend ships; try them locally with
+  // EXPO_PUBLIC_ENABLE_STUDENT_APP=1 / EXPO_PUBLIC_ENABLE_SAFE_SPACE=1.
+  studentApp: false,
+  safeSpace: false,
+  counsellorAppointments: true,
   paymentMethods: {
     // InstaPay -> POST /student-payments/online (proof upload, starts Pending).
     // Wallet   -> POST /student-payments/wallet (completes immediately).

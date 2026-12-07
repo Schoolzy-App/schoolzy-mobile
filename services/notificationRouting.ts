@@ -1,6 +1,12 @@
+import { checkBusTrackingEnabled } from "@/hooks/useBusTrackingFeature";
+import { checkHomeLocationEnabled } from "@/hooks/useHomeLocationFeature";
+import { FeatureFlags } from "@/constants/featureFlags";
+import { ensureFeatures, getKnownFeatures } from "@/hooks/queries/useFeatures";
+import { isSafeSpaceEnabled } from "@/hooks/useStudentFeatures";
+import { isCounsellorAppointmentsEnabled } from "@/hooks/queries/useCounsellorAppointments";
 import { newslettersApi, studentsApi } from "@/services/api";
 import { selectStudentReports } from "@/services/mappers";
-import { NotificationType } from "@/types/api";
+import { NotificationType, type AppRole } from "@/types/api";
 import { createLogger } from "@/utils/logger";
 
 const log = createLogger("notification:route");
@@ -21,6 +27,19 @@ const REPORT_CATEGORY: Partial<Record<number, number>> = {
   [NotificationType.MonthlyExamReport]: 7,
   [NotificationType.StudentDynamicReport]: 8,
 };
+
+/** The parent's Home tab: where a notification of a switched-off module lands. */
+const PARENT_HOME: NotificationDestination = { screen: "Main", params: { screen: "Home" } };
+/**
+ * Parents' Evening is on in this build and the school has it switched on.
+ * Non-hook twin of the screens' check. A cold-start tap can arrive before
+ * the switches are read, so they're fetched then; unknown counts as off.
+ */
+async function isParentsEveningEnabled(): Promise<boolean> {
+  if (!FeatureFlags.parentsEvening) return false;
+  const features = getKnownFeatures() ?? (await ensureFeatures());
+  return features?.parentsEvening === true;
+}
 
 const BY_NAME = NotificationType as Record<string, number>;
 
@@ -54,17 +73,75 @@ async function findReport(reportId: number, category: number) {
   return null;
 }
 
+const studentTab = (screen: "StudentTodo" | "StudentTimetable") => ({
+  screen: "StudentMain",
+  params: { screen },
+});
+
+/**
+ * The student app's destinations. Only screens in `StudentNavigator` — the
+ * parent screens aren't mounted for a student, and the parent API refuses a
+ * student token, so nothing here calls it. The types a student receives are
+ * listed in Schoolzy-LMS `docs/mobile-api/student-portal-endpoints.md`.
+ *
+ * Homework and exams open the To-do tab until phases 2 and 3 add their own
+ * screens; then they open the record by `referenceId`.
+ */
+function resolveStudentNotification(
+  kind: number | null,
+  id: number | null,
+): NotificationDestination | null {
+  switch (kind) {
+    case NotificationType.Homework:
+      return id !== null ? { screen: "StudentHomework", params: { id } } : { screen: "StudentHomeworks" };
+    case NotificationType.Exam:
+      return id !== null ? { screen: "StudentExam", params: { id } } : { screen: "StudentExams" };
+
+    // A class meeting published or updated; it may since have been cancelled,
+    // which its page shows.
+    case NotificationType.Meeting:
+      return id !== null
+        ? { screen: "StudentClassMeeting", params: { id } }
+        : { screen: "StudentClassMeetings" };
+
+    // The class timetable was (re)published: the week view.
+    case NotificationType.Timetable:
+      return studentTab("StudentTimetable");
+
+    case NotificationType.SafeSpaceReply:
+      // Switched off by the school: open Home rather than a screen that's gone.
+      if (!isSafeSpaceEnabled()) return { screen: "StudentMain", params: { screen: "StudentHome" } };
+      return id !== null
+        ? { screen: "SafeSpaceCase", params: { caseId: id } }
+        : { screen: "SafeSpace" };
+
+    // A counsellor appointment booked or answered. The student app has no
+    // booking screen yet, so it opens Safe Space, where they talk to the school.
+    case NotificationType.Wellbeing:
+      return isSafeSpaceEnabled() ? { screen: "SafeSpace" } : null;
+
+    // General notices have nowhere to go; the inbox row is the message.
+    default:
+      return null;
+  }
+}
+
 /**
  * Where tapping a notification should go — the specific record when the
- * notification names one, its list otherwise, or nowhere (null).
+ * notification names one, its list otherwise, or nowhere (null). `role` is
+ * the app the user is in: each has its own screens and API.
  */
 export async function resolveNotification(
   type: number | string | null | undefined,
   referenceId: number | string | null | undefined,
+  role: AppRole | null = "parent",
 ): Promise<NotificationDestination | null> {
   const kind = toNotificationType(type);
   const id = referenceId == null || referenceId === "" ? null : Number(referenceId);
   const hasId = id !== null && !Number.isNaN(id) && id > 0;
+
+  if (role === "student") return resolveStudentNotification(kind, hasId ? id : null);
+  if (role !== "parent") return null;
 
   try {
     // ── Reports: clinic, monthly, dynamic, admin forms ────────────────
@@ -122,6 +199,41 @@ export async function resolveNotification(
 
       case NotificationType.GateRequestSubmitted:
         return null;
+
+      // Approved / rejected / replaced by the school. referenceId is the
+      // studentId. When the build lacks the module or the school switched
+      // it off, the parent lands on Home instead of a dead screen.
+      case NotificationType.HomeLocation:
+        if (!(await checkHomeLocationEnabled())) return PARENT_HOME;
+        return hasId
+          ? { screen: "HomeLocationDetails", params: { studentId: id } }
+          : { screen: "HomeLocation" };
+
+      // "Bus is near" (pickup or drop-off). referenceId is the studentId.
+      case NotificationType.BusNear:
+      case NotificationType.BusStop:
+        if (!(await checkBusTrackingEnabled())) return PARENT_HOME;
+        return hasId
+          ? { screen: "BusTracking", params: { studentId: id } }
+          : { screen: "BusTracking" };
+      // The reference is a booking id, or an evening id for "booking open",
+      // and nothing says which: the list covers both.
+      case NotificationType.ParentEvening:
+        // Switched off (build or school): open Home rather than a screen
+        // that answers "turned off".
+        return (await isParentsEveningEnabled())
+          ? { screen: "ParentsEvenings" }
+          : { screen: "Main", params: { screen: "Home" } };
+
+      // A parent's counsellor appointment (booked or answered). The
+      // reference is the appointment id but the route also needs the child,
+      // which the notification doesn't carry: the list covers it.
+      case NotificationType.Wellbeing:
+        // Switched off (build or school): open Home rather than a screen
+        // that answers "turned off".
+        return (await isCounsellorAppointmentsEnabled())
+          ? { screen: "CounsellorAppointments" }
+          : { screen: "Main", params: { screen: "Home" } };
 
       // Exams, homework, timetable, meetings and general notices name no
       // student, so there's no screen they can open on their own.
