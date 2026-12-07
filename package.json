@@ -6,12 +6,14 @@
     "start": "expo start",
     "add-app": "node ./scripts/add-app.js",
     "android": "expo run:android",
-    "ios": "expo run:ios"
+    "ios": "expo run:ios",
+    "postinstall": "patch-package"
   },
   "dependencies": {
     "@expo/metro-runtime": "~55.0.11",
     "@expo/vector-icons": "^15.0.3",
     "@maplibre/maplibre-react-native": "^11.5.1",
+    "@microsoft/signalr": "^11.0.0",
     "@react-native-firebase/app": "^26.3.3",
     "@react-native-firebase/messaging": "^26.3.3",
     "@react-navigation/bottom-tabs": "^7.15.7",
@@ -26,12 +28,14 @@
     "expo-device": "~55.0.21",
     "expo-font": "~55.0.4",
     "expo-image-picker": "~55.0.20",
+    "expo-keep-awake": "~55.0.8",
     "expo-local-authentication": "~55.0.8",
     "expo-location": "~55.1.15",
     "expo-secure-store": "~55.0.8",
     "expo-splash-screen": "~55.0.10",
     "expo-status-bar": "~55.0.4",
     "expo-system-ui": "~55.0.9",
+    "expo-task-manager": "~55.0.20",
     "expo-updates": "~55.0.22",
     "phosphor-react-native": "^3.0.6",
     "react": "19.2.0",
@@ -57,8 +61,19 @@
     "eslint-import-resolver-typescript": "^4.4.4",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.0.1",
+    "patch-package": "^8.0.0",
     "react-native-svg-transformer": "^1.5.3",
     "typescript": "~5.9.2"
   },
-  "private": true
+  "private": true,
+  "expo": {
+    "autolinking": {
+      "android": {
+        "buildFromSource": [
+          "unimodules-app-loader",
+          "expo-task-manager"
+        ]
+      }
+    }
+  }
 }

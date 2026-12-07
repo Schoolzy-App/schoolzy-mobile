@@ -1,3 +1,4 @@
+import { checkBusTrackingEnabled } from "@/hooks/useBusTrackingFeature";
 import { checkHomeLocationEnabled } from "@/hooks/useHomeLocationFeature";
 import { newslettersApi, studentsApi } from "@/services/api";
 import { selectStudentReports } from "@/services/mappers";
@@ -135,6 +136,14 @@ export async function resolveNotification(
         return hasId
           ? { screen: "HomeLocationDetails", params: { studentId: id } }
           : { screen: "HomeLocation" };
+
+      // "Bus is near" (pickup or drop-off). referenceId is the studentId.
+      case NotificationType.BusNear:
+      case NotificationType.BusStop:
+        if (!(await checkBusTrackingEnabled())) return PARENT_HOME;
+        return hasId
+          ? { screen: "BusTracking", params: { studentId: id } }
+          : { screen: "BusTracking" };
 
       // Exams, homework, timetable, meetings and general notices name no
       // student, so there's no screen they can open on their own.

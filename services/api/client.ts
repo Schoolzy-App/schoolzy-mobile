@@ -145,7 +145,19 @@ async function refreshTokens(): Promise<AuthTokens | null> {
 
     await tokenStorage.save(tokens);
     return tokens;
-  } catch {
+  } catch (error) {
+    // The school switched the account's module off (a bus phone while bus
+    // tracking is off): the session isn't wrong, so it isn't signed out. The
+    // switches are re-read and the module's "turned off" screen takes over.
+    const response = axios.isAxiosError(error) ? error.response : undefined;
+    const envelope = response?.data as Partial<ApiResponse<unknown>> | undefined;
+    if (response?.status === 403 && envelope?.errors?.includes(FEATURE_DISABLED_ERROR)) {
+      const feature =
+        (envelope.data as { feature?: string } | null | undefined)?.feature ?? "unknown";
+      log.warn(`token refresh refused: feature "${feature}" is turned off by the school`);
+      onFeatureDisabled?.(feature);
+      throw new ApiError(FEATURE_DISABLED_MESSAGE, 403, envelope.errors, false, feature);
+    }
     return null;
   }
 }
@@ -258,8 +270,12 @@ api.interceptors.response.use(
       log.warn("401 — attempting token refresh");
 
       refreshPromise = refreshPromise ?? refreshTokens();
-      const tokens = await refreshPromise;
-      refreshPromise = null;
+      let tokens: AuthTokens | null;
+      try {
+        tokens = await refreshPromise;
+      } finally {
+        refreshPromise = null;
+      }
 
       if (tokens?.accessToken) {
         log.info("token refreshed, retrying original request");
