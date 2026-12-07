@@ -4,7 +4,8 @@ import { FeatureFlags } from "@/constants/featureFlags";
 import { ensureFeatures, getKnownFeatures } from "@/hooks/queries/useFeatures";
 import { isSafeSpaceEnabled } from "@/hooks/useStudentFeatures";
 import { isCounsellorAppointmentsEnabled } from "@/hooks/queries/useCounsellorAppointments";
-import { newslettersApi, studentsApi } from "@/services/api";
+import { isBehaviourEnabled } from "@/hooks/useBehaviourFeature";
+import { behaviourApi, newslettersApi, studentsApi } from "@/services/api";
 import { selectStudentReports } from "@/services/mappers";
 import { NotificationType, type AppRole } from "@/types/api";
 import { createLogger } from "@/utils/logger";
@@ -126,6 +127,95 @@ function resolveStudentNotification(
   }
 }
 
+/** "/Parent/Behaviour?studentSeasonId=4521" → 4521. */
+function seasonFromUrl(actionUrl?: string | null): number | null {
+  const match = actionUrl?.match(/[?&]studentSeasonId=(\d+)/i);
+  return match ? Number(match[1]) : null;
+}
+
+/** "/Parent/NewsletterReport/ShowReport/3301" → 3301. */
+function reportFromUrl(actionUrl?: string | null): number | null {
+  const match = actionUrl?.match(/\/NewsletterReport\/ShowReport\/(\d+)/i);
+  return match ? Number(match[1]) : null;
+}
+
+async function reportPdf(reportId: number, studentSeasonId?: number) {
+  return {
+    screen: "Pdf",
+    params: {
+      title: "Report",
+      uri:
+        studentSeasonId != null
+          ? studentsApi.getReportFileUrl(studentSeasonId, reportId)
+          : studentsApi.getReportFileUrlById(reportId),
+      headers: await studentsApi.getReportFileHeaders(),
+      kind: "pdf",
+    },
+  } satisfies NotificationDestination;
+}
+
+/**
+ * A Behaviour notification (25) is about points or an escalation
+ * (referenceId = the child's studentSeasonId) or a certificate (the
+ * StudentReport id).
+ *
+ * The URL names the child or the report when the server sends it. Without
+ * it, an id that is one of the children's seasons opens that child; otherwise
+ * each child's summary is checked: a certificate with that report id opens the
+ * PDF, a recent entry with that id opens that child. A parent with one child
+ * lands on that child's screen whatever the id was.
+ */
+async function resolveBehaviour(
+  id: number | null,
+  actionUrl?: string | null,
+): Promise<NotificationDestination | null> {
+  const reportId = reportFromUrl(actionUrl);
+  if (reportId) return reportPdf(reportId);
+
+  const fromUrl = seasonFromUrl(actionUrl);
+  if (fromUrl) return { screen: "Behaviour", params: { studentSeasonId: fromUrl } };
+
+  const students = await studentsApi.list();
+  if (id !== null) {
+    const child = students.find((s) => s.studentSeasonId === id);
+    if (child) {
+      return {
+        screen: "Behaviour",
+        params: { studentSeasonId: child.studentSeasonId, studentName: child.name ?? undefined },
+      };
+    }
+    for (const student of students) {
+      try {
+        const summary = await behaviourApi.student(student.studentSeasonId);
+        const certificate = summary.certificates?.find((c) => c.studentReportId === id);
+        if (certificate) return reportPdf(id, student.studentSeasonId);
+        if (summary.items?.some((item) => item.id === id)) {
+          return {
+            screen: "Behaviour",
+            params: {
+              studentSeasonId: student.studentSeasonId,
+              studentName: student.name ?? undefined,
+            },
+          };
+        }
+      } catch {
+        // Not readable for this child; try the next.
+      }
+    }
+  }
+
+  if (students.length === 1) {
+    return {
+      screen: "Behaviour",
+      params: {
+        studentSeasonId: students[0].studentSeasonId,
+        studentName: students[0].name ?? undefined,
+      },
+    };
+  }
+  return null;
+}
+
 /**
  * Where tapping a notification should go — the specific record when the
  * notification names one, its list otherwise, or nowhere (null). `role` is
@@ -135,6 +225,8 @@ export async function resolveNotification(
   type: number | string | null | undefined,
   referenceId: number | string | null | undefined,
   role: AppRole | null = "parent",
+  /** Optional web route; only Behaviour reads it today. */
+  actionUrl?: string | null,
 ): Promise<NotificationDestination | null> {
   const kind = toNotificationType(type);
   const id = referenceId == null || referenceId === "" ? null : Number(referenceId);
@@ -152,15 +244,7 @@ export async function resolveNotification(
       if (found) return { screen: "ReportDetail", params: found };
       // Not in any child's list (a relative's account, or since removed):
       // the file itself opens by report id alone.
-      return {
-        screen: "Pdf",
-        params: {
-          title: "Report",
-          uri: studentsApi.getReportFileUrlById(id),
-          headers: await studentsApi.getReportFileHeaders(),
-          kind: "pdf",
-        },
-      };
+      return reportPdf(id);
     }
 
     switch (kind) {
@@ -234,6 +318,17 @@ export async function resolveNotification(
         return (await isCounsellorAppointmentsEnabled())
           ? { screen: "CounsellorAppointments" }
           : { screen: "Main", params: { screen: "Home" } };
+      case NotificationType.Behaviour:
+        // Switched off (by the app or the school): open Home rather than a
+        // screen that's gone. A cold-start tap may arrive before the switches
+        // are known, so make sure they are first.
+        await ensureFeatures();
+        if (!isBehaviourEnabled()) return { screen: "Main", params: { screen: "Home" } };
+        return resolveBehaviour(hasId ? id : null, actionUrl);
+
+      // Staff-only; a parent has nowhere to go.
+      case NotificationType.BehaviourAlert:
+        return null;
 
       // Exams, homework, timetable, meetings and general notices name no
       // student, so there's no screen they can open on their own.

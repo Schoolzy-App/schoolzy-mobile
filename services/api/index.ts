@@ -35,4 +35,5 @@ export {
   SAFE_SPACE_MAX_TEXT_LENGTH,
 } from "./safeSpace";
 export { studentSelfApi } from "./studentSelf";
+export { behaviourApi, BEHAVIOUR_PAGE_SIZE } from "./behaviour";
 export { featuresApi } from "./features";

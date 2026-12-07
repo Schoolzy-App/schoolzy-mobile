@@ -3,6 +3,7 @@ import { useNavigation } from "@react-navigation/native";
 import React, { FC, useContext } from "react";
 import {
   Pressable,
+  RefreshControlProps,
   ScrollView,
   StyleProp,
   StyleSheet,
@@ -48,6 +49,8 @@ type ScreenTemplateProps = {
   /** Tab roots have nowhere to go back to: show no back button. */
   hideBack?: boolean;
   bottomContent?: React.ReactNode;
+  /** Pull-to-refresh. The page bounces only when one is given. */
+  refreshControl?: React.ReactElement<RefreshControlProps>;
 };
 
 const ScreenTemplate: FC<ScreenTemplateProps> = ({
@@ -64,6 +67,7 @@ const ScreenTemplate: FC<ScreenTemplateProps> = ({
   onBack,
   hideBack = false,
   bottomContent,
+  refreshControl,
 }) => {
   const insets = useSafeAreaInsets();
   const styles = useStyles(createStyles);
@@ -157,7 +161,8 @@ const ScreenTemplate: FC<ScreenTemplateProps> = ({
           { paddingBottom: bottomClearance },
           contentStyle,
         ]}
-        bounces={false}
+        bounces={!!refreshControl}
+        refreshControl={refreshControl}
         showsVerticalScrollIndicator={false}
       >
         {scrollHeader ? header : null}

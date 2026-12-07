@@ -7,7 +7,7 @@ import { formatSchoolDate } from "@/components/student/ClassroomParts";
 import { QueryState, ScreenTemplate, Text } from "@/components/ui";
 import { Palette, Radius, Shadow, Spacing } from "@/constants/tokens";
 import { useTheme } from "@/contexts/ThemeContext";
-import { useStudentBehaviour } from "@/hooks";
+import { useStudentAppBehaviour } from "@/hooks";
 import type { StudentSelfBehaviourDto, StudentSelfBehaviourItemDto } from "@/types/api";
 
 import { LoadMore } from "./StudentAttendanceScreen";
@@ -28,7 +28,7 @@ const validColour = (c: string | null | undefined) =>
  * school has Behaviour on.
  */
 export default function StudentBehaviourScreen() {
-  const query = useStudentBehaviour();
+  const query = useStudentAppBehaviour();
   const first = query.data?.pages[0];
   const items = query.data?.pages.flatMap((p) => p.items ?? []) ?? [];
 

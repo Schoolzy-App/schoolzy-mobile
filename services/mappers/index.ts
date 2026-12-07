@@ -217,3 +217,15 @@ export {
   localTimePart,
 } from "./counsellorAppointments";
 export type { CounsellorTone } from "./counsellorAppointments";
+export {
+  DEFAULT_HOUSE_COLOUR,
+  nextBehaviourPage,
+  selectStudentBehaviour,
+  toBehaviourEntry,
+} from "./behaviour";
+export type {
+  BehaviourCertificate,
+  BehaviourEntry,
+  BehaviourHouse,
+  StudentBehaviour,
+} from "./behaviour";

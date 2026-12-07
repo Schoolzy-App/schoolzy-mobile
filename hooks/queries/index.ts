@@ -141,7 +141,7 @@ export {
   useStudentClassMeetings,
   useStudentClassMeeting,
   useStudentMaterials,
-  useStudentBehaviour,
+  useStudentBehaviour as useStudentAppBehaviour,
   useStudentHomeworks,
   useStudentHomework,
   useStudentHomeworkGrade,
@@ -170,3 +170,8 @@ export {
   useBookCounsellorAppointment,
   useCancelCounsellorAppointment,
 } from "./useCounsellorAppointments";
+export {
+  useStudentBehaviour,
+  useBehaviourNotificationSetting,
+  useSaveBehaviourNotificationSetting,
+} from "./useBehaviour";

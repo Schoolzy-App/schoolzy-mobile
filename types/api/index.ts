@@ -32,5 +32,6 @@ export * from "./studentBehaviour";
 export * from "./studentHomework";
 export * from "./studentExams";
 export * from "./studentSelfTests";
+export * from "./behaviour";
 export * from "./features";
 export * from "./counsellorAppointments";

@@ -48,6 +48,13 @@ function invalidateFor(message: PushMessage) {
     queryClient.invalidateQueries({ queryKey: queryKeys.homeLocation.all });
   } else if (kind === NotificationType.BusNear || kind === NotificationType.BusStop) {
     queryClient.invalidateQueries({ queryKey: queryKeys.busTracking.parent() });
+  } else if (
+    kind === NotificationType.Behaviour ||
+    kind === NotificationType.BehaviourAlert
+  ) {
+    // Behaviour lives under `students` (refreshed below for every type); a
+    // certificate is also a published report, so newsletters go stale too.
+    queryClient.invalidateQueries({ queryKey: queryKeys.newsletters.all });
   } else if (type.includes("newsletter") || type.includes("report")) {
     // A published report shows up in both places.
     queryClient.invalidateQueries({ queryKey: queryKeys.newsletters.all });
@@ -91,6 +98,7 @@ export function usePushNotifications() {
         message.data.type,
         message.data.referenceId,
         role,
+        message.data.actionUrl,
       );
       if (!destination) {
         log.warn(

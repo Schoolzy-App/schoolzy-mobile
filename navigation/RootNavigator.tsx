@@ -8,6 +8,7 @@ import type { RootStackParamList, RootStackScreenProps } from "./types";
 
 import { FeatureGate } from "@/components/FeatureOffState";
 import { useAuth } from "@/contexts/AuthContext";
+import { behaviourStrings } from "@/i18n/behaviour";
 import AddComplaintScreen from "@/screens/main/AddComplaintScreen";
 import AddRelativeScreen from "@/screens/main/AddRelativeScreen";
 import EditParentInfoScreen from "@/screens/main/EditParentInfoScreen";
@@ -36,6 +37,7 @@ import CounsellorBookScreen from "@/screens/main/CounsellorBookScreen";
 import ComplaintDetailsScreen from "@/screens/main/ComplaintDetailsScreen";
 import ComplaintsScreen from "@/screens/main/ComplaintsScreen";
 import AgendaScreen from "@/screens/main/AgendaScreen";
+import BehaviourScreen from "@/screens/main/BehaviourScreen";
 import ChangePasswordScreen from "@/screens/main/ChangePasswordScreen";
 import ConfirmDepositScreen from "@/screens/main/ConfirmDepositScreen";
 import FinancesScreen from "@/screens/main/FinancesScreen";
@@ -155,6 +157,19 @@ function GatedCounsellorAppointmentDetail(
   );
 }
 
+/**
+ * Behaviour is registered without a check so an old link or notification
+ * still lands somewhere; when the school has it off that's the "turned off"
+ * state rather than the screen.
+ */
+function GatedBehaviourScreen(props: RootStackScreenProps<"Behaviour">) {
+  return (
+    <FeatureGate feature="behaviour" title={behaviourStrings().module} onBack={props.navigation.goBack}>
+      <BehaviourScreen {...props} />
+    </FeatureGate>
+  );
+}
+
 export default function RootNavigator() {
   const { authenticated, role } = useAuth();
   const { data: features } = useFeatures();
@@ -251,6 +266,7 @@ export default function RootNavigator() {
           <Stack.Screen name="Timesheet" component={TimesheetScreen} />
           <Stack.Screen name="Meals" component={MealsScreen} />
           <Stack.Screen name="Finances" component={FinancesScreen} />
+          <Stack.Screen name="Behaviour" component={GatedBehaviourScreen} />
           <Stack.Screen name="PaymentDetails" component={PaymentDetailsScreen} />
           <Stack.Screen name="ConfirmDeposit" component={ConfirmDepositScreen} />
           <Stack.Screen name="Pdf" component={PdfScreen} />

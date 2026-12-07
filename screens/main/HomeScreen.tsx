@@ -30,6 +30,7 @@ import {
   useServerFeature,
   useStyles,
 } from "@/hooks";
+import { BEHAVIOUR_CODES, useBehaviourEnabled } from "@/hooks/useBehaviourFeature";
 import type { RootStackParamList } from "@/navigation/types";
 import {
   isQuickActionsCleared,
@@ -103,14 +104,18 @@ export default function HomeScreen() {
   // Counsellor appointments need the build flag and the school's Wellbeing
   // switch; while off, their quick action is hidden the same way.
   const counsellorOn = useCounsellorAppointmentsEnabled();
+  // Behaviour switched off (by the app or the school): leave its actions and
+  // tiles out too.
+  const behaviourEnabled = useBehaviourEnabled();
   const quickActions = useMemo(
     () =>
       (data?.quickActions ?? []).filter(
         (action) =>
           (parentsEveningOn || !PARENTS_EVENING_CODES.has(action.code)) &&
-          (counsellorOn || !COUNSELLOR_CODES.has(action.code)),
+          (counsellorOn || !COUNSELLOR_CODES.has(action.code)) &&
+          (behaviourEnabled || !BEHAVIOUR_CODES.has(action.code)),
       ),
-    [data?.quickActions, parentsEveningOn, counsellorOn],
+    [data?.quickActions, parentsEveningOn, counsellorOn, behaviourEnabled],
   );
   // While off, its alerts, tiles and upcoming rows (and the counts they
   // carry) are hidden too, not just made inert.
@@ -123,12 +128,24 @@ export default function HomeScreen() {
     [data?.attention, parentsEveningOn],
   );
   const glance = useMemo(
-    () => (data?.glance ?? []).filter((tile) => parentsEveningOn || !isParentsEveningItem(tile)),
-    [data?.glance, parentsEveningOn],
+    () =>
+      (data?.glance ?? []).filter(
+        (tile) =>
+          (parentsEveningOn || !isParentsEveningItem(tile)) &&
+          (behaviourEnabled || !BEHAVIOUR_CODES.has(tile.code)),
+      ),
+    [data?.glance, parentsEveningOn, behaviourEnabled],
   );
   const upcoming = useMemo(
     () => (data?.upcoming ?? []).filter((item) => parentsEveningOn || !isParentsEveningItem(item)),
     [data?.upcoming, parentsEveningOn],
+  );
+  const today = useMemo(
+    () =>
+      (data?.today ?? []).filter(
+        (tile) => behaviourEnabled || !BEHAVIOUR_CODES.has(tile.code),
+      ),
+    [data?.today, behaviourEnabled],
   );
 
   const [editing, setEditing] = useState(false);
@@ -223,6 +240,15 @@ export default function HomeScreen() {
         case "timesheet":
           navigation.navigate("Timesheet", params);
           return;
+        case "behaviour":
+        case "behavior":
+        case "house-points":
+          if (behaviourEnabled) {
+            navigation.navigate("Behaviour", params);
+            return;
+          }
+        // Switched off for this app: land on the profile like any unknown code.
+        // falls through
         default:
           // Unknown code: the student profile is the safe landing place.
           navigation.navigate("StudentProfile", {
@@ -234,7 +260,7 @@ export default function HomeScreen() {
           });
       }
     },
-    [navigation],
+    [navigation, behaviourEnabled],
   );
 
   const openForParent = useCallback(
@@ -361,9 +387,10 @@ export default function HomeScreen() {
       await setQuickActionsCleared(items.length === 0);
       setCleared(items.length === 0);
 
-      // While Parents' Evening or Counsellor is switched off, its actions are
-      // hidden from the editor, not removed: keep any the parent had pinned at
-      // the end, so they come back when the school switches it on again.
+      // While Parents' Evening, Counsellor or Behaviour is switched off, its
+      // actions are hidden from the editor, not removed: keep any the parent
+      // had pinned at the end, so they come back when the school switches it
+      // on again.
       const hidden =
         items.length === 0
           ? []
@@ -371,7 +398,8 @@ export default function HomeScreen() {
               .filter(
                 (action) =>
                   (!parentsEveningOn && PARENTS_EVENING_CODES.has(action.code)) ||
-                  (!counsellorOn && COUNSELLOR_CODES.has(action.code)),
+                  (!counsellorOn && COUNSELLOR_CODES.has(action.code)) ||
+                  (!behaviourEnabled && BEHAVIOUR_CODES.has(action.code)),
               )
               .map((action) => ({
                 code: action.code,
@@ -393,7 +421,13 @@ export default function HomeScreen() {
       }
       setEditing(false);
     },
-    [saveQuickActions, parentsEveningOn, counsellorOn, data?.quickActions],
+    [
+      saveQuickActions,
+      parentsEveningOn,
+      counsellorOn,
+      behaviourEnabled,
+      data?.quickActions,
+    ],
   );
 
   const handleResetActions = useCallback(async () => {
@@ -489,7 +523,7 @@ export default function HomeScreen() {
               />
 
               <TodayList
-                tiles={data.today}
+                tiles={today}
                 date={data.todayDate}
                 onSelect={handleTile}
               />

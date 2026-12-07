@@ -60,7 +60,12 @@ export default function NotificationScreen({ navigation }: Props) {
       if (item.unread) markRead(item.notificationId);
 
       // Both apps mount this inbox; each opens only its own screens.
-      const destination = await resolveNotification(item.type, item.referenceId, role ?? "parent");
+      const destination = await resolveNotification(
+        item.type,
+        item.referenceId,
+        role ?? "parent",
+        item.actionUrl,
+      );
       if (!destination) return;
 
       const navigate = navigation.navigate as (
