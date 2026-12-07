@@ -148,9 +148,9 @@ const configs: Record<string, ExpoConfig> = {
         'expo-image-picker',
         {
           photosPermission:
-            'Allow $(PRODUCT_NAME) to access your photos so you can attach a deposit screenshot or wellness documents.',
+            'Allow $(PRODUCT_NAME) to access your photos so you can attach a deposit screenshot, wellness documents or homework answers.',
           cameraPermission:
-            'Allow $(PRODUCT_NAME) to use the camera to capture a deposit screenshot.',
+            'Allow $(PRODUCT_NAME) to use the camera to capture a deposit screenshot or a photo of your homework.',
         },
       ],
     ],
@@ -250,9 +250,9 @@ const configs: Record<string, ExpoConfig> = {
         'expo-image-picker',
         {
           photosPermission:
-            'Allow $(PRODUCT_NAME) to access your photos so you can attach a deposit screenshot or wellness documents.',
+            'Allow $(PRODUCT_NAME) to access your photos so you can attach a deposit screenshot, wellness documents or homework answers.',
           cameraPermission:
-            'Allow $(PRODUCT_NAME) to use the camera to capture a deposit screenshot.',
+            'Allow $(PRODUCT_NAME) to use the camera to capture a deposit screenshot or a photo of your homework.',
         },
       ],
     ],
@@ -365,9 +365,9 @@ const configs: Record<string, ExpoConfig> = {
         'expo-image-picker',
         {
           photosPermission:
-            'Allow $(PRODUCT_NAME) to access your photos so you can attach a deposit screenshot or wellness documents.',
+            'Allow $(PRODUCT_NAME) to access your photos so you can attach a deposit screenshot, wellness documents or homework answers.',
           cameraPermission:
-            'Allow $(PRODUCT_NAME) to use the camera to capture a deposit screenshot.',
+            'Allow $(PRODUCT_NAME) to use the camera to capture a deposit screenshot or a photo of your homework.',
         },
       ],
     ],
