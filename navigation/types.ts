@@ -212,6 +212,13 @@ export type RootStackParamList = {
   GateRequests: undefined;
   AddGateRequest: undefined;
   GateRequestDetails: { requestId: number };
+  HomeLocation: undefined;
+  HomeLocationDetails: { studentId: number };
+  HomeLocationPicker: { studentId: number; mode: "set" | "change" };
+  /** Parent: a child's bus, live. `studentId` preselects that child. */
+  BusTracking: { studentId?: number } | undefined;
+  /** Bus login: the only screen of the bus tracking mode. */
+  BusTrip: undefined;
   StudentProfile: StudentProfileParams;
   Reports: ReportsParams;
   Wellness: WellnessParams;

@@ -14,6 +14,17 @@ import AddRequestScreen from "@/screens/main/AddRequestScreen";
 import AddGateRequestScreen from "@/screens/main/AddGateRequestScreen";
 import GateRequestDetailsScreen from "@/screens/main/GateRequestDetailsScreen";
 import GateRequestsScreen from "@/screens/main/GateRequestsScreen";
+import HomeLocationDetailsScreen from "@/screens/main/HomeLocationDetailsScreen";
+import HomeLocationPickerScreen from "@/screens/main/HomeLocationPickerScreen";
+import HomeLocationScreen from "@/screens/main/HomeLocationScreen";
+import BusTrackingScreen from "@/screens/main/BusTrackingScreen";
+import BusTrackingOffScreen from "@/screens/bus/BusTrackingOffScreen";
+import BusTripScreen from "@/screens/bus/BusTripScreen";
+import { B as BusStrings } from "@/components/busTracking/strings";
+import { useFeatures } from "@/hooks/queries/useFeatures";
+import { FeatureFlags } from "@/constants/featureFlags";
+import { S as HomeLocationStrings } from "@/components/homeLocation/strings";
+import { withFeatureGate } from "@/components/withFeatureGate";
 import ComplaintDetailsScreen from "@/screens/main/ComplaintDetailsScreen";
 import ComplaintsScreen from "@/screens/main/ComplaintsScreen";
 import AgendaScreen from "@/screens/main/AgendaScreen";
@@ -38,12 +49,50 @@ import RequestScreen from "../screens/main/RequestScreen";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+// Registered on the build flag alone so an old link or notification still
+// lands somewhere; the school's `homeLocation` switch is checked inside.
+const GatedHomeLocationScreen = withFeatureGate(
+  HomeLocationScreen,
+  "homeLocation",
+  HomeLocationStrings.title,
+);
+const GatedHomeLocationDetailsScreen = withFeatureGate(
+  HomeLocationDetailsScreen,
+  "homeLocation",
+  HomeLocationStrings.title,
+);
+const GatedHomeLocationPickerScreen = withFeatureGate(
+  HomeLocationPickerScreen,
+  "homeLocation",
+  HomeLocationStrings.title,
+);
+
+const GatedBusTrackingScreen = withFeatureGate(
+  BusTrackingScreen,
+  "busTracking",
+  BusStrings.title,
+);
+
 export default function RootNavigator() {
-  const { authenticated } = useAuth();
+  const { authenticated, role } = useAuth();
+  const { data: features } = useFeatures();
+
+  // A bus phone whose school switched bus tracking off. Only a known "off"
+  // closes the mode; unknown switches leave it to the server.
+  if (authenticated && role === "bus" && features && !features.busTracking) {
+    return <BusTrackingOffScreen />;
+  }
 
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
-      {authenticated ? (
+      {authenticated && role === "bus" ? (
+        // ─── Bus login: tracking only. The API refuses every other endpoint
+        // for this account, so no parent route is registered. ───────────────
+        <Stack.Group>
+          <Stack.Screen name="BusTrip" component={BusTripScreen} />
+          <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} />
+        </Stack.Group>
+      ) : authenticated ? (
         // ─── Authenticated: main app + every nested screen ─────────────────
         <Stack.Group>
           <Stack.Screen name="Main" component={TabNavigator} />
@@ -73,6 +122,24 @@ export default function RootNavigator() {
             name="GateRequestDetails"
             component={GateRequestDetailsScreen}
           />
+          {FeatureFlags.homeLocation ? (
+            <>
+              <Stack.Screen name="HomeLocation" component={GatedHomeLocationScreen} />
+              <Stack.Screen
+                name="HomeLocationDetails"
+                component={GatedHomeLocationDetailsScreen}
+              />
+              <Stack.Screen
+                name="HomeLocationPicker"
+                component={GatedHomeLocationPickerScreen}
+                // The map pans horizontally; an edge swipe would fight it.
+                options={{ gestureEnabled: false }}
+              />
+            </>
+          ) : null}
+          {FeatureFlags.busTracking ? (
+            <Stack.Screen name="BusTracking" component={GatedBusTrackingScreen} />
+          ) : null}
           <Stack.Screen name="StudentProfile" component={StudentProfileScreen} />
           <Stack.Screen name="Reports" component={ReportsScreen} />
           <Stack.Screen name="Wellness" component={WellnessScreen} />

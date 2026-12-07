@@ -89,7 +89,12 @@ const configs: Record<string, ExpoConfig> = {
       package: 'com.edugistics.brighton',
       // Required from Android 13 (API 33). Without it the runtime permission
       // prompt never appears and every notification is silently dropped.
-      permissions: ['android.permission.POST_NOTIFICATIONS'],
+      permissions: [
+        'android.permission.POST_NOTIFICATIONS',
+        // Home location: "use my current location" (foreground only).
+        'android.permission.ACCESS_COARSE_LOCATION',
+        'android.permission.ACCESS_FINE_LOCATION',
+      ],
       googleServicesFile: './firebase/brighton/google-services.json',
       adaptiveIcon: {
         backgroundColor: '#821037',
@@ -153,6 +158,19 @@ const configs: Record<string, ExpoConfig> = {
             'Allow $(PRODUCT_NAME) to use the camera to capture a deposit screenshot.',
         },
       ],
+      // Free OSM-tiled map for Home location (no API key).
+      '@maplibre/maplibre-react-native',
+      [
+        // Foreground only: "use my current location" on the Home location
+        // picker. No background location.
+        'expo-location',
+        {
+          locationWhenInUsePermission:
+            'Allow $(PRODUCT_NAME) to use your location so you can place your home on the map for the school bus.',
+          isIosBackgroundLocationEnabled: false,
+          isAndroidBackgroundLocationEnabled: false,
+        },
+      ],
     ],
     experiments: {
       reactCompiler: true,
@@ -191,7 +209,12 @@ const configs: Record<string, ExpoConfig> = {
       package: 'com.schoolzy.schoolzy',
       // Required from Android 13 (API 33). Without it the runtime permission
       // prompt never appears and every notification is silently dropped.
-      permissions: ['android.permission.POST_NOTIFICATIONS'],
+      permissions: [
+        'android.permission.POST_NOTIFICATIONS',
+        // Home location: "use my current location" (foreground only).
+        'android.permission.ACCESS_COARSE_LOCATION',
+        'android.permission.ACCESS_FINE_LOCATION',
+      ],
       googleServicesFile: './firebase/schoolzy/google-services.json',
       adaptiveIcon: {
         backgroundColor: '#FFFFFF',
@@ -255,6 +278,19 @@ const configs: Record<string, ExpoConfig> = {
             'Allow $(PRODUCT_NAME) to use the camera to capture a deposit screenshot.',
         },
       ],
+      // Free OSM-tiled map for Home location (no API key).
+      '@maplibre/maplibre-react-native',
+      [
+        // Foreground only: "use my current location" on the Home location
+        // picker. No background location.
+        'expo-location',
+        {
+          locationWhenInUsePermission:
+            'Allow $(PRODUCT_NAME) to use your location so you can place your home on the map for the school bus.',
+          isIosBackgroundLocationEnabled: false,
+          isAndroidBackgroundLocationEnabled: false,
+        },
+      ],
     ],
     experiments: {
       reactCompiler: true,
@@ -306,7 +342,12 @@ const configs: Record<string, ExpoConfig> = {
       package: 'com.schoolzy.ajial',
       // Required from Android 13 (API 33). Without it the runtime permission
       // prompt never appears and every notification is silently dropped.
-      permissions: ['android.permission.POST_NOTIFICATIONS'],
+      permissions: [
+        'android.permission.POST_NOTIFICATIONS',
+        // Home location: "use my current location" (foreground only).
+        'android.permission.ACCESS_COARSE_LOCATION',
+        'android.permission.ACCESS_FINE_LOCATION',
+      ],
       googleServicesFile: './firebase/ajial/google-services.json',
       adaptiveIcon: {
         backgroundColor: '#FFFFFF',
@@ -370,6 +411,19 @@ const configs: Record<string, ExpoConfig> = {
             'Allow $(PRODUCT_NAME) to use the camera to capture a deposit screenshot.',
         },
       ],
+      // Free OSM-tiled map for Home location (no API key).
+      '@maplibre/maplibre-react-native',
+      [
+        // Foreground only: "use my current location" on the Home location
+        // picker. No background location.
+        'expo-location',
+        {
+          locationWhenInUsePermission:
+            'Allow $(PRODUCT_NAME) to use your location so you can place your home on the map for the school bus.',
+          isIosBackgroundLocationEnabled: false,
+          isAndroidBackgroundLocationEnabled: false,
+        },
+      ],
     ],
     experiments: {
       reactCompiler: true,
@@ -377,9 +431,74 @@ const configs: Record<string, ExpoConfig> = {
   },
 };
 
+/**
+ * Live bus tracking needs background location on the bus phone. Stores ask
+ * apps that declare it to justify it (Google Play's background-location
+ * declaration, App Store review), so it is only added to builds that ship
+ * the feature: the variants listed here, or any build made with
+ * EXPO_PUBLIC_ENABLE_BUS_TRACKING=1. Keep this in step with `busTracking` in
+ * apps/<variant>.ts.
+ */
+const BUS_TRACKING_VARIANTS: string[] = [];
+
+function withBusTracking(config: ExpoConfig): ExpoConfig {
+  const plugins = (config.plugins ?? []).map((plugin) =>
+    Array.isArray(plugin) && plugin[0] === 'expo-location'
+      ? [
+          'expo-location',
+          {
+            ...(plugin[1] as object),
+            locationAlwaysAndWhenInUsePermission:
+              'Allow $(PRODUCT_NAME) to use your location in the background so parents can follow the school bus during a trip.',
+            isIosBackgroundLocationEnabled: true,
+            isAndroidBackgroundLocationEnabled: true,
+            isAndroidForegroundServiceEnabled: true,
+          },
+        ]
+      : plugin,
+  ) as ExpoConfig['plugins'];
+  if (!plugins?.some((p) => (Array.isArray(p) ? p[0] : p) === 'expo-task-manager')) {
+    plugins?.push('expo-task-manager');
+  }
+  const modes = (config.ios?.infoPlist?.UIBackgroundModes as string[] | undefined) ?? [];
+  return {
+    ...config,
+    plugins,
+    ios: {
+      ...config.ios,
+      infoPlist: {
+        ...config.ios?.infoPlist,
+        UIBackgroundModes: Array.from(new Set([...modes, 'location'])),
+      },
+    },
+    android: {
+      ...config.android,
+      permissions: Array.from(
+        new Set([
+          ...(config.android?.permissions ?? []),
+          'android.permission.ACCESS_BACKGROUND_LOCATION',
+          'android.permission.FOREGROUND_SERVICE',
+          'android.permission.FOREGROUND_SERVICE_LOCATION',
+          // expo-task-manager hands background fixes to JS through a
+          // persisted JobScheduler job; without this Android throws on the
+          // first fix and the app crashes.
+          'android.permission.RECEIVE_BOOT_COMPLETED',
+        ]),
+      ),
+    },
+  };
+}
+
+const BUS_TRACKING_ENV = ['1', 'true', 'yes', 'on'].includes(
+  (process.env.EXPO_PUBLIC_ENABLE_BUS_TRACKING ?? '').trim().toLowerCase(),
+);
+
 export default ({ config }: ConfigContext): ExpoConfig => {
   const variant = process.env.APP_VARIANT ?? 'brighton';
   const appConfig = configs[variant] ?? configs.brighton;
-  return { ...config, ...appConfig };
+  const merged = { ...config, ...appConfig };
+  return BUS_TRACKING_ENV || BUS_TRACKING_VARIANTS.includes(variant)
+    ? withBusTracking(merged)
+    : merged;
 };
 

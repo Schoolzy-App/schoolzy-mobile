@@ -138,6 +138,26 @@ export const ROUTES = {
     cancel: (id: number) => `/api/mobile/gate-requests/${id}/cancel`,
     otp: (id: number) => `/api/mobile/gate-requests/${id}/otp`,
   },
+  homeLocation: {
+    overview: "/api/mobile/home-location",
+    set: "/api/mobile/home-location",
+    changeRequests: "/api/mobile/home-location/change-requests",
+    cancelRequest: (id: number) =>
+      `/api/mobile/home-location/change-requests/${id}/cancel`,
+  },
+  busTrip: {
+    current: "/api/mobile/bus-trip/current",
+    start: "/api/mobile/bus-trip/start",
+    locations: (tripId: number) => `/api/mobile/bus-trip/${tripId}/locations`,
+    end: (tripId: number) => `/api/mobile/bus-trip/${tripId}/end`,
+    stops: (tripId: number) => `/api/mobile/bus-trip/${tripId}/stops`,
+    stop: (tripId: number, studentId: number) =>
+      `/api/mobile/bus-trip/${tripId}/stops/${studentId}`,
+    stopsOrder: (tripId: number) => `/api/mobile/bus-trip/${tripId}/stops/order`,
+  },
+  busTracking: {
+    parent: "/api/mobile/bus-tracking",
+  },
   documentRequests: {
     createOptions: "/api/mobile/document-requests/create-options",
     list: "/api/mobile/document-requests",

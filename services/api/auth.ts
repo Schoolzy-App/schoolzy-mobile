@@ -42,14 +42,33 @@ function extractUser(payload: unknown): AuthUser | null {
   const id = nested.id ?? nested.Id ?? nested.userId ?? nested.UserId ?? null;
   const email = nested.email ?? nested.Email ?? null;
   const name =
-    nested.name ?? nested.Name ?? nested.fullName ?? nested.FullName ?? null;
+    nested.name ??
+    nested.Name ??
+    nested.fullName ??
+    nested.FullName ??
+    nested.profileName ??
+    nested.ProfileName ??
+    null;
+  // LoginResponseDto: { accessToken, refreshToken, profileId, profileName, userType }
+  const userType = nested.userType ?? nested.UserType ?? null;
+  const profileId = nested.profileId ?? nested.ProfileId ?? null;
 
-  if (id == null && email == null && name == null) return null;
+  if (
+    id == null &&
+    email == null &&
+    name == null &&
+    userType == null &&
+    profileId == null
+  ) {
+    return null;
+  }
 
   return {
     id: id == null ? null : String(id),
     email: typeof email === "string" ? email : null,
     name: typeof name === "string" ? name : null,
+    userType: typeof userType === "string" ? userType : null,
+    profileId: profileId == null ? null : String(profileId),
   };
 }
 

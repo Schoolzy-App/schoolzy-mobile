@@ -10,7 +10,7 @@ export const Config = {
   // apiUrl: "https://devapi.schoolzyapp.com", // test
   apiUrl: "https://apibbs.schoolzyapp.com", // prod
   /** Per-school feature toggles — see `apps/features.ts`. */
-  features: DEFAULT_FEATURES as AppFeatures,
+  features: { ...DEFAULT_FEATURES, homeLocation: true } as AppFeatures,
 };
 
 // Values follow the approved design handoff (Design-Tokens/colors.json).

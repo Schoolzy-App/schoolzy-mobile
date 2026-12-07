@@ -81,6 +81,28 @@ export const FeatureFlags = {
   ),
 
   /**
+   * Whether the Home location row and screens are available.
+   *
+   * Per-app default in `apps/<variant>.ts`; override with
+   * `EXPO_PUBLIC_ENABLE_HOME_LOCATION=1`.
+   */
+  homeLocation: envFlag(
+    process.env.EXPO_PUBLIC_ENABLE_HOME_LOCATION,
+    appFeatures.homeLocation,
+  ),
+
+  /**
+   * Live bus tracking: the parent Bus screen and the bus phone's tracking
+   * mode. When off, a bus login is refused like any other unsupported type.
+   *
+   * Override with `EXPO_PUBLIC_ENABLE_BUS_TRACKING=1`.
+   */
+  busTracking: envFlag(
+    process.env.EXPO_PUBLIC_ENABLE_BUS_TRACKING,
+    appFeatures.busTracking,
+  ),
+
+  /**
    * Which payment methods are offered on the Payment Details screen.
    *
    * Only InstaPay is live today — Apple Pay and the in-app wallet have no

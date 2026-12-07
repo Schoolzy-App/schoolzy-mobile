@@ -8,6 +8,11 @@ import React, {
 } from "react";
 
 import { queryKeys } from "@/hooks/queries/queryKeys";
+import { ensureFeatures } from "@/hooks/queries/useFeatures";
+import {
+  busTrackingOffError,
+  isBusTrackingOffError,
+} from "@/hooks/useBusTrackingFeature";
 import { queryClient } from "@/providers/QueryProvider";
 import { authApi, setUnauthorizedHandler } from "@/services/api";
 import {
@@ -16,6 +21,7 @@ import {
   readBiometricToken,
   setLastLoginIdentifier,
 } from "@/services/biometric";
+import { stopTracking } from "@/services/busTrip/tracker";
 import { getDeviceId } from "@/services/deviceId";
 import {
   onTokenRefresh,
@@ -23,7 +29,8 @@ import {
   registerForPushNotifications,
   unregisterForPushNotifications,
 } from "@/services/notifications";
-import { ApiError, type AuthUser } from "@/types/api";
+import { ApiError, type AppRole, type AuthSession, type AuthUser } from "@/types/api";
+import { resolveAppRole } from "@/utils/appRole";
 import { createLogger } from "@/utils/logger";
 
 const log = createLogger("auth");
@@ -34,6 +41,11 @@ interface AuthContextValue {
   authenticated: boolean;
   /** The signed-in user, when the login response exposed one. */
   user: AuthUser | null;
+  /**
+   * Which app to show: the parent app or the bus tracking mode. Null only
+   * while signed out. Derived from the login response's `UserType`.
+   */
+  role: AppRole | null;
   /** True until the persisted session has been restored on app start. */
   isRestoring: boolean;
   /** True while a login request is in flight. */
@@ -58,6 +70,41 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
+/** Shown when an account type the app has no version for signs in. */
+const UNSUPPORTED_ACCOUNT_MESSAGE =
+  "This account type can't be used in the app yet.";
+
+/**
+ * Refuses a freshly issued session whose account type has no app (teacher,
+ * staff, …). The server refuses those too; this is the app's own check, so a
+ * new server-side type can never land in the parent app by default.
+ */
+async function assertSupportedRole(session: AuthSession): Promise<AppRole> {
+  const role = resolveAppRole(session.user);
+  // A bus phone while the school has bus tracking off: the server refuses the
+  // login itself (403 FeatureDisabled); this covers a server that let it
+  // through. Only a known "off" refuses: unknown switches leave it to the API.
+  if (role === "bus" && (await ensureFeatures())?.busTracking === false) {
+    log.warn("bus tracking is turned off by the school — discarding bus session");
+    await authApi.logout().catch(() => undefined);
+    throw busTrackingOffError();
+  }
+  if (role) return role;
+  log.warn("unsupported account type — discarding session", {
+    userType: session.user?.userType,
+  });
+  await authApi.logout().catch(() => {
+    /* tokens are cleared locally either way */
+  });
+  throw new ApiError(UNSUPPORTED_ACCOUNT_MESSAGE, 403);
+}
+
+/**
+ * Push is for parents. A bus login gets 403 AccountTypeNotAllowed on the
+ * device endpoints, so it never registers (or unregisters) a device.
+ */
+const wantsPush = (user: AuthUser | null) => resolveAppRole(user) !== "bus";
+
 // ─── Provider ─────────────────────────────────────────────────────────────────
 interface AuthProviderProps {
   children: React.ReactNode;
@@ -79,6 +126,8 @@ export function AuthProvider({
     log.info("clearing local session + query cache");
     setAuthenticated(false);
     setUser(null);
+    // A bus phone that signs out must not keep sending its location.
+    void stopTracking("signedOut");
     // Drop cached server state so the next account never sees stale data.
     // The feature switches are the school's, not the account's: keep them so
     // the login screen doesn't lose them (useFeatureSwitchesSync refetches).
@@ -102,11 +151,18 @@ export function AuthProvider({
             : "no stored session — showing login",
         );
 
+        if (session && !resolveAppRole(session.user)) {
+          // A stored session with a type the app can't show: drop it.
+          log.warn("stored session has an unsupported account type — signing out");
+          await authApi.logout().catch(() => undefined);
+          return;
+        }
+
         if (session) {
           setUser(session.user);
           setAuthenticated(true);
           // Re-assert the device token — it may have rotated while signed out.
-          void registerForPushNotifications();
+          if (wantsPush(session.user)) void registerForPushNotifications();
         }
       } finally {
         if (!cancelled) setIsRestoring(false);
@@ -126,18 +182,19 @@ export function AuthProvider({
 
   // ── Re-register whenever Firebase rotates the FCM token ─────────────────
   useEffect(() => {
-    if (!authenticated) return;
+    if (!authenticated || !wantsPush(user)) return;
     const unsubscribe = onTokenRefresh((token) => {
       void registerDeviceToken(token);
     });
     return unsubscribe;
-  }, [authenticated]);
+  }, [authenticated, user]);
 
   const login = useCallback(async (email: string, password: string) => {
     setIsLoggingIn(true);
     try {
       log.info(`login attempt for ${email}`);
       const session = await authApi.login({ email, password });
+      await assertSupportedRole(session);
       log.info("login succeeded ✓", {
         user: session.user,
         hasRefreshToken: !!session.tokens.refreshToken,
@@ -168,9 +225,11 @@ export function AuthProvider({
       setAuthenticated(true);
 
       // Fire-and-forget: a push-registration failure must not fail the login.
-      void registerForPushNotifications();
+      if (wantsPush(session.user)) void registerForPushNotifications();
     } catch (e) {
       log.error("login failed ✕", { message: (e as Error)?.message });
+      // The bus login answers 403 FeatureDisabled while the module is off.
+      if (isBusTrackingOffError(e)) throw busTrackingOffError();
       throw e;
     } finally {
       setIsLoggingIn(false);
@@ -201,6 +260,7 @@ export function AuthProvider({
         await getDeviceId(),
         read.token,
       );
+      await assertSupportedRole(session);
       log.info("biometric login succeeded ✓", {
         user: session.user,
         hasRefreshToken: !!session.tokens.refreshToken,
@@ -209,7 +269,7 @@ export function AuthProvider({
       setAuthenticated(true);
 
       // Fire-and-forget: a push-registration failure must not fail the login.
-      void registerForPushNotifications();
+      if (wantsPush(session.user)) void registerForPushNotifications();
       return "ok" as const;
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
@@ -218,6 +278,7 @@ export function AuthProvider({
         return "rejected" as const;
       }
       log.error("biometric login failed ✕", { message: (e as Error)?.message });
+      if (isBusTrackingOffError(e)) throw busTrackingOffError();
       throw e;
     } finally {
       setIsLoggingIn(false);
@@ -229,7 +290,7 @@ export function AuthProvider({
     try {
       // Unregister first: the call is authenticated, so it has to happen
       // before the tokens are cleared.
-      await unregisterForPushNotifications();
+      if (wantsPush(user)) await unregisterForPushNotifications();
       await authApi.logout();
       log.info("logout complete ✓");
     } catch (e) {
@@ -239,12 +300,15 @@ export function AuthProvider({
     } finally {
       clearSession();
     }
-  }, [clearSession]);
+  }, [clearSession, user]);
+
+  const role = authenticated ? resolveAppRole(user) : null;
 
   const value = useMemo<AuthContextValue>(
     () => ({
       authenticated,
       user,
+      role,
       isRestoring,
       isLoggingIn,
       login,
@@ -254,6 +318,7 @@ export function AuthProvider({
     [
       authenticated,
       user,
+      role,
       isRestoring,
       isLoggingIn,
       login,
