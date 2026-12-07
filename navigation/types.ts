@@ -1,5 +1,7 @@
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
+import type { NavigatorScreenParams } from '@react-navigation/native';
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { StudentReport } from '@/services/mappers';
 import type { ChildAvatarIcon } from '@/types/child';
 
 // ─── Auth Stack ──────────────────────────────────────────────────────────────
@@ -29,6 +31,12 @@ export type MainTabParamList = {
    * `Request` screen rather than rendering here — same pattern as `Chatting`.
    */
   Requests: undefined;
+  /**
+   * Placeholder for the optional Gate tab; pressing it pushes the root
+   * `GateRequests` screen. Must not share that name, or tab screens'
+   * `navigate("GateRequests")` would land on this placeholder.
+   */
+  GateTab: undefined;
   Account: undefined;
   Add: undefined;
 };
@@ -85,6 +93,12 @@ export type MealsParams = {
   studentSeasonId?: number;
 };
 
+export type BehaviourParams = {
+  studentSeasonId: number;
+  /** Shown until the summary loads; a notification tap may not have it. */
+  studentName?: string;
+};
+
 export type FinancesParams = {
   studentName: string;
   studentSeasonId?: number;
@@ -114,6 +128,11 @@ export type PaymentDetailsParams = {
   studentSeasonId?: number;
   /** Absent when the parent started a free-form payment. */
   prefill?: PaymentPrefill;
+  /**
+   * Wallet Top up: the category comes from `categories/wallet`, there are no
+   * School / IG tabs, and the wallet itself isn't offered as a method.
+   */
+  topUp?: boolean;
 };
 
 export type ConfirmDepositParams = {
@@ -129,11 +148,8 @@ export type ConfirmDepositParams = {
   payingFor?: string;
 };
 
-export type RelativeDetailsParams = {
-  relativeId: number;
-  /** Shown in the header until the relative loads. */
-  name?: string;
-};
+/** `toast`: a message handed back by the form ("Relative saved."). */
+export type RelativesParams = { toast?: string } | undefined;
 
 /** Omit `relativeId` to create; pass one to edit that relative. */
 export type AddRelativeParams = {
@@ -166,23 +182,59 @@ export type PdfParams = {
   kind?: "pdf" | "image";
 };
 
+/** One child's teachers in one evening; the screen can switch child. */
+export type ParentsEveningTeachersParams = {
+  eveningId: number;
+  /** Student id (not the student-season id). */
+  studentId: number;
+};
+
+/** Counsellor appointments; opens on this child when given. */
+export type CounsellorAppointmentsParams = {
+  /** Student id (not the student-season id). */
+  studentId?: number;
+};
+
+export type CounsellorBookParams = {
+  /** Student id (not the student-season id). */
+  studentId: number;
+};
+
+export type CounsellorAppointmentDetailParams = {
+  /** Student id (not the student-season id). */
+  studentId: number;
+  appointmentId: number;
+};
+
 export type NotificationParams = undefined;
-export type ParentProfileParams = undefined;
 export type EditParentInfoParams = undefined;
 export type ComplaintsParams = undefined;
 export type AddComplaintParams = undefined;
 export type RequestParams = undefined;
 export type AddRequestParams = undefined;
 export type NewsletterParams = undefined;
+export type ReportDetailParams = {
+  studentSeasonId: number;
+  /** The list row itself: the API has no single-report endpoint. */
+  report: StudentReport;
+};
+export type NewsletterDetailParams = {
+  /** 1 Newsletter (Announcement), 2 StudentReport (Letter). */
+  source: 1 | 2;
+  id: number;
+  /** Shown while the detail loads. */
+  title?: string;
+};
 
 export type RootStackParamList = {
   Auth: undefined;
   Main: undefined;
+  /** The student app — see `StudentNavigator`. */
+  Student: undefined;
   ChangePassword: undefined;
   ChatWithSchool: undefined;
-  ParentProfile: ParentProfileParams;
+  Relatives: RelativesParams;
   EditParentInfo: EditParentInfoParams;
-  RelativeDetails: RelativeDetailsParams;
   AddRelative: AddRelativeParams;
   Complaints: ComplaintsParams;
   ComplaintDetails: ComplaintDetailsParams;
@@ -190,6 +242,25 @@ export type RootStackParamList = {
   Request: RequestParams;
   RequestDetails: RequestDetailsParams;
   AddRequest: AddRequestParams;
+  GateRequests: undefined;
+  AddGateRequest: undefined;
+  GateRequestDetails: { requestId: number };
+  HomeLocation: undefined;
+  HomeLocationDetails: { studentId: number };
+  HomeLocationPicker: { studentId: number; mode: "set" | "change" };
+  /** Parent: a child's bus, live. `studentId` preselects that child. */
+  BusTracking: { studentId?: number } | undefined;
+  /** Bus login: the only screen of the bus tracking mode. */
+  BusTrip: undefined;
+  ParentsEvenings: undefined;
+  ParentsEveningTeachers: ParentsEveningTeachersParams;
+  ParentsEveningBookings: undefined;
+  CounsellorAppointments: CounsellorAppointmentsParams | undefined;
+  CounsellorBook: CounsellorBookParams;
+  CounsellorAppointmentDetail: CounsellorAppointmentDetailParams;
+  ConsentForms: undefined;
+  /** `recipientId` is the consent form recipient row (the notification's referenceId). */
+  ConsentFormDetails: { recipientId: number };
   StudentProfile: StudentProfileParams;
   Reports: ReportsParams;
   Wellness: WellnessParams;
@@ -198,11 +269,14 @@ export type RootStackParamList = {
   Timesheet: TimesheetParams;
   Meals: MealsParams;
   Finances: FinancesParams;
+  Behaviour: BehaviourParams;
   PaymentDetails: PaymentDetailsParams;
   ConfirmDeposit: ConfirmDepositParams;
   Pdf: PdfParams;
   Notification: NotificationParams;
   Newsletter: NewsletterParams;
+  NewsletterDetail: NewsletterDetailParams;
+  ReportDetail: ReportDetailParams;
 };
 
 export type RootStackNavigationProp<T extends keyof RootStackParamList> =
@@ -210,3 +284,62 @@ export type RootStackNavigationProp<T extends keyof RootStackParamList> =
 
 export type RootStackScreenProps<T extends keyof RootStackParamList> =
   NativeStackScreenProps<RootStackParamList, T>;
+
+// ─── Student app ─────────────────────────────────────────────────────────────
+
+export type StudentTodoTab = "assigned" | "missing" | "done";
+
+export type StudentTabParamList = {
+  StudentHome: undefined;
+  /** Home's counters open a given segment. */
+  StudentTodo: { tab?: StudentTodoTab } | undefined;
+  /** Week timetable, attendance, due dates and meetings (was Calendar). */
+  StudentTimetable: undefined;
+  StudentAccount: undefined;
+};
+
+export type StudentStackParamList = {
+  /** The tabs; a push notification can name the tab to open. */
+  StudentMain: NavigatorScreenParams<StudentTabParamList> | undefined;
+  ChangePassword: undefined;
+  Pdf: PdfParams;
+  /** Name and colour come from the Home card so the header shows at once. */
+  StudentSubject: { subjectId: number; name: string; colorHex: string };
+  StudentGrades: undefined;
+  /** This year's attendance records and totals. */
+  StudentAttendance: undefined;
+  /** Homework/exam due dates and class meetings by month. */
+  StudentCalendar: undefined;
+  StudentClassMeetings: undefined;
+  /** `title` shows while the meeting loads; a notification sends only the id. */
+  StudentClassMeeting: { id: number; title?: string };
+  StudentMaterials: undefined;
+  StudentHomeworks: undefined;
+  /** `title` shows while it loads; a notification sends only the id. */
+  StudentHomework: { id: number; title?: string };
+  StudentHomeworkGrade: { submissionId: number; title?: string };
+  StudentExams: undefined;
+  StudentExam: { id: number; title?: string };
+  /** Starts or resumes the exam (the server keeps the same deadline). */
+  StudentExamTake: { id: number; title?: string };
+  StudentExamResult: { submissionId: number; title?: string; justSubmitted?: boolean };
+  /** Practice tests: progress and history. */
+  StudentSelfTests: undefined;
+  StudentSelfTestNew: undefined;
+  StudentSelfTestTake: { id: number };
+  StudentSelfTestResult: { id: number; justSubmitted?: boolean; timeUp?: boolean };
+  /** Behaviour points: totals, house, certificates and history. */
+  StudentBehaviour: undefined;
+  StudentMaterial: { id: number; title?: string };
+  /** The parent app's newsletter screens, on the student endpoints. */
+  Newsletter: NewsletterParams;
+  NewsletterDetail: NewsletterDetailParams;
+  /** The notifications inbox (the Home bell). */
+  Notification: undefined;
+  /** Demo mode only: every question type (shared question components). */
+  QuestionsPreview: undefined;
+  /** Safe Space — student wellbeing cases. */
+  SafeSpace: undefined;
+  NewSafeSpaceCase: undefined;
+  SafeSpaceCase: { caseId: number };
+};

@@ -9,8 +9,21 @@ export const queryKeys = {
     list: () => [...queryKeys.students.all, "list"] as const,
     profile: (studentSeasonId: number) =>
       [...queryKeys.students.all, "profile", studentSeasonId] as const,
-    reports: (studentSeasonId: number) =>
-      [...queryKeys.students.all, "reports", studentSeasonId] as const,
+    /** Paging is the infinite query's; the category chip is part of the key. */
+    reports: (studentSeasonId: number, category?: number) =>
+      [...queryKeys.students.all, "reports", studentSeasonId, category ?? "all"] as const,
+    /**
+     * Under `students` so a push (which invalidates `students.all`) refreshes
+     * it too. Paging is the infinite query's.
+     */
+    behaviour: (studentSeasonId: number) =>
+      [...queryKeys.students.all, "behaviour", studentSeasonId] as const,
+  },
+
+  settings: {
+    all: ["settings"] as const,
+    behaviourNotifications: () =>
+      [...queryKeys.settings.all, "behaviourNotifications"] as const,
   },
 
   agenda: {
@@ -47,15 +60,50 @@ export const queryKeys = {
       [...queryKeys.dashboard.all, "needsAttention", studentSeasonId] as const,
     latest: (studentSeasonId: number) =>
       [...queryKeys.dashboard.all, "latest", studentSeasonId] as const,
+    financialSummary: (studentSeasonId: number) =>
+      [...queryKeys.dashboard.all, "financialSummary", studentSeasonId] as const,
   },
   complaints: {
     all: ["complaints"] as const,
+    /** Prefix of every filtered list — invalidating it refreshes them all. */
     list: () => [...queryKeys.complaints.all, "list"] as const,
+    listByStatus: (status?: number) =>
+      [...queryKeys.complaints.list(), status ?? "all"] as const,
     detail: (id: number) =>
       [...queryKeys.complaints.all, "detail", id] as const,
     /** The four create-form lookups, cached independently of the list. */
     lookups: (name: string) =>
       [...queryKeys.complaints.all, "lookup", name] as const,
+  },
+  gateRequests: {
+    all: ["gateRequests"] as const,
+    list: () => [...queryKeys.gateRequests.all, "list"] as const,
+    detail: (id: number) =>
+      [...queryKeys.gateRequests.all, "detail", id] as const,
+    eligibility: () => [...queryKeys.gateRequests.all, "eligibility"] as const,
+    students: () => [...queryKeys.gateRequests.all, "students"] as const,
+    createOptions: (studentSeasonId: number) =>
+      [...queryKeys.gateRequests.all, "createOptions", studentSeasonId] as const,
+  },
+  homeLocation: {
+    all: ["homeLocation"] as const,
+    overview: () => [...queryKeys.homeLocation.all, "overview"] as const,
+  },
+  busTracking: {
+    all: ["busTracking"] as const,
+    parent: () => [...queryKeys.busTracking.all, "parent"] as const,
+    trip: () => [...queryKeys.busTracking.all, "trip"] as const,
+    stops: (tripId: number) => [...queryKeys.busTracking.all, "stops", tripId] as const,
+  },
+  consentForms: {
+    all: ["consentForms"] as const,
+    /** Prefix of every filtered list — invalidating it refreshes both tabs. */
+    list: () => [...queryKeys.consentForms.all, "list"] as const,
+    listByStatus: (status?: string) =>
+      [...queryKeys.consentForms.list(), status ?? "all"] as const,
+    detail: (recipientId: number) =>
+      [...queryKeys.consentForms.all, "detail", recipientId] as const,
+    pendingCount: () => [...queryKeys.consentForms.all, "pendingCount"] as const,
   },
   documentRequests: {
     all: ["documentRequests"] as const,
@@ -66,9 +114,33 @@ export const queryKeys = {
       [...queryKeys.documentRequests.all, "createOptions"] as const,
   },
 
+  parentsEvening: {
+    all: ["parentsEvening"] as const,
+    list: () => [...queryKeys.parentsEvening.all, "list"] as const,
+    /** Prefix of every child's teachers — invalidating it refreshes them all. */
+    teachersAll: () => [...queryKeys.parentsEvening.all, "teachers"] as const,
+    teachers: (eveningId: number, studentId: number) =>
+      [...queryKeys.parentsEvening.teachersAll(), eveningId, studentId] as const,
+    myBookings: () => [...queryKeys.parentsEvening.all, "myBookings"] as const,
+  },
+  counsellorAppointments: {
+    all: ["counsellorAppointments"] as const,
+    list: (studentId: number) =>
+      [...queryKeys.counsellorAppointments.all, "list", studentId] as const,
+    counsellors: (studentId: number) =>
+      [...queryKeys.counsellorAppointments.all, "counsellors", studentId] as const,
+    slots: (studentId: number, counsellorId: number) =>
+      [...queryKeys.counsellorAppointments.all, "slots", studentId, counsellorId] as const,
+    detail: (studentId: number, id: number) =>
+      [...queryKeys.counsellorAppointments.all, "detail", studentId, id] as const,
+  },
+
   newsletters: {
     all: ["newsletters"] as const,
-    list: () => [...queryKeys.newsletters.all, "list"] as const,
+    list: (audience: "parent" | "student" = "parent") =>
+      [...queryKeys.newsletters.all, "list", audience] as const,
+    detail: (source: number, id: number, audience: "parent" | "student" = "parent") =>
+      [...queryKeys.newsletters.all, "detail", audience, source, id] as const,
   },
 
   healthProfile: {
@@ -81,12 +153,16 @@ export const queryKeys = {
 
   payments: {
     all: ["payments"] as const,
-    due: (studentSeasonId: number) =>
-      [...queryKeys.payments.all, "due", studentSeasonId] as const,
-    /** Paging is handled by the infinite query, not the key. */
-    history: (studentSeasonId: number) =>
-      [...queryKeys.payments.all, "history", studentSeasonId] as const,
+    due: (studentSeasonId: number, all = false) =>
+      [...queryKeys.payments.all, "due", studentSeasonId, { all }] as const,
+    /**
+     * Paging is handled by the infinite query, not the key; the kind filter
+     * is part of it, since each chip is its own list.
+     */
+    history: (studentSeasonId: number, type?: number) =>
+      [...queryKeys.payments.all, "history", studentSeasonId, type ?? "all"] as const,
     categories: () => [...queryKeys.payments.all, "categories"] as const,
+    walletCategories: () => [...queryKeys.payments.all, "walletCategories"] as const,
     igAccountOptions: (studentSeasonId: number) =>
       [...queryKeys.payments.all, "igAccountOptions", studentSeasonId] as const,
   },
@@ -137,5 +213,56 @@ export const queryKeys = {
 
   home: {
     all: ["home"] as const,
+  },
+
+  /** The student app's own data (student tokens only). */
+  student: {
+    all: ["student"] as const,
+    me: () => [...queryKeys.student.all, "me"] as const,
+    home: () => [...queryKeys.student.all, "home"] as const,
+    dashboard: () => [...queryKeys.student.all, "dashboard"] as const,
+    attendance: (from?: string, to?: string, status?: string) =>
+      [...queryKeys.student.all, "attendance", from ?? "", to ?? "", status ?? "all"] as const,
+    calendar: (from: string, to: string) => [...queryKeys.student.all, "calendar", from, to] as const,
+    classMeetings: (from?: string, to?: string) =>
+      [...queryKeys.student.all, "classMeetings", from ?? "", to ?? ""] as const,
+    classMeeting: (id: number) => [...queryKeys.student.all, "classMeeting", id] as const,
+    behaviour: () => [...queryKeys.student.all, "behaviour"] as const,
+    homeworks: () => [...queryKeys.student.all, "homeworks"] as const,
+    exams: () => [...queryKeys.student.all, "exams"] as const,
+    selfTests: () => [...queryKeys.student.all, "selfTests"] as const,
+    selfTestSetup: () => [...queryKeys.student.all, "selfTestSetup"] as const,
+    selfTestAvailable: (subjectId: number, difficulty: string) =>
+      [...queryKeys.student.all, "selfTestAvailable", subjectId, difficulty] as const,
+    selfTest: (id: number) => [...queryKeys.student.all, "selfTest", id] as const,
+    selfTestResult: (id: number) => [...queryKeys.student.all, "selfTestResult", id] as const,
+    exam: (id: number) => [...queryKeys.student.all, "exam", id] as const,
+    examSession: (id: number) => [...queryKeys.student.all, "examSession", id] as const,
+    examResult: (submissionId: number) => [...queryKeys.student.all, "examResult", submissionId] as const,
+    homework: (id: number) => [...queryKeys.student.all, "homework", id] as const,
+    homeworkGrade: (submissionId: number) => [...queryKeys.student.all, "homeworkGrade", submissionId] as const,
+    materials: (subjectId?: number) => [...queryKeys.student.all, "materials", subjectId ?? "all"] as const,
+    material: (id: number) => [...queryKeys.student.all, "material", id] as const,
+    timetableWeek: (date?: string) =>
+      [...queryKeys.student.all, "timetableWeek", date ?? "current"] as const,
+    subject: (subjectId: number) =>
+      [...queryKeys.student.all, "subject", subjectId] as const,
+    people: (subjectId: number) =>
+      [...queryKeys.student.all, "people", subjectId] as const,
+    todo: (subjectId?: number) =>
+      [...queryKeys.student.all, "todo", subjectId ?? "all"] as const,
+    grades: () => [...queryKeys.student.all, "grades"] as const,
+  },
+
+  safeSpace: {
+    all: ["safeSpace"] as const,
+    categories: () => [...queryKeys.safeSpace.all, "categories"] as const,
+    list: () => [...queryKeys.safeSpace.all, "list"] as const,
+    detail: (id: number) => [...queryKeys.safeSpace.all, "detail", id] as const,
+  },
+
+  /** The school's mobile feature switches (GET /api/v1/features). */
+  features: {
+    all: ["features"] as const,
   },
 } as const;

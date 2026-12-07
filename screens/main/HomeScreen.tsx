@@ -4,56 +4,73 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import type { ColorPalette } from "@/apps";
-import {
-  CustomizeQuickActions,
-  DynamicStateList,
-  ParentHeader,
-} from "@/components";
+import { CustomizeQuickActions, ParentHeader } from "@/components";
+import AttentionCard from "@/components/home/AttentionCard";
 import type { QuickActionDraft } from "@/components/home/CustomizeQuickActions";
 import {
   ChildPicker,
   ChildSummaryList,
   GlanceGrid,
+  NewsletterList,
   QuickActionsRow,
   TodayList,
   UpcomingList,
 } from "@/components/home/HomeSections";
-import type { DynamicStateData } from "@/components/DynamicStateItem";
-import { QueryState, ScreenTemplate, Text } from "@/components/ui";
+import { QueryState, ScreenTemplate } from "@/components/ui";
+import { FeatureFlags } from "@/constants/featureFlags";
+import { consentStrings } from "@/constants/consentFormStrings";
+import { Radius, Spacing } from "@/constants/tokens";
 import { useAuth } from "@/contexts/AuthContext";
-import { useTheme } from "@/contexts/ThemeContext";
 import {
+  useCounsellorAppointmentsEnabled,
+  useConsentPendingCount,
   useCurrentUser,
   useParentDashboard,
   useQuickActionsCatalog,
   useResetQuickActions,
   useSaveQuickActions,
-  useStudents,
+  useServerFeature,
   useStyles,
 } from "@/hooks";
+import { BEHAVIOUR_CODES, useBehaviourEnabled } from "@/hooks/useBehaviourFeature";
+import { useConsentFormsEnabled } from "@/hooks/useConsentFormsEnabled";
 import type { RootStackParamList } from "@/navigation/types";
 import {
   isQuickActionsCleared,
   setQuickActionsCleared,
 } from "@/services/quickActionsPreference";
-import { toAttentionStates } from "@/services/mappers";
 import type {
   DashboardAttention,
   DashboardChild,
+  DashboardNewsletter,
   DashboardUpcoming,
   GlanceTile,
   QuickAction,
 } from "@/services/mappers";
 
-/** Shown when the server reports nothing needing attention. */
-const QUIET_STATE: DynamicStateData[] = [
-  {
-    id: "quiet",
-    type: "success",
-    title: "Everything looks good!",
-    subtitle: "No action needed right now",
-  },
-];
+/** Catalogue codes that open Parents' Evening. */
+const PARENTS_EVENING_CODES = new Set(["parents-evening", "parents-evenings"]);
+
+/**
+ * True for a Home item (alert, glance tile, upcoming row) that belongs to
+ * Parents' Evening: by its catalogue code, its type, or the route it opens.
+ */
+function isParentsEveningItem(item: { code?: string; type?: string; route?: string }): boolean {
+  if (item.code && PARENTS_EVENING_CODES.has(item.code.toLowerCase())) return true;
+  const text = `${item.type ?? ""} ${item.route ?? ""}`.toLowerCase();
+  return /parents?[-_ ]?evening/.test(text);
+}
+
+/**
+ * Catalogue codes that open Counsellor appointments. The server catalogue
+ * has none yet; these are accepted so a code added later works and is
+ * hidden with the school's Wellbeing switch.
+ */
+const COUNSELLOR_CODES = new Set([
+  "counsellor",
+  "counsellor-appointment",
+  "counsellor-appointments",
+]);
 
 /**
  * Catalogue codes that don't need a child.
@@ -68,12 +85,15 @@ const PARENT_ONLY = new Set([
   "newsletter",
   "update-data",
   "change-password",
+  "consent-forms",
 ]);
+
+/** Catalogue-style code for the client-side consent forms attention item. */
+const CONSENT_FORMS_CODE = "consent-forms";
 
 // ─── Screen ──────────────────────────────────────────────────────────────────
 export default function HomeScreen() {
   const styles = useStyles(createStyles);
-  const { colors } = useTheme();
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
@@ -83,6 +103,91 @@ export default function HomeScreen() {
   const { data: currentUser } = useCurrentUser();
 
   const { data, isLoading, error, refetch } = useParentDashboard();
+
+  // Parents' Evening needs the build flag and the school's switch; while off,
+  // its quick action is hidden and a stale tap goes nowhere.
+  const parentsEveningServerOn = useServerFeature("parentsEvening");
+  const parentsEveningOn = FeatureFlags.parentsEvening && parentsEveningServerOn;
+  // Counsellor appointments need the build flag and the school's Wellbeing
+  // switch; while off, their quick action is hidden the same way.
+  const counsellorOn = useCounsellorAppointmentsEnabled();
+  // Behaviour switched off (by the app or the school): leave its actions and
+  // tiles out too.
+  const behaviourEnabled = useBehaviourEnabled();
+  // Consent forms: build flag AND the school's switch. While off there is no
+  // request, and any consent item the server still sends is dropped.
+  const consentForms = useConsentFormsEnabled();
+  const { data: consentPending = 0 } = useConsentPendingCount({ enabled: consentForms });
+  const quickActions = useMemo(
+    () =>
+      (data?.quickActions ?? []).filter(
+        (action) =>
+          (parentsEveningOn || !PARENTS_EVENING_CODES.has(action.code)) &&
+          (counsellorOn || !COUNSELLOR_CODES.has(action.code)) &&
+          (behaviourEnabled || !BEHAVIOUR_CODES.has(action.code)) &&
+          (consentForms || action.code !== CONSENT_FORMS_CODE),
+      ),
+    [
+      data?.quickActions,
+      parentsEveningOn,
+      counsellorOn,
+      behaviourEnabled,
+      consentForms,
+    ],
+  );
+  // While off, a module's alerts, tiles and upcoming rows (and the counts
+  // they carry) are hidden too, not just made inert. Consent forms waiting
+  // for an answer also lead the attention card: the dashboard payload
+  // doesn't carry them, so the item is added here unless the server already
+  // sent one.
+  const attention = useMemo<DashboardAttention[]>(() => {
+    const items = (data?.attention ?? []).filter(
+      (item) =>
+        (parentsEveningOn ||
+          !isParentsEveningItem({ code: item.actionCode, type: item.type })) &&
+        (consentForms || item.actionCode !== CONSENT_FORMS_CODE),
+    );
+    if (
+      !consentForms ||
+      consentPending <= 0 ||
+      items.some((a) => a.actionCode === CONSENT_FORMS_CODE)
+    ) {
+      return items;
+    }
+    const s = consentStrings();
+    return [
+      {
+        id: `consent-forms-${consentPending}`,
+        type: "ConsentForms",
+        title: s.attentionTitle(consentPending),
+        subtitle: s.attentionSubtitle,
+        actionLabel: s.attentionAction,
+        actionCode: CONSENT_FORMS_CODE,
+        studentId: null,
+      },
+      ...items,
+    ];
+  }, [data?.attention, parentsEveningOn, consentForms, consentPending]);
+  const glance = useMemo(
+    () =>
+      (data?.glance ?? []).filter(
+        (tile) =>
+          (parentsEveningOn || !isParentsEveningItem(tile)) &&
+          (behaviourEnabled || !BEHAVIOUR_CODES.has(tile.code)),
+      ),
+    [data?.glance, parentsEveningOn, behaviourEnabled],
+  );
+  const upcoming = useMemo(
+    () => (data?.upcoming ?? []).filter((item) => parentsEveningOn || !isParentsEveningItem(item)),
+    [data?.upcoming, parentsEveningOn],
+  );
+  const today = useMemo(
+    () =>
+      (data?.today ?? []).filter(
+        (tile) => behaviourEnabled || !BEHAVIOUR_CODES.has(tile.code),
+      ),
+    [data?.today, behaviourEnabled],
+  );
 
   const [editing, setEditing] = useState(false);
   /**
@@ -104,6 +209,23 @@ export default function HomeScreen() {
 
   // Only fetched once the editor is open — nothing on Home needs it.
   const catalog = useQuickActionsCatalog(editing);
+  const catalogActions = useMemo(
+    () =>
+      (catalog.data ?? []).filter(
+        (action) =>
+          (parentsEveningOn || !PARENTS_EVENING_CODES.has(action.code)) &&
+          (counsellorOn || !COUNSELLOR_CODES.has(action.code)) &&
+          (behaviourEnabled || !BEHAVIOUR_CODES.has(action.code)) &&
+          (consentForms || action.code !== CONSENT_FORMS_CODE),
+      ),
+    [
+      catalog.data,
+      parentsEveningOn,
+      counsellorOn,
+      behaviourEnabled,
+      consentForms,
+    ],
+  );
   const { mutateAsync: saveQuickActions, isPending: isSavingActions } =
     useSaveQuickActions();
   const { mutateAsync: resetQuickActions } = useResetQuickActions();
@@ -115,21 +237,6 @@ export default function HomeScreen() {
   } | null>(null);
 
   const children = useMemo(() => data?.children ?? [], [data?.children]);
-
-  /**
-   * The dashboard payload has no gender, so it comes from the students list —
-   * a cached request the rest of the app already makes. It picks both the
-   * avatar and its circle colour; children it doesn't cover fall back to the
-   * mapper's own default.
-   */
-  const { data: students } = useStudents();
-  const genders = useMemo(() => {
-    const map: Record<number, "male" | "female"> = {};
-    students?.forEach((student) => {
-      map[Number(student.id)] = student.gender;
-    });
-    return map;
-  }, [students]);
 
   const pinnedNames = useMemo(() => {
     const map: Record<number, string> = {};
@@ -182,6 +289,15 @@ export default function HomeScreen() {
         case "timesheet":
           navigation.navigate("Timesheet", params);
           return;
+        case "behaviour":
+        case "behavior":
+        case "house-points":
+          if (behaviourEnabled) {
+            navigation.navigate("Behaviour", params);
+            return;
+          }
+        // Switched off for this app: land on the profile like any unknown code.
+        // falls through
         default:
           // Unknown code: the student profile is the safe landing place.
           navigation.navigate("StudentProfile", {
@@ -193,7 +309,7 @@ export default function HomeScreen() {
           });
       }
     },
-    [navigation],
+    [navigation, behaviourEnabled],
   );
 
   const openForParent = useCallback(
@@ -215,17 +331,26 @@ export default function HomeScreen() {
         case "newsletter":
           navigation.navigate("Newsletter");
           return true;
+        case "parents-evening":
+        case "parents-evenings":
+          // Off: swallow the tap instead of falling through to a child.
+          if (parentsEveningOn) navigation.navigate("ParentsEvenings");
+          return true;
         case "update-data":
           navigation.navigate("EditParentInfo");
           return true;
         case "change-password":
           navigation.navigate("ChangePassword");
           return true;
+        case CONSENT_FORMS_CODE:
+          // Handled either way, so a stale tile can't fall through to a child.
+          if (consentForms) navigation.navigate("ConsentForms");
+          return true;
         default:
           return false;
       }
     },
-    [navigation],
+      [navigation, parentsEveningOn, consentForms],
   );
 
   /**
@@ -237,6 +362,16 @@ export default function HomeScreen() {
    */
   const runAction = useCallback(
     (code: string, label: string, studentId: number | null) => {
+      if (COUNSELLOR_CODES.has(code)) {
+        // Off: swallow the tap instead of falling through to a child. The
+        // screen has its own child switcher, so a pin only preselects.
+        if (counsellorOn) {
+          navigation.navigate("CounsellorAppointments", {
+            studentId: childBySeason(studentId)?.studentId,
+          });
+        }
+        return;
+      }
       if (openForParent(code)) return;
 
       const direct =
@@ -253,7 +388,7 @@ export default function HomeScreen() {
         run: (child) => openForChild(code, child),
       });
     },
-    [openForParent, childBySeason, children, openForChild],
+    [openForParent, childBySeason, children, openForChild, counsellorOn, navigation],
   );
 
   const handleQuickAction = useCallback(
@@ -305,9 +440,29 @@ export default function HomeScreen() {
       await setQuickActionsCleared(items.length === 0);
       setCleared(items.length === 0);
 
+      // While Parents' Evening, Counsellor, Behaviour or Consent forms is
+      // switched off, its actions are hidden from the editor, not removed:
+      // keep any the parent had pinned at the end, so they come back when the
+      // school switches it on again.
+      const hidden =
+        items.length === 0
+          ? []
+          : (data?.quickActions ?? [])
+              .filter(
+                (action) =>
+                  (!parentsEveningOn && PARENTS_EVENING_CODES.has(action.code)) ||
+                  (!counsellorOn && COUNSELLOR_CODES.has(action.code)) ||
+                  (!behaviourEnabled && BEHAVIOUR_CODES.has(action.code)) ||
+                  (!consentForms && action.code === CONSENT_FORMS_CODE),
+              )
+              .map((action) => ({
+                code: action.code,
+                pinnedStudentId: action.pinnedStudentId,
+              }));
+
       try {
         await saveQuickActions({
-          items: items.map((item, index) => ({
+          items: [...items, ...hidden].map((item, index) => ({
             code: item.code,
             order: index + 1,
             pinnedStudentId: item.pinnedStudentId,
@@ -320,7 +475,14 @@ export default function HomeScreen() {
       }
       setEditing(false);
     },
-    [saveQuickActions],
+    [
+      saveQuickActions,
+      parentsEveningOn,
+      counsellorOn,
+      behaviourEnabled,
+      consentForms,
+      data?.quickActions,
+    ],
   );
 
   const handleResetActions = useCallback(async () => {
@@ -343,31 +505,43 @@ export default function HomeScreen() {
     [pending],
   );
 
-  /**
-   * Attention items reuse the header's existing state card — the quiet state
-   * already uses it, so a second treatment would just be a second style for
-   * the same job. `onPress` carries the action; there is no separate button.
-   */
-  const headerStates = useMemo(() => {
-    const items = data?.attention ?? [];
-    if (!items.length) return QUIET_STATE;
-    return toAttentionStates(items).map((state, index) => ({
-      ...state,
-      onPress: () => handleAttention(items[index]),
-    }));
-  }, [data?.attention, handleAttention]);
+  const handleNewsletters = useCallback(
+    () => navigation.navigate("Newsletter"),
+    [navigation],
+  );
+
+  // Dashboard newsletters are always source 1 (announcements) — the same
+  // assumption the API's own `newsletters/{id}` shortcut makes.
+  const handleNewsletter = useCallback(
+    (item: DashboardNewsletter) =>
+      navigation.navigate("NewsletterDetail", {
+        source: 1,
+        id: item.newsletterId,
+        title: item.title,
+      }),
+    [navigation],
+  );
+
+  const parentName =
+    data?.parent.name || currentUser?.name || user?.name || "";
 
   return (
     <ScreenTemplate
+      scrollHeader
+      headerStyle={styles.header}
       headerContent={
         <View style={styles.headerInner}>
           <ParentHeader
-            parentName={data?.parent.name || currentUser?.name || user?.name || ""}
-            gender={currentUser?.gender}
+            parentName={parentName}
+            initials={data?.parent.initials || initialsOf(parentName)}
             onNotificationPress={handleNotifications}
             unreadCount={data?.parent.unreadNotifications}
           />
-          <DynamicStateList data={headerStates} />
+          {/* Held back until the dashboard loads, so the quiet state doesn't
+              flash before real attention items arrive. */}
+          {data ? (
+            <AttentionCard items={attention} onAction={handleAttention} />
+          ) : null}
         </View>
       }
       style={styles.screen}
@@ -380,7 +554,7 @@ export default function HomeScreen() {
                   parent who cleared their list gets the empty line, not the
                   defaults the server returns for them. */}
               <QuickActionsRow
-                actions={cleared ? [] : data.quickActions}
+                actions={cleared ? [] : quickActions}
                 ready={cleared !== undefined}
                 pinnedNames={pinnedNames}
                 onSelect={handleQuickAction}
@@ -388,77 +562,31 @@ export default function HomeScreen() {
               />
 
               <ChildSummaryList
-                title={data.childrenTitle}
                 students={data.children}
-                genders={genders}
                 showFinance={data.features.finance}
                 onSelect={handleChild}
               />
 
-              {data.glance.length ? (
-                <GlanceGrid tiles={data.glance} onSelect={handleTile} />
+              {glance.length ? (
+                <GlanceGrid tiles={glance} onSelect={handleTile} />
               ) : null}
 
+              <NewsletterList
+                items={data.newsletters}
+                onSelect={handleNewsletter}
+                onSeeAll={handleNewsletters}
+              />
+
               <TodayList
-                tiles={data.today}
+                tiles={today}
                 date={data.todayDate}
                 onSelect={handleTile}
               />
 
               <UpcomingList
-                items={data.upcoming}
+                items={upcoming}
                 onSelect={handleUpcoming}
               />
-
-              {/* Newsletters keep their own section at the bottom, matching
-                  the rest of the app's "See all" pattern. */}
-              {data.newsletters.length ? (
-                <View style={styles.section}>
-                  <View style={styles.sectionHeader}>
-                    <Text variant="label2" weight="semiBold">
-                      Latest Newsletters
-                    </Text>
-                    <Text
-                      variant="label3"
-                      weight="semiBold"
-                      color={colors.primary}
-                      onPress={() => navigation.navigate("Newsletter")}
-                    >
-                      See all
-                    </Text>
-                  </View>
-
-                  <View style={styles.newsCard}>
-                    {data.newsletters.map((item, index) => (
-                      <View
-                        key={item.id}
-                        style={[
-                          styles.newsRow,
-                          index > 0 && styles.divided,
-                          index > 0 && { borderTopColor: colors.border },
-                        ]}
-                      >
-                        <View style={styles.newsText}>
-                          <Text
-                            variant="label3"
-                            weight={item.isRead ? "regular" : "semiBold"}
-                            numberOfLines={1}
-                          >
-                            {item.title}
-                          </Text>
-                          <Text
-                            variant="caption1"
-                            weight="regular"
-                            color={colors.textSecondary}
-                          >
-                            {item.date}
-                          </Text>
-                        </View>
-                      </View>
-                    ))}
-                  </View>
-                </View>
-              ) : null}
             </>
           ) : null}
         </QueryState>
@@ -466,8 +594,8 @@ export default function HomeScreen() {
 
       <CustomizeQuickActions
         visible={editing}
-        current={cleared ? [] : (data?.quickActions ?? [])}
-        catalog={catalog.data ?? []}
+        current={cleared ? [] : quickActions}
+        catalog={catalogActions}
         students={children}
         isSaving={isSavingActions}
         onSave={handleSaveActions}
@@ -486,47 +614,36 @@ export default function HomeScreen() {
   );
 }
 
+/** Fallback for the avatar while the dashboard (which sends them) loads. */
+function initialsOf(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("");
+}
+
 const createStyles = (colors: ColorPalette) =>
   StyleSheet.create({
     screen: {
       backgroundColor: colors.background,
     },
+    header: {
+      borderBottomLeftRadius: Radius.header,
+      borderBottomRightRadius: Radius.header,
+      paddingBottom: 15,
+    },
     headerInner: {
       width: "100%",
-      gap: 14,
+      paddingHorizontal: Spacing.screenX,
+      gap: 12,
     },
     body: {
       width: "100%",
-      paddingHorizontal: 16,
-      paddingTop: 16,
+      paddingHorizontal: Spacing.screenX,
+      paddingTop: Spacing.contentTop.home,
       paddingBottom: 24,
-      gap: 20,
-    },
-    section: {
-      width: "100%",
-      gap: 10,
-    },
-    sectionHeader: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-    },
-    newsCard: {
-      backgroundColor: colors.surface,
-      borderRadius: 16,
-      paddingHorizontal: 14,
-    },
-    newsRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 10,
-      paddingVertical: 12,
-    },
-    divided: {
-      borderTopWidth: 1,
-    },
-    newsText: {
-      flex: 1,
-      gap: 2,
+      gap: Spacing.sectionGap.home,
     },
   });

@@ -15,6 +15,7 @@ export {
   useDeleteRelative,
   useUpdateLinkPermission,
   useGuardianStudents,
+  useGuardianStudentsRaw,
   useGenders,
   useRelativeTypes,
   useNationalities,
@@ -23,6 +24,7 @@ export {
 } from "./useParentProfile";
 export {
   useStudentToday,
+  useStudentFinancialSummary,
   useNeedsAttention,
   useLatestActivities,
 } from "./useStudentDashboard";
@@ -36,13 +38,42 @@ export {
   useCreateComplaint,
 } from "./useComplaints";
 export {
+  useGateEligibility,
+  useGateStudents,
+  useGateCreateOptions,
+  useGateRequests,
+  useGateRequest,
+  useCreateGateRequest,
+  useCancelGateRequest,
+  useGenerateGateOtp,
+} from "./useGateRequests";
+export {
+  useHomeLocation,
+  useSetHomeLocation,
+  useRequestHomeLocationChange,
+  useCancelHomeLocationRequest,
+} from "./useHomeLocation";
+export {
+  useBusTracker,
+  useBusTripOverview,
+  useBusTripStops,
+  useNow,
+  useParentBusTracking,
+} from "./useBusTracking";
+export {
+  useConsentForms,
+  useConsentForm,
+  useConsentPendingCount,
+  useRespondConsentForm,
+} from "./useConsentForms";
+export {
   useDocumentRequests,
   useDocumentRequest,
   useDocumentRequestOptions,
   useCreateDocumentRequest,
   useUploadDocumentRequestFile,
 } from "./useDocumentRequests";
-export { useNewsletters, useHome } from "./useNewsletters";
+export { useNewsletters, useNewsletterDetail, useHome } from "./useNewsletters";
 export {
   useHealthProfile,
   useHealthProfileEdit,
@@ -55,6 +86,7 @@ export {
   useIgAccountOptions,
   useOnlinePayment,
   usePaymentCategories,
+  useWalletTopUpCategories,
   usePaymentHistory,
   useWalletPayment,
 } from "./usePayments";
@@ -81,4 +113,71 @@ export {
 export { useTimetable } from "./useTimetable";
 export { useWalletBalance, useWalletBalances } from "./useWallet";
 export { useCurrentUser } from "./useCurrentUser";
+export {
+  useFeatures,
+  useServerFeature,
+  primeFeatures,
+  refreshFeatures,
+  getKnownFeatures,
+  ensureFeatures,
+} from "./useFeatures";
 export { useStudentReports } from "./useStudentReports";
+export {
+  useParentsEvenings,
+  useParentsEveningTeachers,
+  useParentsEveningBookings,
+  useBookParentsEvening,
+  useChangeParentsEveningBooking,
+  useCancelParentsEveningBooking,
+} from "./useParentsEvening";
+export {
+  useSafeSpaceCategories,
+  useSafeSpaceCases,
+  useSafeSpaceCase,
+  useCreateSafeSpaceCase,
+  useSendSafeSpaceMessage,
+} from "./useSafeSpace";
+export { useStudentMe, selectStudentMe, type StudentMe } from "./useStudentMe";
+export {
+  useStudentHome,
+  useStudentDashboard,
+  useStudentTimetableWeek,
+  useStudentAttendance,
+  useStudentCalendar,
+  useStudentClassMeetings,
+  useStudentClassMeeting,
+  useStudentMaterials,
+  useStudentBehaviour as useStudentAppBehaviour,
+  useStudentHomeworks,
+  useStudentHomework,
+  useStudentHomeworkGrade,
+  useStudentExams,
+  useStudentExam,
+  useStudentExamSession,
+  useStudentExamResult,
+  useStudentSelfTests,
+  useStudentSelfTestSetup,
+  useStudentSelfTestAvailable,
+  useStudentSelfTest,
+  useStudentSelfTestResult,
+  useStudentMaterial,
+  useStudentSubject,
+  useStudentSubjectPeople,
+  useStudentTodo,
+  useStudentGrades,
+} from "./useStudentClassroom";
+export {
+  useCounsellorAppointmentsEnabled,
+  isCounsellorAppointmentsEnabled,
+  useCounsellorAppointments,
+  useCounsellors,
+  useCounsellorSlots,
+  useCounsellorAppointment,
+  useBookCounsellorAppointment,
+  useCancelCounsellorAppointment,
+} from "./useCounsellorAppointments";
+export {
+  useStudentBehaviour,
+  useBehaviourNotificationSetting,
+  useSaveBehaviourNotificationSetting,
+} from "./useBehaviour";

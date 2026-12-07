@@ -5,7 +5,13 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from "axios";
 
-import { ApiError, type ApiResponse, type AuthTokens } from "@/types/api";
+import {
+  ApiError,
+  FEATURE_DISABLED_ERROR,
+  FEATURE_DISABLED_MESSAGE,
+  type ApiResponse,
+  type AuthTokens,
+} from "@/types/api";
 import { createIdempotencyKey } from "@/utils/idempotency";
 import { createLogger } from "@/utils/logger";
 
@@ -17,17 +23,29 @@ import {
   isMobileRoute,
 } from "./config";
 import { tokenStorage } from "./tokenStorage";
+import { demoAdapter } from "../demo/demoAdapter";
+import { DEMO_MODE } from "../demo/demoMode";
 
 const log = createLogger("api");
+
+/**
+ * Per-request flags callers may set. `_skipBodyLog` keeps the request and
+ * response bodies out of the log entirely — for calls whose body is a secret
+ * the redaction list may not know about (the biometric credential).
+ */
+export type RequestFlags = {
+  _skipBodyLog?: boolean;
+};
 
 /**
  * Marks a request as already retried so a failed refresh can't loop, and
  * carries the start time so responses can report their duration.
  */
-type RetriableConfig = InternalAxiosRequestConfig & {
-  _retried?: boolean;
-  _startedAt?: number;
-};
+type RetriableConfig = InternalAxiosRequestConfig &
+  RequestFlags & {
+    _retried?: boolean;
+    _startedAt?: number;
+  };
 
 /**
  * Called when the session can no longer be recovered (refresh failed or no
@@ -41,11 +59,25 @@ export function setUnauthorizedHandler(handler: UnauthorizedHandler | null) {
   onUnauthorized = handler;
 }
 
+/**
+ * Called when any endpoint answers 403 FeatureDisabled, so the app re-reads
+ * the school's switches and hides the module. Registered by the query layer.
+ */
+type FeatureDisabledHandler = (feature: string) => void;
+let onFeatureDisabled: FeatureDisabledHandler | null = null;
+
+export function setFeatureDisabledHandler(handler: FeatureDisabledHandler | null) {
+  onFeatureDisabled = handler;
+}
+
 export const api: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
   timeout: API_TIMEOUT_MS,
   headers: { Accept: "application/json" },
 });
+
+// Demo mode (dev bundles only): answer from local made-up data, no network.
+if (DEMO_MODE) api.defaults.adapter = demoAdapter;
 
 // ─── Request: attach bearer token + api-version ──────────────────────────────
 api.interceptors.request.use((config) => {
@@ -78,13 +110,17 @@ api.interceptors.request.use((config) => {
     }
   }
 
-  (config as RetriableConfig)._startedAt = Date.now();
+  const retriable = config as RetriableConfig;
+  retriable._startedAt = Date.now();
 
   log.info(`→ ${config.method?.toUpperCase()} ${config.url}`, {
     params: config.params,
     // FormData has no useful JSON representation.
-    body:
-      config.data instanceof FormData ? "«multipart/form-data»" : config.data,
+    body: retriable._skipBodyLog
+      ? "«omitted»"
+      : config.data instanceof FormData
+        ? "«multipart/form-data»"
+        : config.data,
     authenticated: !!tokens?.accessToken,
   });
 
@@ -114,7 +150,19 @@ async function refreshTokens(): Promise<AuthTokens | null> {
 
     await tokenStorage.save(tokens);
     return tokens;
-  } catch {
+  } catch (error) {
+    // The school switched the account's module off (a bus phone while bus
+    // tracking is off): the session isn't wrong, so it isn't signed out. The
+    // switches are re-read and the module's "turned off" screen takes over.
+    const response = axios.isAxiosError(error) ? error.response : undefined;
+    const envelope = response?.data as Partial<ApiResponse<unknown>> | undefined;
+    if (response?.status === 403 && envelope?.errors?.includes(FEATURE_DISABLED_ERROR)) {
+      const feature =
+        (envelope.data as { feature?: string } | null | undefined)?.feature ?? "unknown";
+      log.warn(`token refresh refused: feature "${feature}" is turned off by the school`);
+      onFeatureDisabled?.(feature);
+      throw new ApiError(FEATURE_DISABLED_MESSAGE, 403, envelope.errors, false, feature);
+    }
     return null;
   }
 }
@@ -174,7 +222,7 @@ api.interceptors.response.use(
       `← ${response.status} ${config.method?.toUpperCase()} ${config.url}${
         ms != null ? ` (${ms}ms)` : ""
       }`,
-      response.data,
+      config._skipBodyLog ? "«omitted»" : response.data,
     );
 
     return response;
@@ -205,19 +253,34 @@ api.interceptors.response.use(
       `← ${status} ${config?.method?.toUpperCase()} ${config?.url}${
         ms != null ? ` (${ms}ms)` : ""
       }`,
-      data,
+      config?._skipBodyLog ? "«omitted»" : data,
     );
 
-    // Attempt a single refresh-and-retry for expired access tokens.
-    const isRefreshCall = config?.url?.includes(ROUTES.auth.refreshToken);
-    if (status === 401 && config && !config._retried && !isRefreshCall) {
+    /**
+     * A 401 from these means "these credentials are wrong", not "the access
+     * token expired" — refreshing would be meaningless, and a failed refresh
+     * would sign out (and clear) a session the caller never had. The caller
+     * handles the error itself; e.g. a rejected biometric login clears only
+     * the biometric enrollment.
+     */
+    const url = config?.url ?? "";
+    const isAuthCall = [
+      ROUTES.auth.refreshToken,
+      ROUTES.auth.login,
+      ROUTES.auth.biometricLogin,
+    ].some((route) => url.includes(route));
+    if (status === 401 && config && !config._retried && !isAuthCall) {
       config._retried = true;
 
       log.warn("401 — attempting token refresh");
 
       refreshPromise = refreshPromise ?? refreshTokens();
-      const tokens = await refreshPromise;
-      refreshPromise = null;
+      let tokens: AuthTokens | null;
+      try {
+        tokens = await refreshPromise;
+      } finally {
+        refreshPromise = null;
+      }
 
       if (tokens?.accessToken) {
         log.info("token refreshed, retrying original request");
@@ -231,6 +294,18 @@ api.interceptors.response.use(
     }
 
     const envelope = data as Partial<ApiResponse<unknown>> | undefined;
+
+    // The school switched this module off: one clear message everywhere
+    // instead of a generic error, and the switches are re-read so the module
+    // disappears from the app.
+    if (status === 403 && envelope?.errors?.includes(FEATURE_DISABLED_ERROR)) {
+      const feature =
+        (envelope.data as { feature?: string } | null | undefined)?.feature ?? "unknown";
+      log.warn(`feature "${feature}" is turned off by the school`);
+      onFeatureDisabled?.(feature);
+      throw new ApiError(FEATURE_DISABLED_MESSAGE, status, envelope.errors, false, feature);
+    }
+
     const message =
       envelope?.message ||
       envelope?.errors?.[0] ||
@@ -246,7 +321,9 @@ api.interceptors.response.use(
  * Throws when the server reports `success: false` so failures surface the same
  * way as HTTP errors.
  */
-export async function request<T>(config: AxiosRequestConfig): Promise<T> {
+export async function request<T>(
+  config: AxiosRequestConfig & RequestFlags,
+): Promise<T> {
   const response = await api.request<ApiResponse<T>>(config);
   const body = response.data;
 
@@ -278,7 +355,9 @@ export async function request<T>(config: AxiosRequestConfig): Promise<T> {
 }
 
 /** Issues a request without envelope unwrapping (binary downloads, auth). */
-export async function requestRaw<T>(config: AxiosRequestConfig): Promise<T> {
+export async function requestRaw<T>(
+  config: AxiosRequestConfig & RequestFlags,
+): Promise<T> {
   const response = await api.request<T>(config);
   return response.data;
 }

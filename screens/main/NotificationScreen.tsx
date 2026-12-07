@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 
 import { NotificationItem } from "@/components";
 import { QueryState, ScreenTemplate, Text } from "@/components/ui";
+import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import {
   useMarkAllNotificationsRead,
@@ -11,7 +12,7 @@ import {
   useNotifications,
   useStyles,
 } from "@/hooks";
-import { resolveTargetDestination } from "@/hooks/usePushNotifications";
+import { resolveNotification } from "@/services/notificationRouting";
 import type { RootStackScreenProps } from "@/navigation/types";
 import type { NotificationListItem } from "@/services/mappers";
 
@@ -20,6 +21,7 @@ type Props = RootStackScreenProps<"Notification">;
 export default function NotificationScreen({ navigation }: Props) {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
+  const { role } = useAuth();
 
   const {
     data,
@@ -48,16 +50,22 @@ export default function NotificationScreen({ navigation }: Props) {
   );
 
   /**
-   * Tapping marks the row read and routes from the notification's type label —
-   * the payload no longer carries a URL, so this opens the relevant list
-   * rather than the specific record. Rows with no mobile destination
-   * (complaints) still get marked read.
+   * Tapping marks the row read and opens the record it's about — a clinic
+   * report opens that report, a complaint that complaint — from the
+   * notification's type and referenceId. Rows with nowhere to go still get
+   * marked read.
    */
   const handlePress = useCallback(
-    (item: NotificationListItem) => {
+    async (item: NotificationListItem) => {
       if (item.unread) markRead(item.notificationId);
 
-      const destination = resolveTargetDestination(item.target);
+      // Both apps mount this inbox; each opens only its own screens.
+      const destination = await resolveNotification(
+        item.type,
+        item.referenceId,
+        role ?? "parent",
+        item.actionUrl,
+      );
       if (!destination) return;
 
       const navigate = navigation.navigate as (
@@ -66,7 +74,7 @@ export default function NotificationScreen({ navigation }: Props) {
       ) => void;
       navigate(destination.screen, destination.params);
     },
-    [markRead, navigation],
+    [markRead, navigation, role],
   );
 
   return (

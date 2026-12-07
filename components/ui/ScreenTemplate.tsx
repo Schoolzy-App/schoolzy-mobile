@@ -3,6 +3,7 @@ import { useNavigation } from "@react-navigation/native";
 import React, { FC, useContext } from "react";
 import {
   Pressable,
+  type RefreshControlProps,
   ScrollView,
   StyleProp,
   StyleSheet,
@@ -11,8 +12,11 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { ArrowLeftIcon } from "phosphor-react-native";
+
 import { ColorPalette } from "@/apps";
 import { Icons } from "@/constants";
+import { Palette, Type } from "@/constants/tokens";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useStyles } from "@/hooks";
 import { TAB_BAR_HEIGHT } from "@/constants/layout";
@@ -25,23 +29,45 @@ type ScreenTemplateProps = {
   style?: StyleProp<ViewStyle>;
   contentStyle?: StyleProp<ViewStyle>;
   headerContent?: React.ReactElement;
+  /** Overrides on the brand header, e.g. the 40 radius of dashboard screens. */
+  headerStyle?: StyleProp<ViewStyle>;
+  /**
+   * Scroll the header with the page instead of pinning it — the dashboard
+   * screens scroll as one piece; form screens keep a fixed header.
+   */
+  scrollHeader?: boolean;
+  /**
+   * "form" is the design's form-screen shell (Complaints, Update
+   * Information, Relatives): an arrow-left back button, a 17/600 title and
+   * a white sticky footer with a top border.
+   */
+  variant?: "module" | "form";
   Top?: React.ReactElement;
   showHeader?: boolean;
   title?: string | React.ReactElement;
   onBack?: () => void;
+  /** Tab roots have nowhere to go back to: show no back button. */
+  hideBack?: boolean;
   bottomContent?: React.ReactNode;
+  /** Pull to refresh on the body; also turns bouncing back on. */
+  refreshControl?: React.ReactElement<RefreshControlProps>;
 };
 
 const ScreenTemplate: FC<ScreenTemplateProps> = ({
   children,
   style,
   headerContent,
+  headerStyle,
+  scrollHeader = false,
+  variant = "module",
   Top,
   contentStyle,
   showHeader = true,
   title,
   onBack,
+  hideBack = false,
   bottomContent,
+  refreshControl,
 }) => {
   const insets = useSafeAreaInsets();
   const styles = useStyles(createStyles);
@@ -63,19 +89,39 @@ const ScreenTemplate: FC<ScreenTemplateProps> = ({
     : insets.bottom;
 
   const handleBack = onBack ?? (() => navigation.goBack());
+  const isForm = variant === "form";
 
   const titleContent = title ? (
     <View style={styles.titleRow}>
-      <Pressable onPress={handleBack} hitSlop={12}>
-        <IconContainer size={40} color={colors.surface}>
-          <Icons.BackIcon width={20} height={20} color={colors.textPrimary} />
-        </IconContainer>
-      </Pressable>
+      {hideBack ? (
+        <View style={{ width: 40 }} />
+      ) : (
+        <Pressable
+          onPress={handleBack}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+        >
+          <IconContainer size={40} color={colors.surface}>
+            {isForm ? (
+              <ArrowLeftIcon weight="bold" size={18} color={colors.textPrimary} />
+            ) : (
+              <Icons.BackIcon width={20} height={20} color={colors.textPrimary} />
+            )}
+          </IconContainer>
+        </Pressable>
+      )}
       <View style={styles.titleCenter}>
         {typeof title === "string" ? (
-          <Text variant="label1" weight="medium" color={colors.buttonText}>
-            {title}
-          </Text>
+          isForm ? (
+            <Text style={Type.headerTitle} color={colors.buttonText} numberOfLines={1}>
+              {title}
+            </Text>
+          ) : (
+            <Text variant="label1" weight="medium" color={colors.buttonText}>
+              {title}
+            </Text>
+          )
         ) : (
           title
         )}
@@ -85,25 +131,28 @@ const ScreenTemplate: FC<ScreenTemplateProps> = ({
     </View>
   ) : null;
 
+  const header = showHeader ? (
+    <View
+      style={[
+        styles.header,
+        {
+          paddingTop: insets.top + 12,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        },
+        headerStyle,
+      ]}
+    >
+      {Top}
+      {titleContent}
+      {headerContent}
+    </View>
+  ) : null;
+
   return (
     <View style={[styles.screen, style]}>
       {/* ── Header ─────────────────────────────────────────────────────── */}
-      {showHeader && (
-        <View
-          style={[
-            styles.header,
-            {
-              paddingTop: insets.top + 12,
-              paddingLeft: insets.left,
-              paddingRight: insets.right,
-            },
-          ]}
-        >
-          {Top}
-          {titleContent}
-          {headerContent}
-        </View>
-      )}
+      {scrollHeader ? null : header}
 
       {/* ── Body ───────────────────────────────────────────────────────── */}
       <ScrollView
@@ -112,9 +161,11 @@ const ScreenTemplate: FC<ScreenTemplateProps> = ({
           { paddingBottom: bottomClearance },
           contentStyle,
         ]}
-        bounces={false}
+        bounces={!!refreshControl}
+        refreshControl={refreshControl}
         showsVerticalScrollIndicator={false}
       >
+        {scrollHeader ? header : null}
         {children}
       </ScrollView>
 
@@ -123,6 +174,7 @@ const ScreenTemplate: FC<ScreenTemplateProps> = ({
         <View
           style={[
             styles.bottom,
+            isForm && styles.formFooter,
             // A sticky footer inside the tabs sits above the bar too.
             {
               paddingBottom: insideTabs
@@ -175,5 +227,10 @@ const createStyles = (colors: ColorPalette) =>
       paddingHorizontal: 16,
       paddingTop: 12,
       backgroundColor: colors.background,
+    },
+    formFooter: {
+      backgroundColor: colors.surface,
+      borderTopWidth: 1,
+      borderTopColor: Palette.form.footerBorder,
     },
   });

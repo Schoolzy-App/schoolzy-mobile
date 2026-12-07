@@ -67,6 +67,117 @@ export const FeatureFlags = {
   ),
 
   /**
+   * Whether Gate Requests appears as a tab in the bottom navigation bar.
+   *
+   * Off by default: Gate Requests is reachable from the Account screen either
+   * way, so this only adds a second entry point. Pressing the tab pushes the
+   * root `GateRequests` screen.
+   *
+   * Override with `EXPO_PUBLIC_ENABLE_GATE_REQUESTS_TAB=1`.
+   */
+  gateRequestsTab: envFlag(
+    process.env.EXPO_PUBLIC_ENABLE_GATE_REQUESTS_TAB,
+    appFeatures.gateRequestsTab,
+  ),
+
+  /**
+   * Whether the Home location row and screens are available.
+   *
+   * Per-app default in `apps/<variant>.ts`; override with
+   * `EXPO_PUBLIC_ENABLE_HOME_LOCATION=1`.
+   */
+  homeLocation: envFlag(
+    process.env.EXPO_PUBLIC_ENABLE_HOME_LOCATION,
+    appFeatures.homeLocation,
+  ),
+
+  /**
+   * Live bus tracking: the parent Bus screen and the bus phone's tracking
+   * mode. When off, a bus login is refused like any other unsupported type.
+   *
+   * Override with `EXPO_PUBLIC_ENABLE_BUS_TRACKING=1`.
+   */
+  busTracking: envFlag(
+    process.env.EXPO_PUBLIC_ENABLE_BUS_TRACKING,
+    appFeatures.busTracking,
+  ),
+
+  /**
+   * Whether Parents' Evening booking is offered (More menu, Account tile,
+   * quick action, notification taps). On by default; a school without
+   * parents' evenings simply sees an empty list.
+   *
+   * Override with `EXPO_PUBLIC_ENABLE_PARENTS_EVENING=0`.
+   */
+  parentsEvening: envFlag(
+    process.env.EXPO_PUBLIC_ENABLE_PARENTS_EVENING,
+    appFeatures.parentsEvening,
+  ),
+
+  /**
+   * Whether student accounts get the student app. When off, a student login
+   * is refused like any other unsupported account type.
+   *
+   * Override with `EXPO_PUBLIC_ENABLE_STUDENT_APP=1`.
+   */
+  studentApp: envFlag(
+    process.env.EXPO_PUBLIC_ENABLE_STUDENT_APP,
+    appFeatures.studentApp,
+  ),
+
+  /**
+   * Safe Space (student wellbeing cases) in the student app.
+   *
+   * Override with `EXPO_PUBLIC_ENABLE_SAFE_SPACE=1`.
+   */
+  safeSpace: envFlag(
+    process.env.EXPO_PUBLIC_ENABLE_SAFE_SPACE,
+    appFeatures.safeSpace,
+  ),
+
+  /**
+   * Whether counsellor appointments are offered to parents (More menu,
+   * Account tile, quick action, notification taps). On by default; the
+   * school's `wellbeing` switch must also be on — read the effective value
+   * with `useCounsellorAppointmentsEnabled()` / `isCounsellorAppointmentsEnabled()`.
+   *
+   * Override with `EXPO_PUBLIC_ENABLE_COUNSELLOR_APPOINTMENTS=0`.
+   */
+  counsellorAppointments: envFlag(
+    process.env.EXPO_PUBLIC_ENABLE_COUNSELLOR_APPOINTMENTS,
+    appFeatures.counsellorAppointments,
+  ),
+
+  /**
+   * Whether the Behaviour module (points, house, certificates) is offered:
+   * the tile on the child dashboard, the Home quick-action code and the
+   * "Behaviour notifications" choice on Account. On for every app.
+   *
+   * Override with `EXPO_PUBLIC_ENABLE_BEHAVIOUR=0`.
+   */
+  behaviour: envFlag(
+    process.env.EXPO_PUBLIC_ENABLE_BEHAVIOUR,
+    appFeatures.behaviour,
+  ),
+
+  /**
+   * Whether this app ships Consent forms.
+   *
+   * The outer limit only: the school's `consentForms` switch (GET
+   * /api/v1/features) must also be on, so read the effective value through
+   * `useConsentFormsEnabled()` / `isConsentFormsEnabled()`, not this flag.
+   * When off, the screens aren't registered and every entry point (More menu,
+   * Account tile, Home attention item, notifications) is hidden.
+   *
+   * Per-app default in `apps/<variant>.ts`; override with
+   * `EXPO_PUBLIC_ENABLE_CONSENT_FORMS=0`.
+   */
+  consentForms: envFlag(
+    process.env.EXPO_PUBLIC_ENABLE_CONSENT_FORMS,
+    appFeatures.consentForms,
+  ),
+
+  /**
    * Which payment methods are offered on the Payment Details screen.
    *
    * Only InstaPay is live today — Apple Pay and the in-app wallet have no

@@ -10,8 +10,16 @@ export type { StudentProfileSummary } from "./students";
 
 export { selectLatestStates } from "./latest";
 
-export { toNewsletterItem, selectNewsletters } from "./newsletters";
-export type { NewsletterListItem } from "./newsletters";
+export {
+  selectNewsletterDetail,
+  selectNewsletters,
+  toNewsletterItem,
+} from "./newsletters";
+export type {
+  NewsletterDetail,
+  NewsletterKind,
+  NewsletterListItem,
+} from "./newsletters";
 
 export {
   toRequest,
@@ -40,6 +48,43 @@ export type {
   ComplaintTone,
   GroupedComplaints,
 } from "./complaints";
+
+export {
+  toGateRequest,
+  selectGateRequestDetail,
+  selectGroupedGateRequests,
+  gateStatusTone,
+  gateStatusLabel,
+  humanizeLabel,
+  toGateActiveOtp,
+} from "./gateRequests";
+export type {
+  GateActiveOtp,
+  GatePickupMethodName,
+  GateRequest,
+  GateRequestDetail,
+  GateRequestStatus,
+  GateStatusTone,
+  GroupedGateRequests,
+} from "./gateRequests";
+
+export {
+  toConsentForm,
+  selectConsentForms,
+  selectConsentFormDetail,
+  consentLinkLabel,
+  consentStatusLabel,
+  consentPolicyLabel,
+} from "./consentForms";
+export type {
+  ConsentForm,
+  ConsentFormDetail,
+  ConsentLinkKind,
+  ConsentQuestion,
+  ConsentQuestionKind,
+  ConsentQuestionOption,
+  ConsentStatus,
+} from "./consentForms";
 
 export {
   selectTodayTiles,
@@ -89,11 +134,12 @@ export type {
   RelativeLink,
   GuardianStudent,
   ParentInfo,
+  ParentInfoChange,
   ParentInfoField,
 } from "./parentProfile";
 
 export { selectAgenda } from "./agenda";
-export type { AgendaSummary, AttendanceState } from "./agenda";
+export type { AgendaEntry, AgendaSummary, AttendanceState } from "./agenda";
 
 export {
   selectHealthProfileEdit,
@@ -107,6 +153,7 @@ export {
   selectIgAccountOptions,
   selectPaymentCategories,
   selectPaymentHistory,
+  selectPaymentHistoryList,
   selectPaymentHistoryPages,
 } from "./payments";
 export type {
@@ -114,7 +161,12 @@ export type {
   DuePaymentsSummary,
   IgAccountOption,
   IgOutstandingRow,
+  InstallmentStatus,
   PaymentCategoryOption,
+  PaymentHistoryList,
+  PaymentHistoryMonth,
+  PaymentHistoryRow,
+  PaymentHistoryRowKind,
 } from "./payments";
 
 export {
@@ -154,5 +206,44 @@ export type { WalletBalance } from "./wallet";
 export { selectCurrentUser } from "./currentUser";
 export type { CurrentUser } from "./currentUser";
 
-export { selectStudentReports } from "./reports";
-export type { StudentReport, StudentReports } from "./reports";
+export {
+  CLINIC_CATEGORY,
+  EXAM_CATEGORY,
+  selectStudentReports,
+} from "./reports";
+export type { ReportChip, StudentReport, StudentReports } from "./reports";
+
+export {
+  eveningModeLabel,
+  bookingModeLabel,
+  bookingStatusLabel,
+  bookingStatusTone,
+  bookingStateInfo,
+  unavailableLabel,
+  eveningDateLabel,
+  isBookedSlot,
+  selectGroupedBookings,
+} from "./parentsEvening";
+export type { GroupedBookings, PeTone } from "./parentsEvening";
+export {
+  counsellorStatusLabel,
+  counsellorStatusTone,
+  counsellorPeriodLabel,
+  counsellorDayLabel,
+  counsellorAppointmentWhen,
+  localDatePart,
+  localTimePart,
+} from "./counsellorAppointments";
+export type { CounsellorTone } from "./counsellorAppointments";
+export {
+  DEFAULT_HOUSE_COLOUR,
+  nextBehaviourPage,
+  selectStudentBehaviour,
+  toBehaviourEntry,
+} from "./behaviour";
+export type {
+  BehaviourCertificate,
+  BehaviourEntry,
+  BehaviourHouse,
+  StudentBehaviour,
+} from "./behaviour";

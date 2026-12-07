@@ -9,7 +9,7 @@ export const Config = {
    */
   apiUrl: "https://mobileappdev.schoolzyapp.com",
   /** Per-school feature toggles — see `apps/features.ts`. */
-  features: DEFAULT_FEATURES as AppFeatures,
+  features: { ...DEFAULT_FEATURES, homeLocation: true } as AppFeatures,
 };
 
 export const Colors = {
