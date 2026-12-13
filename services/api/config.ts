@@ -203,6 +203,16 @@ export const ROUTES = {
     respond: (recipientId: number) =>
       `/api/mobile/consent-forms/${recipientId}/respond`,
   },
+  learningPlan: {
+    /** `data` = null when the school hasn't sent a plan yet. */
+    get: (studentSeasonId: number) =>
+      `/api/mobile/students/${studentSeasonId}/learning-plan`,
+    decision: (studentSeasonId: number, iepId: number) =>
+      `/api/mobile/students/${studentSeasonId}/learning-plan/${iepId}/decision`,
+    /** Binary PDF; Arabic with `Accept-Language: ar`. */
+    pdf: (studentSeasonId: number, iepId: number) =>
+      `/api/mobile/students/${studentSeasonId}/learning-plan/${iepId}/pdf`,
+  },
   documentRequests: {
     createOptions: "/api/mobile/document-requests/create-options",
     list: "/api/mobile/document-requests",

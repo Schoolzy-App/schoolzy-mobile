@@ -178,6 +178,21 @@ export const FeatureFlags = {
   ),
 
   /**
+   * Whether this app ships the learning plan (People of Determination).
+   *
+   * The outer limit only: the school's `inclusion` switch must also be on, so
+   * read the effective value through `useLearningPlanEnabled()` /
+   * `isLearningPlanEnabled()`. Off: no tile, attention row or notification
+   * route, and the screens aren't registered.
+   *
+   * Override with `EXPO_PUBLIC_ENABLE_INCLUSION=0`.
+   */
+  inclusion: envFlag(
+    process.env.EXPO_PUBLIC_ENABLE_INCLUSION,
+    appFeatures.inclusion,
+  ),
+
+  /**
    * Which payment methods are offered on the Payment Details screen.
    *
    * Only InstaPay is live today — Apple Pay and the in-app wallet have no
