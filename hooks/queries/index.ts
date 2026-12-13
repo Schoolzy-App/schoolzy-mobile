@@ -66,6 +66,7 @@ export {
   useConsentPendingCount,
   useRespondConsentForm,
 } from "./useConsentForms";
+export { useLearningPlan, useLearningPlanDecision } from "./useLearningPlan";
 export {
   useDocumentRequests,
   useDocumentRequest,

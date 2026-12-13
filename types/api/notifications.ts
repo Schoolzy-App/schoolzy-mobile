@@ -109,6 +109,11 @@ export const NotificationType = {
   BehaviourAlert: 26,
   /** A consent form waiting for the parent; `referenceId` is the recipient id. */
   ConsentForm: 21,
+  /**
+   * A learning plan (IEP / ALP) sent to the parent, or a review recorded;
+   * `referenceId` is the child's studentSeasonId. A push names it "Iep".
+   */
+  Iep: 50,
 } as const;
 
 export type NotificationType =

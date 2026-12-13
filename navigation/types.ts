@@ -261,6 +261,13 @@ export type RootStackParamList = {
   ConsentForms: undefined;
   /** `recipientId` is the consent form recipient row (the notification's referenceId). */
   ConsentFormDetails: { recipientId: number };
+  /**
+   * A child's learning plan (People of Determination). A type-50 notification
+   * sends only the studentSeasonId; the name shows until the plan loads.
+   */
+  LearningPlan: { studentSeasonId: number; studentName?: string };
+  /** Approve the plan or ask for changes. */
+  LearningPlanDecision: { studentSeasonId: number };
   StudentProfile: StudentProfileParams;
   Reports: ReportsParams;
   Wellness: WellnessParams;

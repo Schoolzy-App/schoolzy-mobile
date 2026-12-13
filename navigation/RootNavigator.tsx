@@ -11,6 +11,7 @@ import type { RootStackParamList, RootStackScreenProps } from "./types";
 
 import { FeatureGate } from "@/components/FeatureOffState";
 import { consentStrings } from "@/constants/consentFormStrings";
+import { learningPlanStrings } from "@/i18n/learningPlan";
 import { useAuth } from "@/contexts/AuthContext";
 import { behaviourStrings } from "@/i18n/behaviour";
 import AddComplaintScreen from "@/screens/main/AddComplaintScreen";
@@ -40,6 +41,8 @@ import CounsellorAppointmentsScreen from "@/screens/main/CounsellorAppointmentsS
 import CounsellorBookScreen from "@/screens/main/CounsellorBookScreen";
 import ConsentFormDetailsScreen from "@/screens/main/ConsentFormDetailsScreen";
 import ConsentFormsScreen from "@/screens/main/ConsentFormsScreen";
+import LearningPlanDecisionScreen from "@/screens/main/LearningPlanDecisionScreen";
+import LearningPlanScreen from "@/screens/main/LearningPlanScreen";
 import ComplaintDetailsScreen from "@/screens/main/ComplaintDetailsScreen";
 import ComplaintsScreen from "@/screens/main/ComplaintsScreen";
 import AgendaScreen from "@/screens/main/AgendaScreen";
@@ -208,6 +211,33 @@ function GatedConsentFormDetails(props: RootStackScreenProps<"ConsentFormDetails
   );
 }
 
+// The learning plan follows the school's People of Determination switch
+// (`inclusion`): when it is off, an old link or notification shows "turned
+// off" instead of a screen that answers 403.
+function GatedLearningPlan(props: RootStackScreenProps<"LearningPlan">) {
+  return (
+    <FeatureGate
+      feature="inclusion"
+      title={learningPlanStrings().title}
+      onBack={() => backOrHome(props.navigation)}
+    >
+      <LearningPlanScreen {...props} />
+    </FeatureGate>
+  );
+}
+
+function GatedLearningPlanDecision(props: RootStackScreenProps<"LearningPlanDecision">) {
+  return (
+    <FeatureGate
+      feature="inclusion"
+      title={learningPlanStrings().decisionTitle}
+      onBack={() => backOrHome(props.navigation)}
+    >
+      <LearningPlanDecisionScreen {...props} />
+    </FeatureGate>
+  );
+}
+
 export default function RootNavigator() {
   const { authenticated, role } = useAuth();
   const { data: features } = useFeatures();
@@ -305,6 +335,15 @@ export default function RootNavigator() {
               <Stack.Screen
                 name="ConsentFormDetails"
                 component={GatedConsentFormDetails}
+              />
+            </Stack.Group>
+          ) : null}
+          {FeatureFlags.inclusion ? (
+            <Stack.Group>
+              <Stack.Screen name="LearningPlan" component={GatedLearningPlan} />
+              <Stack.Screen
+                name="LearningPlanDecision"
+                component={GatedLearningPlanDecision}
               />
             </Stack.Group>
           ) : null}

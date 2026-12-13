@@ -7,6 +7,7 @@ import { isCounsellorAppointmentsEnabled } from "@/hooks/queries/useCounsellorAp
 import { isBehaviourEnabled } from "@/hooks/useBehaviourFeature";
 import { behaviourApi, newslettersApi, studentsApi } from "@/services/api";
 import { isConsentFormsEnabled } from "@/hooks/useConsentFormsEnabled";
+import { checkLearningPlanEnabled } from "@/hooks/useLearningPlanFeature";
 import { selectStudentReports } from "@/services/mappers";
 import { NotificationType, type AppRole } from "@/types/api";
 import { createLogger } from "@/utils/logger";
@@ -337,6 +338,24 @@ export async function resolveNotification(
         return hasId
           ? { screen: "ConsentFormDetails", params: { recipientId: id } }
           : { screen: "ConsentForms" };
+
+      // A learning plan sent or reviewed; referenceId is the child's
+      // studentSeasonId. Without it, a parent with one child still lands on
+      // that child's plan.
+      case NotificationType.Iep: {
+        if (!(await checkLearningPlanEnabled())) return PARENT_HOME;
+        if (hasId) return { screen: "LearningPlan", params: { studentSeasonId: id } };
+        const students = await studentsApi.list();
+        return students.length === 1
+          ? {
+              screen: "LearningPlan",
+              params: {
+                studentSeasonId: students[0].studentSeasonId,
+                studentName: students[0].name ?? undefined,
+              },
+            }
+          : PARENT_HOME;
+      }
 
       // Exams, homework, timetable, meetings and general notices name no
       // student, so there's no screen they can open on their own.

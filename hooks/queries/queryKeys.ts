@@ -105,6 +105,11 @@ export const queryKeys = {
       [...queryKeys.consentForms.all, "detail", recipientId] as const,
     pendingCount: () => [...queryKeys.consentForms.all, "pendingCount"] as const,
   },
+  learningPlan: {
+    all: ["learningPlan"] as const,
+    detail: (studentSeasonId: number) =>
+      [...queryKeys.learningPlan.all, studentSeasonId] as const,
+  },
   documentRequests: {
     all: ["documentRequests"] as const,
     list: () => [...queryKeys.documentRequests.all, "list"] as const,
