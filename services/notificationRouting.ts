@@ -357,6 +357,23 @@ export async function resolveNotification(
           : PARENT_HOME;
       }
 
+      // A daily book note sent, or a school reply; referenceId is the child's
+      // studentSeasonId. The days list shows the new one on top with a dot.
+      case NotificationType.InclusionDailyBook: {
+        if (!(await checkLearningPlanEnabled())) return PARENT_HOME;
+        if (hasId) return { screen: "DailyBook", params: { studentSeasonId: id } };
+        const students = await studentsApi.list();
+        return students.length === 1
+          ? {
+              screen: "DailyBook",
+              params: {
+                studentSeasonId: students[0].studentSeasonId,
+                studentName: students[0].name ?? undefined,
+              },
+            }
+          : PARENT_HOME;
+      }
+
       // Exams, homework, timetable, meetings and general notices name no
       // student, so there's no screen they can open on their own.
       default:

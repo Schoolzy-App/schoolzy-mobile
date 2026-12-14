@@ -67,6 +67,7 @@ export {
   useRespondConsentForm,
 } from "./useConsentForms";
 export { useLearningPlan, useLearningPlanDecision } from "./useLearningPlan";
+export { useDailyBook, useDailyNote, useDailyBookReply } from "./useDailyBook";
 export {
   useDocumentRequests,
   useDocumentRequest,

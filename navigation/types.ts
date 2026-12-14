@@ -268,6 +268,13 @@ export type RootStackParamList = {
   LearningPlan: { studentSeasonId: number; studentName?: string };
   /** Approve the plan or ask for changes. */
   LearningPlanDecision: { studentSeasonId: number };
+  /**
+   * A child's daily book (People of Determination). A type-52 notification
+   * sends only the studentSeasonId.
+   */
+  DailyBook: { studentSeasonId: number; studentName?: string };
+  /** One day's note with its replies. */
+  DailyNote: { studentSeasonId: number; noteId: number; studentName?: string };
   StudentProfile: StudentProfileParams;
   Reports: ReportsParams;
   Wellness: WellnessParams;
