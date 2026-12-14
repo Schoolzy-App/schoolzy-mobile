@@ -213,6 +213,15 @@ export const ROUTES = {
     pdf: (studentSeasonId: number, iepId: number) =>
       `/api/mobile/students/${studentSeasonId}/learning-plan/${iepId}/pdf`,
   },
+  dailyBook: {
+    /** ?month=yyyy-MM; the newest month without it. */
+    get: (studentSeasonId: number) =>
+      `/api/mobile/students/${studentSeasonId}/daily-book`,
+    note: (studentSeasonId: number, noteId: number) =>
+      `/api/mobile/students/${studentSeasonId}/daily-book/${noteId}`,
+    replies: (studentSeasonId: number, noteId: number) =>
+      `/api/mobile/students/${studentSeasonId}/daily-book/${noteId}/replies`,
+  },
   documentRequests: {
     createOptions: "/api/mobile/document-requests/create-options",
     list: "/api/mobile/document-requests",

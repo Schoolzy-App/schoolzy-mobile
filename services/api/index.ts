@@ -17,6 +17,7 @@ export { homeLocationApi } from "./homeLocation";
 export { BUS_TRACKING_MOCK, busTrackingApi, busTripApi } from "./busTracking";
 export { consentFormsApi } from "./consentForms";
 export { learningPlanApi } from "./learningPlan";
+export { dailyBookApi, DAILY_BOOK_MAX_REPLY_LENGTH } from "./dailyBook";
 export { documentRequestsApi } from "./documentRequests";
 export { parentsEveningApi } from "./parentsEvening";
 export { counsellorAppointmentsApi } from "./counsellorAppointments";

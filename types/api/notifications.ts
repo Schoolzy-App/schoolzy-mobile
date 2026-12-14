@@ -114,6 +114,11 @@ export const NotificationType = {
    * `referenceId` is the child's studentSeasonId. A push names it "Iep".
    */
   Iep: 50,
+  /**
+   * The daily book: a note sent to the parent, or a school reply to it;
+   * `referenceId` is the child's studentSeasonId.
+   */
+  InclusionDailyBook: 52,
 } as const;
 
 export type NotificationType =

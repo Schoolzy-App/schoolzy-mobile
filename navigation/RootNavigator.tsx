@@ -12,6 +12,7 @@ import type { RootStackParamList, RootStackScreenProps } from "./types";
 import { FeatureGate } from "@/components/FeatureOffState";
 import { consentStrings } from "@/constants/consentFormStrings";
 import { learningPlanStrings } from "@/i18n/learningPlan";
+import { dailyBookStrings } from "@/i18n/dailyBook";
 import { useAuth } from "@/contexts/AuthContext";
 import { behaviourStrings } from "@/i18n/behaviour";
 import AddComplaintScreen from "@/screens/main/AddComplaintScreen";
@@ -43,6 +44,8 @@ import ConsentFormDetailsScreen from "@/screens/main/ConsentFormDetailsScreen";
 import ConsentFormsScreen from "@/screens/main/ConsentFormsScreen";
 import LearningPlanDecisionScreen from "@/screens/main/LearningPlanDecisionScreen";
 import LearningPlanScreen from "@/screens/main/LearningPlanScreen";
+import DailyBookScreen from "@/screens/main/DailyBookScreen";
+import DailyNoteScreen from "@/screens/main/DailyNoteScreen";
 import ComplaintDetailsScreen from "@/screens/main/ComplaintDetailsScreen";
 import ComplaintsScreen from "@/screens/main/ComplaintsScreen";
 import AgendaScreen from "@/screens/main/AgendaScreen";
@@ -238,6 +241,31 @@ function GatedLearningPlanDecision(props: RootStackScreenProps<"LearningPlanDeci
   );
 }
 
+// The daily book is part of the same People of Determination switch.
+function GatedDailyBook(props: RootStackScreenProps<"DailyBook">) {
+  return (
+    <FeatureGate
+      feature="inclusion"
+      title={dailyBookStrings().title}
+      onBack={() => backOrHome(props.navigation)}
+    >
+      <DailyBookScreen {...props} />
+    </FeatureGate>
+  );
+}
+
+function GatedDailyNote(props: RootStackScreenProps<"DailyNote">) {
+  return (
+    <FeatureGate
+      feature="inclusion"
+      title={dailyBookStrings().title}
+      onBack={() => backOrHome(props.navigation)}
+    >
+      <DailyNoteScreen {...props} />
+    </FeatureGate>
+  );
+}
+
 export default function RootNavigator() {
   const { authenticated, role } = useAuth();
   const { data: features } = useFeatures();
@@ -345,6 +373,8 @@ export default function RootNavigator() {
                 name="LearningPlanDecision"
                 component={GatedLearningPlanDecision}
               />
+              <Stack.Screen name="DailyBook" component={GatedDailyBook} />
+              <Stack.Screen name="DailyNote" component={GatedDailyNote} />
             </Stack.Group>
           ) : null}
           <Stack.Screen name="StudentProfile" component={StudentProfileScreen} />

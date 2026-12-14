@@ -6,6 +6,7 @@ import {
   ClipboardTextIcon,
   ClockIcon,
   CurrencyCircleDollarIcon,
+  BookOpenTextIcon,
   GearSixIcon,
   HeartIcon,
   StarIcon,
@@ -47,8 +48,10 @@ import {
 } from "@/hooks";
 import { useStyles } from "@/hooks";
 import { useBehaviourEnabled } from "@/hooks/useBehaviourFeature";
+import { useDailyBook } from "@/hooks/queries/useDailyBook";
 import { useLearningPlan } from "@/hooks/queries/useLearningPlan";
 import { useLearningPlanEnabled } from "@/hooks/useLearningPlanFeature";
+import { dailyBookStrings } from "@/i18n/dailyBook";
 import { learningPlanStrings, planModuleLabel } from "@/i18n/learningPlan";
 import { StackTabBar } from "@/navigation/FloatingTabBar";
 import type { RootStackScreenProps } from "@/navigation/types";
@@ -65,7 +68,8 @@ type QuickActionKey =
   | "meals"
   | "timesheet"
   | "behaviour"
-  | "learningPlan";
+  | "learningPlan"
+  | "dailyBook";
 
 const QUICK_ACTIONS: {
   key: QuickActionKey;
@@ -81,6 +85,7 @@ const QUICK_ACTIONS: {
   { key: "timesheet", label: "Timesheet", Icon: ClockIcon, color: Palette.module.timesheet.solid },
   { key: "behaviour", label: behaviourStrings().module, Icon: StarIcon, color: Palette.module.behaviour.solid },
   { key: "learningPlan", label: learningPlanStrings().module, Icon: TargetIcon, color: Palette.module.inclusion.solid },
+  { key: "dailyBook", label: dailyBookStrings().module, Icon: BookOpenTextIcon, color: Palette.module.inclusion.solid },
 ];
 
 const GRID_COLUMNS = 3;
@@ -132,16 +137,28 @@ export default function StudentProfileScreen({ navigation, route }: Props) {
   const showLearningPlan = learningPlanEnabled && !!learningPlan;
   const planAwaiting = showLearningPlan && !!learningPlan?.awaitingDecision;
 
+  // The daily book tile shows for a child the school keeps a book for, or
+  // who still has notes after it was turned off; a dot when something is new.
+  const { data: dailyBook } = useDailyBook(studentSeasonId, null, {
+    enabled: learningPlanEnabled,
+  });
+  const showDailyBook =
+    learningPlanEnabled && !!dailyBook && (dailyBook.enabled || dailyBook.months.length > 0);
+  const dailyBookNew = showDailyBook && (dailyBook?.unreadCount ?? 0) > 0;
+
   const modules = QUICK_ACTIONS.filter(
     (action) =>
       (action.key !== "meals" || showMeals) &&
       (action.key !== "finances" || showFinance) &&
       (action.key !== "behaviour" || behaviourEnabled) &&
-      (action.key !== "learningPlan" || showLearningPlan),
+      (action.key !== "learningPlan" || showLearningPlan) &&
+      (action.key !== "dailyBook" || showDailyBook),
   ).map((action) =>
     action.key === "learningPlan"
       ? { ...action, label: planModuleLabel(learningPlan?.planType), badge: planAwaiting }
-      : action,
+      : action.key === "dailyBook"
+        ? { ...action, badge: dailyBookNew }
+        : action,
   );
 
   // A plan awaiting the parent's decision joins "Needs attention" on top of
@@ -229,6 +246,12 @@ export default function StudentProfileScreen({ navigation, route }: Props) {
           return;
         case "learningPlan":
           navigation.navigate("LearningPlan", {
+            studentName: displayName,
+            studentSeasonId,
+          });
+          return;
+        case "dailyBook":
+          navigation.navigate("DailyBook", {
             studentName: displayName,
             studentSeasonId,
           });
@@ -501,7 +524,7 @@ export default function StudentProfileScreen({ navigation, route }: Props) {
 // ─── Memoized grid cell ──────────────────────────────────────────────────────
 // Keeps each tile from re-rendering when unrelated screen state changes.
 interface QuickActionProps {
-  /** `badge`: a red dot (the learning plan awaiting a decision). */
+  /** `badge`: a red dot (a plan awaiting a decision, or a new daily book note). */
   action: (typeof QUICK_ACTIONS)[number] & { badge?: boolean };
   width: number;
   onPress: (key: QuickActionKey) => void;
