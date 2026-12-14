@@ -128,6 +128,12 @@ export const queryKeys = {
     session: (studentSeasonId: number, sessionId: number) =>
       [...queryKeys.therapy.child(studentSeasonId), "session", sessionId] as const,
   },
+  shadow: {
+    all: ["shadow"] as const,
+    child: (studentSeasonId: number) => [...queryKeys.shadow.all, studentSeasonId] as const,
+    month: (studentSeasonId: number, month: string | null) =>
+      [...queryKeys.shadow.child(studentSeasonId), "month", month ?? "latest"] as const,
+  },
   documentRequests: {
     all: ["documentRequests"] as const,
     list: () => [...queryKeys.documentRequests.all, "list"] as const,

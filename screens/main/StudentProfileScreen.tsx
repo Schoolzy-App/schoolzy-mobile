@@ -7,6 +7,7 @@ import {
   ClockIcon,
   CurrencyCircleDollarIcon,
   BookOpenTextIcon,
+  ChalkboardTeacherIcon,
   ChatsCircleIcon,
   GearSixIcon,
   HeartIcon,
@@ -51,10 +52,12 @@ import { useStyles } from "@/hooks";
 import { useBehaviourEnabled } from "@/hooks/useBehaviourFeature";
 import { useDailyBook } from "@/hooks/queries/useDailyBook";
 import { useLearningPlan } from "@/hooks/queries/useLearningPlan";
+import { useShadow } from "@/hooks/queries/useShadow";
 import { useTherapy } from "@/hooks/queries/useTherapy";
 import { useLearningPlanEnabled } from "@/hooks/useLearningPlanFeature";
 import { dailyBookStrings } from "@/i18n/dailyBook";
 import { learningPlanStrings, planModuleLabel } from "@/i18n/learningPlan";
+import { shadowStrings } from "@/i18n/shadow";
 import { therapyStrings } from "@/i18n/therapy";
 import { StackTabBar } from "@/navigation/FloatingTabBar";
 import type { RootStackScreenProps } from "@/navigation/types";
@@ -73,7 +76,8 @@ type QuickActionKey =
   | "behaviour"
   | "learningPlan"
   | "dailyBook"
-  | "therapy";
+  | "therapy"
+  | "shadow";
 
 const QUICK_ACTIONS: {
   key: QuickActionKey;
@@ -91,6 +95,7 @@ const QUICK_ACTIONS: {
   { key: "learningPlan", label: learningPlanStrings().module, Icon: TargetIcon, color: Palette.module.inclusion.solid },
   { key: "dailyBook", label: dailyBookStrings().module, Icon: BookOpenTextIcon, color: Palette.module.inclusion.solid },
   { key: "therapy", label: therapyStrings().module, Icon: ChatsCircleIcon, color: Palette.module.inclusion.solid },
+  { key: "shadow", label: shadowStrings().module, Icon: ChalkboardTeacherIcon, color: Palette.module.inclusion.solid },
 ];
 
 const GRID_COLUMNS = 3;
@@ -159,6 +164,13 @@ export default function StudentProfileScreen({ navigation, route }: Props) {
   const showTherapy = learningPlanEnabled && !!therapy?.enabled;
   const therapyNew = showTherapy && (therapy?.unreadCount ?? 0) > 0;
 
+  // The shadow teacher tile shows for a child who has (or had this year) a
+  // shadow teacher or learning support assistant.
+  const { data: shadow } = useShadow(studentSeasonId, null, {
+    enabled: learningPlanEnabled,
+  });
+  const showShadow = learningPlanEnabled && !!shadow?.enabled;
+
   const modules = QUICK_ACTIONS.filter(
     (action) =>
       (action.key !== "meals" || showMeals) &&
@@ -166,7 +178,8 @@ export default function StudentProfileScreen({ navigation, route }: Props) {
       (action.key !== "behaviour" || behaviourEnabled) &&
       (action.key !== "learningPlan" || showLearningPlan) &&
       (action.key !== "dailyBook" || showDailyBook) &&
-      (action.key !== "therapy" || showTherapy),
+      (action.key !== "therapy" || showTherapy) &&
+      (action.key !== "shadow" || showShadow),
   ).map((action) =>
     action.key === "learningPlan"
       ? { ...action, label: planModuleLabel(learningPlan?.planType), badge: planAwaiting }
@@ -274,6 +287,12 @@ export default function StudentProfileScreen({ navigation, route }: Props) {
           return;
         case "therapy":
           navigation.navigate("Therapy", {
+            studentName: displayName,
+            studentSeasonId,
+          });
+          return;
+        case "shadow":
+          navigation.navigate("ShadowTeacher", {
             studentName: displayName,
             studentSeasonId,
           });
