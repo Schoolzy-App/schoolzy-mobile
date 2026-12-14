@@ -69,6 +69,7 @@ export {
 export { useLearningPlan, useLearningPlanDecision } from "./useLearningPlan";
 export { useDailyBook, useDailyNote, useDailyBookReply } from "./useDailyBook";
 export { useTherapy, useTherapySession } from "./useTherapy";
+export { useShadow } from "./useShadow";
 export {
   useDocumentRequests,
   useDocumentRequest,

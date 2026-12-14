@@ -230,6 +230,12 @@ export const ROUTES = {
     /** ?year=&month= — the parent copy (no internal notes). */
     pdf: (studentSeasonId: number) => `/api/mobile/students/${studentSeasonId}/therapy/pdf`,
   },
+  shadow: {
+    /** ?month=yyyy-MM; the newest month without it. */
+    get: (studentSeasonId: number) => `/api/mobile/students/${studentSeasonId}/shadow`,
+    /** ?year=&month= — attendance only. */
+    pdf: (studentSeasonId: number) => `/api/mobile/students/${studentSeasonId}/shadow/pdf`,
+  },
   documentRequests: {
     createOptions: "/api/mobile/document-requests/create-options",
     list: "/api/mobile/document-requests",
