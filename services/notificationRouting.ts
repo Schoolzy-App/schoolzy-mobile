@@ -374,6 +374,23 @@ export async function resolveNotification(
           : PARENT_HOME;
       }
 
+      // A therapy session summary sent to the parent; referenceId is the
+      // child's studentSeasonId. The list shows the session with a dot.
+      case NotificationType.InclusionTherapy: {
+        if (!(await checkLearningPlanEnabled())) return PARENT_HOME;
+        if (hasId) return { screen: "Therapy", params: { studentSeasonId: id } };
+        const students = await studentsApi.list();
+        return students.length === 1
+          ? {
+              screen: "Therapy",
+              params: {
+                studentSeasonId: students[0].studentSeasonId,
+                studentName: students[0].name ?? undefined,
+              },
+            }
+          : PARENT_HOME;
+      }
+
       // Exams, homework, timetable, meetings and general notices name no
       // student, so there's no screen they can open on their own.
       default:

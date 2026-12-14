@@ -13,6 +13,7 @@ import { FeatureGate } from "@/components/FeatureOffState";
 import { consentStrings } from "@/constants/consentFormStrings";
 import { learningPlanStrings } from "@/i18n/learningPlan";
 import { dailyBookStrings } from "@/i18n/dailyBook";
+import { therapyStrings } from "@/i18n/therapy";
 import { useAuth } from "@/contexts/AuthContext";
 import { behaviourStrings } from "@/i18n/behaviour";
 import AddComplaintScreen from "@/screens/main/AddComplaintScreen";
@@ -46,6 +47,8 @@ import LearningPlanDecisionScreen from "@/screens/main/LearningPlanDecisionScree
 import LearningPlanScreen from "@/screens/main/LearningPlanScreen";
 import DailyBookScreen from "@/screens/main/DailyBookScreen";
 import DailyNoteScreen from "@/screens/main/DailyNoteScreen";
+import TherapyScreen from "@/screens/main/TherapyScreen";
+import TherapySessionScreen from "@/screens/main/TherapySessionScreen";
 import ComplaintDetailsScreen from "@/screens/main/ComplaintDetailsScreen";
 import ComplaintsScreen from "@/screens/main/ComplaintsScreen";
 import AgendaScreen from "@/screens/main/AgendaScreen";
@@ -266,6 +269,31 @@ function GatedDailyNote(props: RootStackScreenProps<"DailyNote">) {
   );
 }
 
+// Therapy sessions are part of the same People of Determination switch.
+function GatedTherapy(props: RootStackScreenProps<"Therapy">) {
+  return (
+    <FeatureGate
+      feature="inclusion"
+      title={therapyStrings().title}
+      onBack={() => backOrHome(props.navigation)}
+    >
+      <TherapyScreen {...props} />
+    </FeatureGate>
+  );
+}
+
+function GatedTherapySession(props: RootStackScreenProps<"TherapySession">) {
+  return (
+    <FeatureGate
+      feature="inclusion"
+      title={therapyStrings().title}
+      onBack={() => backOrHome(props.navigation)}
+    >
+      <TherapySessionScreen {...props} />
+    </FeatureGate>
+  );
+}
+
 export default function RootNavigator() {
   const { authenticated, role } = useAuth();
   const { data: features } = useFeatures();
@@ -375,6 +403,8 @@ export default function RootNavigator() {
               />
               <Stack.Screen name="DailyBook" component={GatedDailyBook} />
               <Stack.Screen name="DailyNote" component={GatedDailyNote} />
+              <Stack.Screen name="Therapy" component={GatedTherapy} />
+              <Stack.Screen name="TherapySession" component={GatedTherapySession} />
             </Stack.Group>
           ) : null}
           <Stack.Screen name="StudentProfile" component={StudentProfileScreen} />

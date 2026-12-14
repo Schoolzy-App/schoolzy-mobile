@@ -71,8 +71,10 @@ export interface AppFeatures {
   /**
    * People of Determination: the child's learning plan (IEP / ALP) — the
    * child-page tile and attention row, the plan and decision screens, and
-   * opening type-50 notifications — and the daily book (tile, days, note and
-   * replies, type-52 notifications). The school's `inclusion` switch decides
+   * opening type-50 notifications — the daily book (tile, days, note and
+   * replies, type-52 notifications) and therapy sessions (tile, schedule,
+   * session summaries, month PDF, type-53 notifications). The school's
+   * `inclusion` switch decides
    * inside this: both must be on.
    */
   inclusion: boolean;
