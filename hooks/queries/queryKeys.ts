@@ -119,6 +119,15 @@ export const queryKeys = {
     note: (studentSeasonId: number, noteId: number) =>
       [...queryKeys.dailyBook.child(studentSeasonId), "note", noteId] as const,
   },
+  therapy: {
+    all: ["therapy"] as const,
+    /** Every month of one child's sessions. */
+    child: (studentSeasonId: number) => [...queryKeys.therapy.all, studentSeasonId] as const,
+    month: (studentSeasonId: number, month: string | null) =>
+      [...queryKeys.therapy.child(studentSeasonId), "month", month ?? "latest"] as const,
+    session: (studentSeasonId: number, sessionId: number) =>
+      [...queryKeys.therapy.child(studentSeasonId), "session", sessionId] as const,
+  },
   documentRequests: {
     all: ["documentRequests"] as const,
     list: () => [...queryKeys.documentRequests.all, "list"] as const,

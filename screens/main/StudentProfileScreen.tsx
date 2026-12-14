@@ -7,6 +7,7 @@ import {
   ClockIcon,
   CurrencyCircleDollarIcon,
   BookOpenTextIcon,
+  ChatsCircleIcon,
   GearSixIcon,
   HeartIcon,
   StarIcon,
@@ -50,9 +51,11 @@ import { useStyles } from "@/hooks";
 import { useBehaviourEnabled } from "@/hooks/useBehaviourFeature";
 import { useDailyBook } from "@/hooks/queries/useDailyBook";
 import { useLearningPlan } from "@/hooks/queries/useLearningPlan";
+import { useTherapy } from "@/hooks/queries/useTherapy";
 import { useLearningPlanEnabled } from "@/hooks/useLearningPlanFeature";
 import { dailyBookStrings } from "@/i18n/dailyBook";
 import { learningPlanStrings, planModuleLabel } from "@/i18n/learningPlan";
+import { therapyStrings } from "@/i18n/therapy";
 import { StackTabBar } from "@/navigation/FloatingTabBar";
 import type { RootStackScreenProps } from "@/navigation/types";
 import { behaviourStrings } from "@/i18n/behaviour";
@@ -69,7 +72,8 @@ type QuickActionKey =
   | "timesheet"
   | "behaviour"
   | "learningPlan"
-  | "dailyBook";
+  | "dailyBook"
+  | "therapy";
 
 const QUICK_ACTIONS: {
   key: QuickActionKey;
@@ -86,6 +90,7 @@ const QUICK_ACTIONS: {
   { key: "behaviour", label: behaviourStrings().module, Icon: StarIcon, color: Palette.module.behaviour.solid },
   { key: "learningPlan", label: learningPlanStrings().module, Icon: TargetIcon, color: Palette.module.inclusion.solid },
   { key: "dailyBook", label: dailyBookStrings().module, Icon: BookOpenTextIcon, color: Palette.module.inclusion.solid },
+  { key: "therapy", label: therapyStrings().module, Icon: ChatsCircleIcon, color: Palette.module.inclusion.solid },
 ];
 
 const GRID_COLUMNS = 3;
@@ -146,19 +151,30 @@ export default function StudentProfileScreen({ navigation, route }: Props) {
     learningPlanEnabled && !!dailyBook && (dailyBook.enabled || dailyBook.months.length > 0);
   const dailyBookNew = showDailyBook && (dailyBook?.unreadCount ?? 0) > 0;
 
+  // The therapy tile shows for a child with a plan or any sessions; a dot
+  // while a session summary the therapist sent is unopened.
+  const { data: therapy } = useTherapy(studentSeasonId, null, {
+    enabled: learningPlanEnabled,
+  });
+  const showTherapy = learningPlanEnabled && !!therapy?.enabled;
+  const therapyNew = showTherapy && (therapy?.unreadCount ?? 0) > 0;
+
   const modules = QUICK_ACTIONS.filter(
     (action) =>
       (action.key !== "meals" || showMeals) &&
       (action.key !== "finances" || showFinance) &&
       (action.key !== "behaviour" || behaviourEnabled) &&
       (action.key !== "learningPlan" || showLearningPlan) &&
-      (action.key !== "dailyBook" || showDailyBook),
+      (action.key !== "dailyBook" || showDailyBook) &&
+      (action.key !== "therapy" || showTherapy),
   ).map((action) =>
     action.key === "learningPlan"
       ? { ...action, label: planModuleLabel(learningPlan?.planType), badge: planAwaiting }
       : action.key === "dailyBook"
         ? { ...action, badge: dailyBookNew }
-        : action,
+        : action.key === "therapy"
+          ? { ...action, badge: therapyNew }
+          : action,
   );
 
   // A plan awaiting the parent's decision joins "Needs attention" on top of
@@ -252,6 +268,12 @@ export default function StudentProfileScreen({ navigation, route }: Props) {
           return;
         case "dailyBook":
           navigation.navigate("DailyBook", {
+            studentName: displayName,
+            studentSeasonId,
+          });
+          return;
+        case "therapy":
+          navigation.navigate("Therapy", {
             studentName: displayName,
             studentSeasonId,
           });
@@ -524,7 +546,7 @@ export default function StudentProfileScreen({ navigation, route }: Props) {
 // ─── Memoized grid cell ──────────────────────────────────────────────────────
 // Keeps each tile from re-rendering when unrelated screen state changes.
 interface QuickActionProps {
-  /** `badge`: a red dot (a plan awaiting a decision, or a new daily book note). */
+  /** `badge`: a red dot (a plan awaiting a decision, a new daily book note or therapy summary). */
   action: (typeof QUICK_ACTIONS)[number] & { badge?: boolean };
   width: number;
   onPress: (key: QuickActionKey) => void;

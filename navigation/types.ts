@@ -275,6 +275,13 @@ export type RootStackParamList = {
   DailyBook: { studentSeasonId: number; studentName?: string };
   /** One day's note with its replies. */
   DailyNote: { studentSeasonId: number; noteId: number; studentName?: string };
+  /**
+   * A child's therapy sessions (People of Determination). A type-53
+   * notification sends only the studentSeasonId.
+   */
+  Therapy: { studentSeasonId: number; studentName?: string };
+  /** One session: attendance, the therapist's summary, home activity. */
+  TherapySession: { studentSeasonId: number; sessionId: number };
   StudentProfile: StudentProfileParams;
   Reports: ReportsParams;
   Wellness: WellnessParams;

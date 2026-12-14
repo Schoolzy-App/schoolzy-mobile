@@ -222,6 +222,14 @@ export const ROUTES = {
     replies: (studentSeasonId: number, noteId: number) =>
       `/api/mobile/students/${studentSeasonId}/daily-book/${noteId}/replies`,
   },
+  therapy: {
+    /** ?month=yyyy-MM; the newest month without it. */
+    get: (studentSeasonId: number) => `/api/mobile/students/${studentSeasonId}/therapy`,
+    session: (studentSeasonId: number, sessionId: number) =>
+      `/api/mobile/students/${studentSeasonId}/therapy/${sessionId}`,
+    /** ?year=&month= — the parent copy (no internal notes). */
+    pdf: (studentSeasonId: number) => `/api/mobile/students/${studentSeasonId}/therapy/pdf`,
+  },
   documentRequests: {
     createOptions: "/api/mobile/document-requests/create-options",
     list: "/api/mobile/document-requests",
