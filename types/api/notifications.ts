@@ -124,6 +124,11 @@ export const NotificationType = {
    * `referenceId` is the child's studentSeasonId.
    */
   InclusionTherapy: 53,
+  /**
+   * Behaviour support plan: the school shared a new or changed plan with the
+   * parent; `referenceId` is the child's studentSeasonId.
+   */
+  InclusionBehaviourPlan: 57,
 } as const;
 
 export type NotificationType =

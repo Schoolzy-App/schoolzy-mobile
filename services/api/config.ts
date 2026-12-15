@@ -236,6 +236,13 @@ export const ROUTES = {
     /** ?year=&month= — attendance only. */
     pdf: (studentSeasonId: number) => `/api/mobile/students/${studentSeasonId}/shadow/pdf`,
   },
+  behaviourPlan: {
+    get: (studentSeasonId: number) => `/api/mobile/students/${studentSeasonId}/behaviour-plan`,
+    /** POST — "I've read it". */
+    read: (studentSeasonId: number) => `/api/mobile/students/${studentSeasonId}/behaviour-plan/read`,
+    /** The parent copy (no crisis steps, no internal notes). */
+    pdf: (studentSeasonId: number) => `/api/mobile/students/${studentSeasonId}/behaviour-plan/pdf`,
+  },
   documentRequests: {
     createOptions: "/api/mobile/document-requests/create-options",
     list: "/api/mobile/document-requests",

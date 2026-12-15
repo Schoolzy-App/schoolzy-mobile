@@ -9,6 +9,7 @@ import {
   BookOpenTextIcon,
   ChalkboardTeacherIcon,
   ChatsCircleIcon,
+  CompassIcon,
   GearSixIcon,
   HeartIcon,
   StarIcon,
@@ -53,11 +54,13 @@ import { useBehaviourEnabled } from "@/hooks/useBehaviourFeature";
 import { useDailyBook } from "@/hooks/queries/useDailyBook";
 import { useLearningPlan } from "@/hooks/queries/useLearningPlan";
 import { useShadow } from "@/hooks/queries/useShadow";
+import { useBehaviourPlan } from "@/hooks/queries/useBehaviourPlan";
 import { useTherapy } from "@/hooks/queries/useTherapy";
 import { useLearningPlanEnabled } from "@/hooks/useLearningPlanFeature";
 import { dailyBookStrings } from "@/i18n/dailyBook";
 import { learningPlanStrings, planModuleLabel } from "@/i18n/learningPlan";
 import { shadowStrings } from "@/i18n/shadow";
+import { behaviourPlanStrings } from "@/i18n/behaviourPlan";
 import { therapyStrings } from "@/i18n/therapy";
 import { StackTabBar } from "@/navigation/FloatingTabBar";
 import type { RootStackScreenProps } from "@/navigation/types";
@@ -77,7 +80,8 @@ type QuickActionKey =
   | "learningPlan"
   | "dailyBook"
   | "therapy"
-  | "shadow";
+  | "shadow"
+  | "behaviourPlan";
 
 const QUICK_ACTIONS: {
   key: QuickActionKey;
@@ -96,6 +100,7 @@ const QUICK_ACTIONS: {
   { key: "dailyBook", label: dailyBookStrings().module, Icon: BookOpenTextIcon, color: Palette.module.inclusion.solid },
   { key: "therapy", label: therapyStrings().module, Icon: ChatsCircleIcon, color: Palette.module.inclusion.solid },
   { key: "shadow", label: shadowStrings().module, Icon: ChalkboardTeacherIcon, color: Palette.module.inclusion.solid },
+  { key: "behaviourPlan", label: behaviourPlanStrings().module, Icon: CompassIcon, color: Palette.module.inclusion.solid },
 ];
 
 const GRID_COLUMNS = 3;
@@ -171,6 +176,14 @@ export default function StudentProfileScreen({ navigation, route }: Props) {
   });
   const showShadow = learningPlanEnabled && !!shadow?.enabled;
 
+  // The behaviour plan tile shows once the school shares a plan, with a red
+  // dot until the parent presses "I've read it" on the current version.
+  const { data: behaviourPlan } = useBehaviourPlan(studentSeasonId, {
+    enabled: learningPlanEnabled,
+  });
+  const showBehaviourPlan = learningPlanEnabled && !!behaviourPlan?.enabled;
+  const behaviourPlanNew = showBehaviourPlan && !!behaviourPlan?.needsRead;
+
   const modules = QUICK_ACTIONS.filter(
     (action) =>
       (action.key !== "meals" || showMeals) &&
@@ -179,7 +192,8 @@ export default function StudentProfileScreen({ navigation, route }: Props) {
       (action.key !== "learningPlan" || showLearningPlan) &&
       (action.key !== "dailyBook" || showDailyBook) &&
       (action.key !== "therapy" || showTherapy) &&
-      (action.key !== "shadow" || showShadow),
+      (action.key !== "shadow" || showShadow) &&
+      (action.key !== "behaviourPlan" || showBehaviourPlan),
   ).map((action) =>
     action.key === "learningPlan"
       ? { ...action, label: planModuleLabel(learningPlan?.planType), badge: planAwaiting }
@@ -187,7 +201,9 @@ export default function StudentProfileScreen({ navigation, route }: Props) {
         ? { ...action, badge: dailyBookNew }
         : action.key === "therapy"
           ? { ...action, badge: therapyNew }
-          : action,
+          : action.key === "behaviourPlan"
+            ? { ...action, badge: behaviourPlanNew }
+            : action,
   );
 
   // A plan awaiting the parent's decision joins "Needs attention" on top of
@@ -293,6 +309,12 @@ export default function StudentProfileScreen({ navigation, route }: Props) {
           return;
         case "shadow":
           navigation.navigate("ShadowTeacher", {
+            studentName: displayName,
+            studentSeasonId,
+          });
+          return;
+        case "behaviourPlan":
+          navigation.navigate("BehaviourPlan", {
             studentName: displayName,
             studentSeasonId,
           });

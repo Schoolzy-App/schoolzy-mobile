@@ -11,6 +11,7 @@ export * from "./learningPlan";
 export * from "./dailyBook";
 export * from "./therapy";
 export * from "./shadow";
+export * from "./behaviourPlan";
 export * from "./parentDashboard";
 export * from "./parentProfile";
 export * from "./documentRequests";

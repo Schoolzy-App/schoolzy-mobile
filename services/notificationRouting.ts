@@ -391,6 +391,23 @@ export async function resolveNotification(
           : PARENT_HOME;
       }
 
+      // A behaviour support plan shared with (or changed for) the parent;
+      // referenceId is the child's studentSeasonId.
+      case NotificationType.InclusionBehaviourPlan: {
+        if (!(await checkLearningPlanEnabled())) return PARENT_HOME;
+        if (hasId) return { screen: "BehaviourPlan", params: { studentSeasonId: id } };
+        const students = await studentsApi.list();
+        return students.length === 1
+          ? {
+              screen: "BehaviourPlan",
+              params: {
+                studentSeasonId: students[0].studentSeasonId,
+                studentName: students[0].name ?? undefined,
+              },
+            }
+          : PARENT_HOME;
+      }
+
       // Exams, homework, timetable, meetings and general notices name no
       // student, so there's no screen they can open on their own.
       default:
