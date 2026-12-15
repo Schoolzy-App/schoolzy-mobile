@@ -408,6 +408,26 @@ export async function resolveNotification(
           : PARENT_HOME;
       }
 
+      // Medication given at school: a dose not given (or flagged by the
+      // nurse); referenceId is the child's studentSeasonId. Health Center, so
+      // not behind the inclusion switch.
+      case NotificationType.MedicationDose: {
+        const students = await studentsApi.list();
+        const child = hasId
+          ? students.find((s) => s.studentSeasonId === id)
+          : students.length === 1
+            ? students[0]
+            : undefined;
+        if (!child && !hasId) return PARENT_HOME;
+        return {
+          screen: "Wellness",
+          params: {
+            studentSeasonId: child?.studentSeasonId ?? (hasId ? id : undefined),
+            studentName: child?.name ?? "",
+          },
+        };
+      }
+
       // Exams, homework, timetable, meetings and general notices name no
       // student, so there's no screen they can open on their own.
       default:
