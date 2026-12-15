@@ -14,6 +14,7 @@ import { consentStrings } from "@/constants/consentFormStrings";
 import { learningPlanStrings } from "@/i18n/learningPlan";
 import { dailyBookStrings } from "@/i18n/dailyBook";
 import { shadowStrings } from "@/i18n/shadow";
+import { behaviourPlanStrings } from "@/i18n/behaviourPlan";
 import { therapyStrings } from "@/i18n/therapy";
 import { useAuth } from "@/contexts/AuthContext";
 import { behaviourStrings } from "@/i18n/behaviour";
@@ -51,6 +52,7 @@ import DailyNoteScreen from "@/screens/main/DailyNoteScreen";
 import TherapyScreen from "@/screens/main/TherapyScreen";
 import TherapySessionScreen from "@/screens/main/TherapySessionScreen";
 import ShadowTeacherScreen from "@/screens/main/ShadowTeacherScreen";
+import BehaviourPlanScreen from "@/screens/main/BehaviourPlanScreen";
 import ComplaintDetailsScreen from "@/screens/main/ComplaintDetailsScreen";
 import ComplaintsScreen from "@/screens/main/ComplaintsScreen";
 import AgendaScreen from "@/screens/main/AgendaScreen";
@@ -309,6 +311,19 @@ function GatedShadowTeacher(props: RootStackScreenProps<"ShadowTeacher">) {
   );
 }
 
+// The behaviour support plan is part of the same People of Determination switch.
+function GatedBehaviourPlan(props: RootStackScreenProps<"BehaviourPlan">) {
+  return (
+    <FeatureGate
+      feature="inclusion"
+      title={behaviourPlanStrings().title}
+      onBack={() => backOrHome(props.navigation)}
+    >
+      <BehaviourPlanScreen {...props} />
+    </FeatureGate>
+  );
+}
+
 export default function RootNavigator() {
   const { authenticated, role } = useAuth();
   const { data: features } = useFeatures();
@@ -421,6 +436,7 @@ export default function RootNavigator() {
               <Stack.Screen name="Therapy" component={GatedTherapy} />
               <Stack.Screen name="TherapySession" component={GatedTherapySession} />
               <Stack.Screen name="ShadowTeacher" component={GatedShadowTeacher} />
+              <Stack.Screen name="BehaviourPlan" component={GatedBehaviourPlan} />
             </Stack.Group>
           ) : null}
           <Stack.Screen name="StudentProfile" component={StudentProfileScreen} />

@@ -134,6 +134,10 @@ export const queryKeys = {
     month: (studentSeasonId: number, month: string | null) =>
       [...queryKeys.shadow.child(studentSeasonId), "month", month ?? "latest"] as const,
   },
+  behaviourPlan: {
+    all: ["behaviourPlan"] as const,
+    child: (studentSeasonId: number) => [...queryKeys.behaviourPlan.all, studentSeasonId] as const,
+  },
   documentRequests: {
     all: ["documentRequests"] as const,
     list: () => [...queryKeys.documentRequests.all, "list"] as const,

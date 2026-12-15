@@ -284,6 +284,8 @@ export type RootStackParamList = {
   TherapySession: { studentSeasonId: number; sessionId: number };
   /** A child's shadow teacher (People of Determination): who, when, attendance. */
   ShadowTeacher: { studentSeasonId: number; studentName?: string };
+  /** A child's behaviour support plan (People of Determination): the parent part. */
+  BehaviourPlan: { studentSeasonId: number; studentName?: string };
   StudentProfile: StudentProfileParams;
   Reports: ReportsParams;
   Wellness: WellnessParams;
