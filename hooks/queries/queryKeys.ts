@@ -138,6 +138,10 @@ export const queryKeys = {
     all: ["behaviourPlan"] as const,
     child: (studentSeasonId: number) => [...queryKeys.behaviourPlan.all, studentSeasonId] as const,
   },
+  medication: {
+    all: ["medication"] as const,
+    child: (studentSeasonId: number) => [...queryKeys.medication.all, studentSeasonId] as const,
+  },
   documentRequests: {
     all: ["documentRequests"] as const,
     list: () => [...queryKeys.documentRequests.all, "list"] as const,

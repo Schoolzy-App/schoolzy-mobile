@@ -129,6 +129,12 @@ export const NotificationType = {
    * parent; `referenceId` is the child's studentSeasonId.
    */
   InclusionBehaviourPlan: 57,
+  /**
+   * Medication given at school: a school dose was not given (refused, or the
+   * medicine is not at school) or the nurse asked to tell the parent;
+   * `referenceId` is the child's studentSeasonId. Opens the Wellness screen.
+   */
+  MedicationDose: 58,
 } as const;
 
 export type NotificationType =

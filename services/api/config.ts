@@ -243,6 +243,10 @@ export const ROUTES = {
     /** The parent copy (no crisis steps, no internal notes). */
     pdf: (studentSeasonId: number) => `/api/mobile/students/${studentSeasonId}/behaviour-plan/pdf`,
   },
+  /** Medication given at school (Health Center; read only). */
+  medication: {
+    get: (studentSeasonId: number) => `/api/mobile/students/${studentSeasonId}/medication`,
+  },
   documentRequests: {
     createOptions: "/api/mobile/document-requests/create-options",
     list: "/api/mobile/document-requests",

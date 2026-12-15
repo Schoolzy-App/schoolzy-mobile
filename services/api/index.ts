@@ -21,6 +21,7 @@ export { dailyBookApi, DAILY_BOOK_MAX_REPLY_LENGTH } from "./dailyBook";
 export { therapyApi } from "./therapy";
 export { shadowApi } from "./shadow";
 export { behaviourPlanApi } from "./behaviourPlan";
+export { medicationApi } from "./medication";
 export { documentRequestsApi } from "./documentRequests";
 export { parentsEveningApi } from "./parentsEvening";
 export { counsellorAppointmentsApi } from "./counsellorAppointments";
