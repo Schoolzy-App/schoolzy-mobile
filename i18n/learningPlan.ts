@@ -87,6 +87,23 @@ const en = {
   attentionTitle: "Learning plan awaiting your approval",
   attentionSubtitle: (version: number) => `Version ${version}`,
   attentionCta: "Review",
+  // ── Term progress reports ─────────────────────────────────────────────
+  tabReports: (n: number) => `Reports (${n})`,
+  reportTitle: "Progress report",
+  newReport: "New progress report",
+  readReport: "Read the report",
+  noReports: "No progress reports yet. The school sends one at the end of each term.",
+  newChip: "New",
+  trendLine: (up: number, same: number, down: number) =>
+    `${up} improved · ${same} the same · ${down} went down`,
+  schoolComment: "The school's comment",
+  startToEnd: "Start of the period → end",
+  noUpdate: "No update this period",
+  trendUp: "Improved",
+  trendSame: "The same",
+  trendDown: "Went down",
+  sentOn: (date: string) => `Sent ${date}`,
+  period: (from: string, to: string) => `${from} – ${to}`,
 };
 
 export type LearningPlanStrings = typeof en;
@@ -162,6 +179,21 @@ const ar: LearningPlanStrings = {
   attentionTitle: "الخطة الفردية بانتظار موافقتك",
   attentionSubtitle: (version) => `الإصدار ${version}`,
   attentionCta: "مراجعة",
+  tabReports: (n) => `التقارير (${n})`,
+  reportTitle: "تقرير التقدم",
+  newReport: "تقرير تقدم جديد",
+  readReport: "قراءة التقرير",
+  noReports: "لا توجد تقارير تقدم بعد. ترسل المدرسة تقريرًا في نهاية كل فترة.",
+  newChip: "جديد",
+  trendLine: (up, same, down) => `تحسّن ${up} · كما هو ${same} · تراجع ${down}`,
+  schoolComment: "تعليق المدرسة",
+  startToEnd: "أول الفترة ← آخرها",
+  noUpdate: "لا تحديث في هذه الفترة",
+  trendUp: "تحسّن",
+  trendSame: "كما هو",
+  trendDown: "تراجع",
+  sentOn: (date) => `أُرسل في ${date}`,
+  period: (from, to) => `${from} – ${to}`,
 };
 
 const TABLE: Record<AppLanguage, LearningPlanStrings> = { en, ar };

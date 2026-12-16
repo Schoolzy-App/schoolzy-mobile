@@ -109,6 +109,10 @@ export const queryKeys = {
     all: ["learningPlan"] as const,
     detail: (studentSeasonId: number) =>
       [...queryKeys.learningPlan.all, studentSeasonId] as const,
+    reports: (studentSeasonId: number) =>
+      [...queryKeys.learningPlan.all, studentSeasonId, "reports"] as const,
+    report: (studentSeasonId: number, reportId: number) =>
+      [...queryKeys.learningPlan.all, studentSeasonId, "reports", reportId] as const,
   },
   dailyBook: {
     all: ["dailyBook"] as const,

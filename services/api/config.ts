@@ -212,6 +212,14 @@ export const ROUTES = {
     /** Binary PDF; Arabic with `Accept-Language: ar`. */
     pdf: (studentSeasonId: number, iepId: number) =>
       `/api/mobile/students/${studentSeasonId}/learning-plan/${iepId}/pdf`,
+    /** Term progress reports the school sent, newest first. */
+    reports: (studentSeasonId: number) =>
+      `/api/mobile/students/${studentSeasonId}/learning-plan/reports`,
+    /** One report; the first GET marks it read for the school. */
+    report: (studentSeasonId: number, reportId: number) =>
+      `/api/mobile/students/${studentSeasonId}/learning-plan/reports/${reportId}`,
+    reportPdf: (studentSeasonId: number, reportId: number) =>
+      `/api/mobile/students/${studentSeasonId}/learning-plan/reports/${reportId}/pdf`,
   },
   dailyBook: {
     /** ?month=yyyy-MM; the newest month without it. */

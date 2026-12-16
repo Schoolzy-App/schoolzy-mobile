@@ -1,4 +1,9 @@
-import type { LearningPlanDecisionInput, LearningPlanDto } from "@/types/api";
+import type {
+  LearningPlanDecisionInput,
+  LearningPlanDto,
+  ProgressReportDto,
+  ProgressReportRowDto,
+} from "@/types/api";
 import { acceptLanguageHeader } from "@/utils/language";
 
 import { request } from "./client";
@@ -47,5 +52,28 @@ export const learningPlanApi = {
 
   async getPdfHeaders(): Promise<Record<string, string>> {
     return { ...(await fileAuthHeaders()), ...acceptLanguageHeader() };
+  },
+
+  // ── Term progress reports ─────────────────────────────────────────────
+  /** GET …/learning-plan/reports — the reports the school sent, newest first. */
+  reports(studentSeasonId: number): Promise<ProgressReportRowDto[]> {
+    return request<ProgressReportRowDto[]>({
+      method: "GET",
+      url: ROUTES.learningPlan.reports(studentSeasonId),
+      headers: acceptLanguageHeader(),
+    });
+  },
+
+  /** GET …/reports/{reportId} — the school sees the report as read after this. */
+  report(studentSeasonId: number, reportId: number): Promise<ProgressReportDto> {
+    return request<ProgressReportDto>({
+      method: "GET",
+      url: ROUTES.learningPlan.report(studentSeasonId, reportId),
+      headers: acceptLanguageHeader(),
+    });
+  },
+
+  getReportPdfUrl(studentSeasonId: number, reportId: number): string {
+    return `${API_BASE_URL}${ROUTES.learningPlan.reportPdf(studentSeasonId, reportId)}?api-version=${API_VERSION}`;
   },
 };

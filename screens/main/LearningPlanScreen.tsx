@@ -1,6 +1,8 @@
 import {
   ArmchairIcon,
   CalendarBlankIcon,
+  CaretRightIcon,
+  ChartLineUpIcon,
   ClockIcon,
   FilePdfIcon,
   NotePencilIcon,
@@ -20,7 +22,7 @@ import { QueryState, ScreenTemplate, SegmentedTabs, Text } from "@/components/ui
 import { Opacity, Palette, Radius, Spacing, Type } from "@/constants/tokens";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useStyles } from "@/hooks";
-import { useLearningPlan } from "@/hooks/queries/useLearningPlan";
+import { useLearningPlan, useProgressReports } from "@/hooks/queries/useLearningPlan";
 import { useRefetchOnRefocus } from "@/hooks/useRefetchOnRefocus";
 import {
   formatPlanDate,
@@ -44,10 +46,11 @@ import {
   type LearningPlanAccommodationDto,
   type LearningPlanDto,
   type LearningPlanGoalDto,
+  type ProgressReportRowDto,
 } from "@/types/api";
 
 type Props = RootStackScreenProps<"LearningPlan">;
-type Tab = "plan" | "goals" | "accommodations";
+type Tab = "plan" | "goals" | "accommodations" | "reports";
 
 /** Server text keeps its own direction in an LTR layout (Arabic names, notes). */
 const serverAlign = (text?: string | null) =>
@@ -79,7 +82,12 @@ export default function LearningPlanScreen({ navigation, route }: Props) {
   const { studentSeasonId, studentName } = route.params;
 
   const { data, isLoading, error, refetch, isRefetching } = useLearningPlan(studentSeasonId);
-  useRefetchOnRefocus(refetch);
+  const reportsQuery = useProgressReports(studentSeasonId, { enabled: !!data });
+  const refetchAll = useCallback(() => {
+    void refetch();
+    void reportsQuery.refetch();
+  }, [refetch, reportsQuery]);
+  useRefetchOnRefocus(refetchAll);
 
   const [tab, setTab] = useState<Tab>("plan");
 
@@ -98,8 +106,15 @@ export default function LearningPlanScreen({ navigation, route }: Props) {
     navigation.navigate("LearningPlanDecision", { studentSeasonId });
   }, [data, navigation, studentSeasonId]);
 
+  const openReport = useCallback(
+    (reportId: number) => navigation.navigate("ProgressReport", { studentSeasonId, reportId }),
+    [navigation, studentSeasonId],
+  );
+
   const goals = data?.goals ?? [];
   const accommodations = data?.accommodations ?? [];
+  const reports = reportsQuery.data ?? [];
+  const freshReport = reports.find((r) => !r.isRead);
   const firstName = (data?.studentName || studentName || "").split(" ")[0];
 
   return (
@@ -114,7 +129,7 @@ export default function LearningPlanScreen({ navigation, route }: Props) {
       refreshControl={
         <RefreshControl
           refreshing={isRefetching}
-          onRefresh={refetch}
+          onRefresh={refetchAll}
           tintColor={colors.primary}
           colors={[colors.primary]}
         />
@@ -135,6 +150,10 @@ export default function LearningPlanScreen({ navigation, route }: Props) {
 
               <DecisionBanner plan={data} />
 
+              {freshReport ? (
+                <NewReportBanner report={freshReport} onOpen={() => openReport(freshReport.reportId)} />
+              ) : null}
+
               <HeaderCard plan={data} onOpenPdf={openPdf} />
 
               <SegmentedTabs<Tab>
@@ -144,6 +163,7 @@ export default function LearningPlanScreen({ navigation, route }: Props) {
                   { value: "plan", label: s.tabPlan },
                   { value: "goals", label: s.tabGoals(goals.length) },
                   { value: "accommodations", label: s.tabAccommodations(accommodations.length) },
+                  { value: "reports", label: s.tabReports(reports.length) },
                 ]}
               />
 
@@ -176,6 +196,25 @@ export default function LearningPlanScreen({ navigation, route }: Props) {
                 ) : (
                   <Text style={Type.meta} color={Palette.text.tertiary}>
                     {s.noAccommodations}
+                  </Text>
+                )
+              ) : null}
+
+              {tab === "reports" ? (
+                reports.length ? (
+                  <View style={[styles.card, styles.list]}>
+                    {reports.map((item, index) => (
+                      <ReportRow
+                        key={item.reportId}
+                        report={item}
+                        divided={index > 0}
+                        onPress={() => openReport(item.reportId)}
+                      />
+                    ))}
+                  </View>
+                ) : (
+                  <Text style={Type.meta} color={Palette.text.tertiary}>
+                    {s.noReports}
                   </Text>
                 )
               ) : null}
@@ -218,6 +257,83 @@ function DecisionBanner({ plan }: { plan: LearningPlanDto }) {
         ) : null}
       </View>
     </View>
+  );
+}
+
+/** The newest report the parent hasn't opened yet. */
+function NewReportBanner({ report, onOpen }: { report: ProgressReportRowDto; onOpen: () => void }) {
+  const styles = useStyles(createStyles);
+  const { colors } = useTheme();
+  const s = learningPlanStrings();
+  return (
+    <Pressable
+      onPress={onOpen}
+      accessibilityRole="button"
+      accessibilityLabel={`${s.newReport} · ${report.periodName}. ${s.readReport}`}
+      style={({ pressed }) => [
+        styles.card,
+        styles.banner,
+        { backgroundColor: `${colors.primary}14` },
+        pressed && styles.pressed,
+      ]}
+    >
+      <ChartLineUpIcon weight="fill" size={22} color={colors.primary} />
+      <View style={[styles.flex, styles.bannerText]}>
+        <Text style={Type.cardHeading} color={colors.primary}>
+          {s.newReport} · {report.periodName}
+        </Text>
+        <Text style={Type.meta} color={Palette.text.secondary}>
+          {s.trendLine(report.up, report.same, report.down)}
+        </Text>
+        <Text style={[Type.meta, Type.bold]} color={colors.primary}>
+          {s.readReport}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+function ReportRow({
+  report,
+  divided,
+  onPress,
+}: {
+  report: ProgressReportRowDto;
+  divided: boolean;
+  onPress: () => void;
+}) {
+  const styles = useStyles(createStyles);
+  const { colors } = useTheme();
+  const s = learningPlanStrings();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      style={({ pressed }) => [styles.accRow, styles.reportRow, divided && styles.divided, pressed && styles.pressed]}
+    >
+      <View style={[styles.accIcon, { backgroundColor: `${colors.primary}14` }]}>
+        <ChartLineUpIcon size={18} color={colors.primary} />
+      </View>
+      <View style={[styles.flex, styles.accText]}>
+        <View style={styles.rowCenter}>
+          <Text style={[Type.cardHeading, styles.flex, serverAlign(report.periodName)]} numberOfLines={1}>
+            {report.periodName}
+          </Text>
+          {!report.isRead ? <Chip label={s.newChip} tone={Palette.status.warning} /> : null}
+        </View>
+        <Text style={Type.meta} color={Palette.text.secondary}>
+          {s.period(formatPlanDate(report.fromDate), formatPlanDate(report.toDate))}
+        </Text>
+        <Text style={Type.caption} color={Palette.text.tertiary}>
+          {s.trendLine(report.up, report.same, report.down)}
+        </Text>
+      </View>
+      <CaretRightIcon
+        size={16}
+        color={Palette.text.tertiary}
+        style={I18nManager.isRTL ? styles.flipped : undefined}
+      />
+    </Pressable>
   );
 }
 
@@ -282,7 +398,7 @@ function Fact({ Icon, label, value }: { Icon: Icon; label: string; value: string
   );
 }
 
-function Chip({ label, tone }: { label: string; tone: Tone }) {
+export function Chip({ label, tone }: { label: string; tone: Tone }) {
   const styles = useStyles(createStyles);
   return (
     <View style={[styles.chip, { backgroundColor: tone.tint }]}>
@@ -330,7 +446,7 @@ const STATUS_TONE: Record<number, Tone> = {
   [GoalStatus.Discontinued]: Palette.status.neutral,
 };
 
-const RATING_COLOR: Record<number, string> = {
+export const RATING_COLOR: Record<number, string> = {
   [ProgressRating.NoProgress]: "#B9B9BE",
   [ProgressRating.Emerging]: "#F6A93B",
   [ProgressRating.Developing]: Palette.nav.active,
@@ -581,4 +697,6 @@ const createStyles = (colors: ColorPalette) =>
       justifyContent: "center",
     },
     accText: { gap: 3 },
+    reportRow: { alignItems: "center" },
+    flipped: { transform: [{ scaleX: -1 }] },
   });

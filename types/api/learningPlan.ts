@@ -151,3 +151,73 @@ export interface LearningPlanDecisionInput {
   comment?: string;
   deviceInfo?: string;
 }
+
+// ── Term progress reports (#353) ──────────────────────────────────────────
+// GET …/learning-plan/reports, …/reports/{reportId} (marks it read), …/pdf.
+// Only reports the school sent; no team names. Same `inclusion` switch.
+
+/** ProgressTrend — a goal's start rating vs its end rating in the period. */
+export const ProgressTrend = {
+  /** No rating in the period ("no update this period"). */
+  None: 0,
+  Up: 1,
+  Same: 2,
+  Down: 3,
+} as const;
+
+/** GET …/learning-plan/reports → `data` items, newest first. */
+export interface ProgressReportRowDto {
+  reportId: number;
+  periodName: string;
+  fromDate: string;
+  toDate: string;
+  sentAtUtc: string | null;
+  /** False until the parent first opens the report (web or app). */
+  isRead: boolean;
+  /** How many goals improved / stayed the same / went down. */
+  up: number;
+  same: number;
+  down: number;
+}
+
+export interface ProgressReportGoalDto {
+  goalId: number;
+  /** `GoalArea` */
+  area: number;
+  description: string;
+  /** `GoalStatus` */
+  status: number;
+  /** `ProgressRating` at the start of the period, null when never rated. */
+  startRating: number | null;
+  /** `ProgressRating` at the end, null when not rated in the period. */
+  endRating: number | null;
+  /** Ratings recorded in the period. */
+  count: number;
+  /** `ProgressTrend` */
+  trend: number;
+  /** The school's one line on this goal, if any. */
+  note: string | null;
+}
+
+/** GET …/learning-plan/reports/{reportId} → `data`. */
+export interface ProgressReportDto {
+  reportId: number;
+  iepId: number;
+  studentSeasonId: number;
+  studentName: string;
+  grade: string | null;
+  className: string | null;
+  yearName: string | null;
+  /** `LearningPlanType` */
+  planType: number;
+  planVersion: number;
+  nextReviewDate: string | null;
+  periodName: string;
+  fromDate: string;
+  toDate: string;
+  /** The school's comment for the parent. */
+  comment: string | null;
+  sentAtUtc: string | null;
+  readAtUtc: string | null;
+  goals: ProgressReportGoalDto[] | null;
+}

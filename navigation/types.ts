@@ -268,6 +268,8 @@ export type RootStackParamList = {
   LearningPlan: { studentSeasonId: number; studentName?: string };
   /** Approve the plan or ask for changes. */
   LearningPlanDecision: { studentSeasonId: number };
+  /** One term progress report (#353); opening it marks it read for the school. */
+  ProgressReport: { studentSeasonId: number; reportId: number };
   /**
    * A child's daily book (People of Determination). A type-52 notification
    * sends only the studentSeasonId.

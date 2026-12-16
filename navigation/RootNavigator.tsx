@@ -47,6 +47,7 @@ import ConsentFormDetailsScreen from "@/screens/main/ConsentFormDetailsScreen";
 import ConsentFormsScreen from "@/screens/main/ConsentFormsScreen";
 import LearningPlanDecisionScreen from "@/screens/main/LearningPlanDecisionScreen";
 import LearningPlanScreen from "@/screens/main/LearningPlanScreen";
+import ProgressReportScreen from "@/screens/main/ProgressReportScreen";
 import DailyBookScreen from "@/screens/main/DailyBookScreen";
 import DailyNoteScreen from "@/screens/main/DailyNoteScreen";
 import TherapyScreen from "@/screens/main/TherapyScreen";
@@ -248,6 +249,18 @@ function GatedLearningPlanDecision(props: RootStackScreenProps<"LearningPlanDeci
   );
 }
 
+function GatedProgressReport(props: RootStackScreenProps<"ProgressReport">) {
+  return (
+    <FeatureGate
+      feature="inclusion"
+      title={learningPlanStrings().reportTitle}
+      onBack={() => backOrHome(props.navigation)}
+    >
+      <ProgressReportScreen {...props} />
+    </FeatureGate>
+  );
+}
+
 // The daily book is part of the same People of Determination switch.
 function GatedDailyBook(props: RootStackScreenProps<"DailyBook">) {
   return (
@@ -431,6 +444,7 @@ export default function RootNavigator() {
                 name="LearningPlanDecision"
                 component={GatedLearningPlanDecision}
               />
+              <Stack.Screen name="ProgressReport" component={GatedProgressReport} />
               <Stack.Screen name="DailyBook" component={GatedDailyBook} />
               <Stack.Screen name="DailyNote" component={GatedDailyNote} />
               <Stack.Screen name="Therapy" component={GatedTherapy} />
