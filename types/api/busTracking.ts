@@ -163,6 +163,12 @@ export interface BusTripStopDto {
   homeLatitude: number | null;
   homeLongitude: number | null;
   guardianPhone: string | null;
+  /**
+   * One line for the bus supervisor from the student's inclusion file
+   * (e.g. "Sits next to the supervisor"); null when there is none. Never a
+   * diagnosis. Older servers leave it out.
+   */
+  supportNote?: string | null;
 }
 
 /** GET/POST/PUT /api/mobile/bus-trip/{tripId}/stops… */
