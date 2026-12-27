@@ -1,12 +1,15 @@
+import { DownloadSimpleIcon } from "phosphor-react-native";
 import React, { useCallback, useMemo, useState } from "react";
 import type { ImageStyle } from "react-native";
-import { ActivityIndicator, Image, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, StyleSheet, View } from "react-native";
 import Pdf from "react-native-pdf";
 
 import type { ColorPalette } from "@/apps";
-import { ScreenTemplate, Text } from "@/components/ui";
+import FormButton from "@/components/FormButton";
+import { IconContainer, ScreenTemplate, Text } from "@/components/ui";
 import { useStyles } from "@/hooks";
 import { api } from "@/services/api/client";
+import { downloadDocument } from "@/utils/downloadDocument";
 import { createLogger } from "@/utils/logger";
 import { useTheme } from "@/contexts/ThemeContext";
 import type { RootStackScreenProps } from "@/navigation/types";
@@ -125,8 +128,42 @@ export default function PdfScreen({ route }: Props) {
 
   const stopLoading = useCallback(() => setLoading(false), []);
 
+  /**
+   * Every document in the app opens here (reports, newsletters, complaints,
+   * consent forms, materials, health attachments…), so this one button gives
+   * them all a download. The bundled sample has nothing to download.
+   */
+  const [downloading, setDownloading] = useState(false);
+  const download = useCallback(async () => {
+    if (!uri || downloading) return;
+    setDownloading(true);
+    try {
+      await downloadDocument({ uri, headers, title });
+    } finally {
+      setDownloading(false);
+    }
+  }, [uri, headers, title, downloading]);
+
+  const downloadButton = uri ? (
+    <Pressable
+      onPress={download}
+      disabled={downloading}
+      hitSlop={12}
+      accessibilityRole="button"
+      accessibilityLabel="Download"
+    >
+      <IconContainer size={40} color={colors.surface}>
+        {downloading ? (
+          <ActivityIndicator size="small" color={colors.primary} />
+        ) : (
+          <DownloadSimpleIcon weight="bold" size={20} color={colors.textPrimary} />
+        )}
+      </IconContainer>
+    </Pressable>
+  ) : undefined;
+
   return (
-    <ScreenTemplate title={title}>
+    <ScreenTemplate title={title} headerRight={downloadButton}>
       <View style={styles.viewer}>
         {failed ? (
           <View style={styles.center}>
@@ -138,6 +175,17 @@ export default function PdfScreen({ route }: Props) {
             >
               This file can&apos;t be previewed here.
             </Text>
+            {uri ? (
+              <View style={styles.action}>
+                <FormButton
+                  label="Download file"
+                  Icon={DownloadSimpleIcon}
+                  color={colors.primary}
+                  loading={downloading}
+                  onPress={download}
+                />
+              </View>
+            ) : null}
             {__DEV__ && reason ? (
               <Text
                 variant="caption1"
@@ -199,6 +247,11 @@ const createStyles = (colors: ColorPalette) =>
     },
     message: {
       textAlign: "center",
+      paddingHorizontal: 32,
+    },
+    action: {
+      marginTop: 16,
+      alignSelf: "stretch",
       paddingHorizontal: 32,
     },
   });

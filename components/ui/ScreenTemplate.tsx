@@ -48,6 +48,8 @@ type ScreenTemplateProps = {
   onBack?: () => void;
   /** Tab roots have nowhere to go back to: show no back button. */
   hideBack?: boolean;
+  /** A 40-wide action on the right of the title row, e.g. Download. */
+  headerRight?: React.ReactElement;
   bottomContent?: React.ReactNode;
   /** Pull to refresh on the body; also turns bouncing back on. */
   refreshControl?: React.ReactElement<RefreshControlProps>;
@@ -66,6 +68,7 @@ const ScreenTemplate: FC<ScreenTemplateProps> = ({
   title,
   onBack,
   hideBack = false,
+  headerRight,
   bottomContent,
   refreshControl,
 }) => {
@@ -126,8 +129,8 @@ const ScreenTemplate: FC<ScreenTemplateProps> = ({
           title
         )}
       </View>
-      {/* Spacer to center title */}
-      <View style={{ width: 40 }} />
+      {/* An action, or a spacer of the same width to keep the title centred */}
+      {headerRight ?? <View style={{ width: 40 }} />}
     </View>
   ) : null;
 
