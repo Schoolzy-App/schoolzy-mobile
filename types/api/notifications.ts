@@ -109,6 +109,32 @@ export const NotificationType = {
   BehaviourAlert: 26,
   /** A consent form waiting for the parent; `referenceId` is the recipient id. */
   ConsentForm: 21,
+  /**
+   * A learning plan (IEP / ALP) sent to the parent, or a review recorded;
+   * `referenceId` is the child's studentSeasonId. A push names it "Iep".
+   */
+  Iep: 50,
+  /**
+   * The daily book: a note sent to the parent, or a school reply to it;
+   * `referenceId` is the child's studentSeasonId.
+   */
+  InclusionDailyBook: 52,
+  /**
+   * Therapy sessions: the therapist sent a session summary to the parent;
+   * `referenceId` is the child's studentSeasonId.
+   */
+  InclusionTherapy: 53,
+  /**
+   * Behaviour support plan: the school shared a new or changed plan with the
+   * parent; `referenceId` is the child's studentSeasonId.
+   */
+  InclusionBehaviourPlan: 57,
+  /**
+   * Medication given at school: a school dose was not given (refused, or the
+   * medicine is not at school) or the nurse asked to tell the parent;
+   * `referenceId` is the child's studentSeasonId. Opens the Wellness screen.
+   */
+  MedicationDose: 58,
 } as const;
 
 export type NotificationType =

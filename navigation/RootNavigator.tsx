@@ -11,6 +11,11 @@ import type { RootStackParamList, RootStackScreenProps } from "./types";
 
 import { FeatureGate } from "@/components/FeatureOffState";
 import { consentStrings } from "@/constants/consentFormStrings";
+import { learningPlanStrings } from "@/i18n/learningPlan";
+import { dailyBookStrings } from "@/i18n/dailyBook";
+import { shadowStrings } from "@/i18n/shadow";
+import { behaviourPlanStrings } from "@/i18n/behaviourPlan";
+import { therapyStrings } from "@/i18n/therapy";
 import { useAuth } from "@/contexts/AuthContext";
 import { behaviourStrings } from "@/i18n/behaviour";
 import AddComplaintScreen from "@/screens/main/AddComplaintScreen";
@@ -40,6 +45,15 @@ import CounsellorAppointmentsScreen from "@/screens/main/CounsellorAppointmentsS
 import CounsellorBookScreen from "@/screens/main/CounsellorBookScreen";
 import ConsentFormDetailsScreen from "@/screens/main/ConsentFormDetailsScreen";
 import ConsentFormsScreen from "@/screens/main/ConsentFormsScreen";
+import LearningPlanDecisionScreen from "@/screens/main/LearningPlanDecisionScreen";
+import LearningPlanScreen from "@/screens/main/LearningPlanScreen";
+import ProgressReportScreen from "@/screens/main/ProgressReportScreen";
+import DailyBookScreen from "@/screens/main/DailyBookScreen";
+import DailyNoteScreen from "@/screens/main/DailyNoteScreen";
+import TherapyScreen from "@/screens/main/TherapyScreen";
+import TherapySessionScreen from "@/screens/main/TherapySessionScreen";
+import ShadowTeacherScreen from "@/screens/main/ShadowTeacherScreen";
+import BehaviourPlanScreen from "@/screens/main/BehaviourPlanScreen";
 import ComplaintDetailsScreen from "@/screens/main/ComplaintDetailsScreen";
 import ComplaintsScreen from "@/screens/main/ComplaintsScreen";
 import AgendaScreen from "@/screens/main/AgendaScreen";
@@ -208,6 +222,121 @@ function GatedConsentFormDetails(props: RootStackScreenProps<"ConsentFormDetails
   );
 }
 
+// The learning plan follows the school's People of Determination switch
+// (`inclusion`): when it is off, an old link or notification shows "turned
+// off" instead of a screen that answers 403.
+function GatedLearningPlan(props: RootStackScreenProps<"LearningPlan">) {
+  return (
+    <FeatureGate
+      feature="inclusion"
+      title={learningPlanStrings().title}
+      onBack={() => backOrHome(props.navigation)}
+    >
+      <LearningPlanScreen {...props} />
+    </FeatureGate>
+  );
+}
+
+function GatedLearningPlanDecision(props: RootStackScreenProps<"LearningPlanDecision">) {
+  return (
+    <FeatureGate
+      feature="inclusion"
+      title={learningPlanStrings().decisionTitle}
+      onBack={() => backOrHome(props.navigation)}
+    >
+      <LearningPlanDecisionScreen {...props} />
+    </FeatureGate>
+  );
+}
+
+function GatedProgressReport(props: RootStackScreenProps<"ProgressReport">) {
+  return (
+    <FeatureGate
+      feature="inclusion"
+      title={learningPlanStrings().reportTitle}
+      onBack={() => backOrHome(props.navigation)}
+    >
+      <ProgressReportScreen {...props} />
+    </FeatureGate>
+  );
+}
+
+// The daily book is part of the same People of Determination switch.
+function GatedDailyBook(props: RootStackScreenProps<"DailyBook">) {
+  return (
+    <FeatureGate
+      feature="inclusion"
+      title={dailyBookStrings().title}
+      onBack={() => backOrHome(props.navigation)}
+    >
+      <DailyBookScreen {...props} />
+    </FeatureGate>
+  );
+}
+
+function GatedDailyNote(props: RootStackScreenProps<"DailyNote">) {
+  return (
+    <FeatureGate
+      feature="inclusion"
+      title={dailyBookStrings().title}
+      onBack={() => backOrHome(props.navigation)}
+    >
+      <DailyNoteScreen {...props} />
+    </FeatureGate>
+  );
+}
+
+// Therapy sessions are part of the same People of Determination switch.
+function GatedTherapy(props: RootStackScreenProps<"Therapy">) {
+  return (
+    <FeatureGate
+      feature="inclusion"
+      title={therapyStrings().title}
+      onBack={() => backOrHome(props.navigation)}
+    >
+      <TherapyScreen {...props} />
+    </FeatureGate>
+  );
+}
+
+function GatedTherapySession(props: RootStackScreenProps<"TherapySession">) {
+  return (
+    <FeatureGate
+      feature="inclusion"
+      title={therapyStrings().title}
+      onBack={() => backOrHome(props.navigation)}
+    >
+      <TherapySessionScreen {...props} />
+    </FeatureGate>
+  );
+}
+
+// The shadow teacher page is part of the same People of Determination switch.
+function GatedShadowTeacher(props: RootStackScreenProps<"ShadowTeacher">) {
+  return (
+    <FeatureGate
+      feature="inclusion"
+      title={shadowStrings().title}
+      onBack={() => backOrHome(props.navigation)}
+    >
+      <ShadowTeacherScreen {...props} />
+    </FeatureGate>
+  );
+}
+
+// The behaviour support plan is part of the same People of Determination switch.
+function GatedBehaviourPlan(props: RootStackScreenProps<"BehaviourPlan">) {
+  return (
+    <FeatureGate
+      feature="inclusion"
+      title={behaviourPlanStrings().title}
+      onBack={() => backOrHome(props.navigation)}
+    >
+      <BehaviourPlanScreen {...props} />
+    </FeatureGate>
+  );
+}
+
 export default function RootNavigator() {
   const { authenticated, role } = useAuth();
   const { data: features } = useFeatures();
@@ -306,6 +435,22 @@ export default function RootNavigator() {
                 name="ConsentFormDetails"
                 component={GatedConsentFormDetails}
               />
+            </Stack.Group>
+          ) : null}
+          {FeatureFlags.inclusion ? (
+            <Stack.Group>
+              <Stack.Screen name="LearningPlan" component={GatedLearningPlan} />
+              <Stack.Screen
+                name="LearningPlanDecision"
+                component={GatedLearningPlanDecision}
+              />
+              <Stack.Screen name="ProgressReport" component={GatedProgressReport} />
+              <Stack.Screen name="DailyBook" component={GatedDailyBook} />
+              <Stack.Screen name="DailyNote" component={GatedDailyNote} />
+              <Stack.Screen name="Therapy" component={GatedTherapy} />
+              <Stack.Screen name="TherapySession" component={GatedTherapySession} />
+              <Stack.Screen name="ShadowTeacher" component={GatedShadowTeacher} />
+              <Stack.Screen name="BehaviourPlan" component={GatedBehaviourPlan} />
             </Stack.Group>
           ) : null}
           <Stack.Screen name="StudentProfile" component={StudentProfileScreen} />

@@ -24,6 +24,8 @@ export interface ServerFeatures {
   wellbeing: boolean;
   studentApp: boolean;
   consentForms: boolean;
+  /** People of Determination: the child's learning plan (IEP / ALP). */
+  inclusion: boolean;
 }
 
 export type ServerFeatureKey = keyof ServerFeatures;
@@ -43,6 +45,7 @@ export const SERVER_FEATURE_KEYS: readonly ServerFeatureKey[] = [
   "wellbeing",
   "studentApp",
   "consentForms",
+  "inclusion",
 ];
 
 /** What the server sends; any field may be missing. */

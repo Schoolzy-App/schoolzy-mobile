@@ -66,6 +66,12 @@ export {
   useConsentPendingCount,
   useRespondConsentForm,
 } from "./useConsentForms";
+export { useLearningPlan, useLearningPlanDecision } from "./useLearningPlan";
+export { useDailyBook, useDailyNote, useDailyBookReply } from "./useDailyBook";
+export { useTherapy, useTherapySession } from "./useTherapy";
+export { useShadow } from "./useShadow";
+export { useBehaviourPlan, useBehaviourPlanRead } from "./useBehaviourPlan";
+export { useSchoolMedication } from "./useSchoolMedication";
 export {
   useDocumentRequests,
   useDocumentRequest,

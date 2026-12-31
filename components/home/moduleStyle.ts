@@ -18,6 +18,7 @@ import {
   PaperPlaneTiltIcon,
   PlusCircleIcon,
   SignatureIcon,
+  TargetIcon,
   UserCircleIcon,
   WalletIcon,
 } from "phosphor-react-native";
@@ -55,6 +56,7 @@ const BY_CODE: Record<string, ModuleStyle> = {
   timesheet: { Icon: ClockIcon, color: Palette.module.timesheet.solid },
   bus: { Icon: BusIcon, color: Palette.module.agenda.solid },
   "consent-forms": { Icon: SignatureIcon, color: BRAND },
+  "learning-plan": { Icon: TargetIcon, color: Palette.module.inclusion.solid },
 };
 
 /**

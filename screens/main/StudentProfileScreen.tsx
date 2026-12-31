@@ -6,12 +6,17 @@ import {
   ClipboardTextIcon,
   ClockIcon,
   CurrencyCircleDollarIcon,
+  BookOpenTextIcon,
+  ChalkboardTeacherIcon,
+  ChatsCircleIcon,
+  CompassIcon,
   GearSixIcon,
   HeartIcon,
   StarIcon,
+  TargetIcon,
   type Icon,
 } from "phosphor-react-native";
-import React, { useCallback } from "react";
+import React, { useCallback, useMemo } from "react";
 import { Dimensions, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -46,11 +51,22 @@ import {
 } from "@/hooks";
 import { useStyles } from "@/hooks";
 import { useBehaviourEnabled } from "@/hooks/useBehaviourFeature";
+import { useDailyBook } from "@/hooks/queries/useDailyBook";
+import { useLearningPlan } from "@/hooks/queries/useLearningPlan";
+import { useShadow } from "@/hooks/queries/useShadow";
+import { useBehaviourPlan } from "@/hooks/queries/useBehaviourPlan";
+import { useTherapy } from "@/hooks/queries/useTherapy";
+import { useLearningPlanEnabled } from "@/hooks/useLearningPlanFeature";
+import { dailyBookStrings } from "@/i18n/dailyBook";
+import { learningPlanStrings, planModuleLabel } from "@/i18n/learningPlan";
+import { shadowStrings } from "@/i18n/shadow";
+import { behaviourPlanStrings } from "@/i18n/behaviourPlan";
+import { therapyStrings } from "@/i18n/therapy";
 import { StackTabBar } from "@/navigation/FloatingTabBar";
 import type { RootStackScreenProps } from "@/navigation/types";
 import { behaviourStrings } from "@/i18n/behaviour";
 import { studentsApi } from "@/services/api";
-import type { AttentionItem, LatestActivity } from "@/services/mappers";
+import type { AttentionItem, LatestActivity, NeedsAttention } from "@/services/mappers";
 
 // ─── Module grid config ──────────────────────────────────────────────────────
 type QuickActionKey =
@@ -60,7 +76,12 @@ type QuickActionKey =
   | "agenda"
   | "meals"
   | "timesheet"
-  | "behaviour";
+  | "behaviour"
+  | "learningPlan"
+  | "dailyBook"
+  | "therapy"
+  | "shadow"
+  | "behaviourPlan";
 
 const QUICK_ACTIONS: {
   key: QuickActionKey;
@@ -75,6 +96,11 @@ const QUICK_ACTIONS: {
   { key: "meals", label: "Meals", Icon: BowlFoodIcon, color: Palette.module.meals.solid },
   { key: "timesheet", label: "Timesheet", Icon: ClockIcon, color: Palette.module.timesheet.solid },
   { key: "behaviour", label: behaviourStrings().module, Icon: StarIcon, color: Palette.module.behaviour.solid },
+  { key: "learningPlan", label: learningPlanStrings().module, Icon: TargetIcon, color: Palette.module.inclusion.solid },
+  { key: "dailyBook", label: dailyBookStrings().module, Icon: BookOpenTextIcon, color: Palette.module.inclusion.solid },
+  { key: "therapy", label: therapyStrings().module, Icon: ChatsCircleIcon, color: Palette.module.inclusion.solid },
+  { key: "shadow", label: shadowStrings().module, Icon: ChalkboardTeacherIcon, color: Palette.module.inclusion.solid },
+  { key: "behaviourPlan", label: behaviourPlanStrings().module, Icon: CompassIcon, color: Palette.module.inclusion.solid },
 ];
 
 const GRID_COLUMNS = 3;
@@ -116,12 +142,90 @@ export default function StudentProfileScreen({ navigation, route }: Props) {
   const behaviourEnabled = useBehaviourEnabled();
   const showMeals = profile?.features.meals ?? true;
   const showFinance = profile?.features.finance ?? true;
+
+  // The learning plan tile shows only for a child the school sent a plan to
+  // (People of Determination), and only while the school has it on.
+  const learningPlanEnabled = useLearningPlanEnabled();
+  const { data: learningPlan } = useLearningPlan(studentSeasonId, {
+    enabled: learningPlanEnabled,
+  });
+  const showLearningPlan = learningPlanEnabled && !!learningPlan;
+  const planAwaiting = showLearningPlan && !!learningPlan?.awaitingDecision;
+
+  // The daily book tile shows for a child the school keeps a book for, or
+  // who still has notes after it was turned off; a dot when something is new.
+  const { data: dailyBook } = useDailyBook(studentSeasonId, null, {
+    enabled: learningPlanEnabled,
+  });
+  const showDailyBook =
+    learningPlanEnabled && !!dailyBook && (dailyBook.enabled || dailyBook.months.length > 0);
+  const dailyBookNew = showDailyBook && (dailyBook?.unreadCount ?? 0) > 0;
+
+  // The therapy tile shows for a child with a plan or any sessions; a dot
+  // while a session summary the therapist sent is unopened.
+  const { data: therapy } = useTherapy(studentSeasonId, null, {
+    enabled: learningPlanEnabled,
+  });
+  const showTherapy = learningPlanEnabled && !!therapy?.enabled;
+  const therapyNew = showTherapy && (therapy?.unreadCount ?? 0) > 0;
+
+  // The shadow teacher tile shows for a child who has (or had this year) a
+  // shadow teacher or learning support assistant.
+  const { data: shadow } = useShadow(studentSeasonId, null, {
+    enabled: learningPlanEnabled,
+  });
+  const showShadow = learningPlanEnabled && !!shadow?.enabled;
+
+  // The behaviour plan tile shows once the school shares a plan, with a red
+  // dot until the parent presses "I've read it" on the current version.
+  const { data: behaviourPlan } = useBehaviourPlan(studentSeasonId, {
+    enabled: learningPlanEnabled,
+  });
+  const showBehaviourPlan = learningPlanEnabled && !!behaviourPlan?.enabled;
+  const behaviourPlanNew = showBehaviourPlan && !!behaviourPlan?.needsRead;
+
   const modules = QUICK_ACTIONS.filter(
     (action) =>
       (action.key !== "meals" || showMeals) &&
       (action.key !== "finances" || showFinance) &&
-      (action.key !== "behaviour" || behaviourEnabled),
+      (action.key !== "behaviour" || behaviourEnabled) &&
+      (action.key !== "learningPlan" || showLearningPlan) &&
+      (action.key !== "dailyBook" || showDailyBook) &&
+      (action.key !== "therapy" || showTherapy) &&
+      (action.key !== "shadow" || showShadow) &&
+      (action.key !== "behaviourPlan" || showBehaviourPlan),
+  ).map((action) =>
+    action.key === "learningPlan"
+      ? { ...action, label: planModuleLabel(learningPlan?.planType), badge: planAwaiting }
+      : action.key === "dailyBook"
+        ? { ...action, badge: dailyBookNew }
+        : action.key === "therapy"
+          ? { ...action, badge: therapyNew }
+          : action.key === "behaviourPlan"
+            ? { ...action, badge: behaviourPlanNew }
+            : action,
   );
+
+  // A plan awaiting the parent's decision joins "Needs attention" on top of
+  // what the dashboard sends.
+  const attentionData = useMemo<NeedsAttention | undefined>(() => {
+    if (!planAwaiting || !learningPlan) return attention.data;
+    const s = learningPlanStrings();
+    const planItem: AttentionItem = {
+      id: `learning-plan-${learningPlan.iepId}-${learningPlan.version}`,
+      type: "learning-plan",
+      title: s.attentionTitle,
+      subtitle: s.attentionSubtitle(learningPlan.version),
+      cta: s.attentionCta,
+      destination: "LearningPlan",
+      navigationId: studentSeasonId,
+      severity: "warning",
+    };
+    return {
+      ...(attention.data ?? { isPartial: false, failedSections: [] }),
+      items: [planItem, ...(attention.data?.items ?? [])],
+    };
+  }, [attention.data, planAwaiting, learningPlan, studentSeasonId]);
 
   const finance = useStudentFinancialSummary(studentSeasonId, showFinance);
   const wallet = useWalletBalance(studentSeasonId, showFinance);
@@ -181,6 +285,36 @@ export default function StudentProfileScreen({ navigation, route }: Props) {
           return;
         case "behaviour":
           navigation.navigate("Behaviour", {
+            studentName: displayName,
+            studentSeasonId,
+          });
+          return;
+        case "learningPlan":
+          navigation.navigate("LearningPlan", {
+            studentName: displayName,
+            studentSeasonId,
+          });
+          return;
+        case "dailyBook":
+          navigation.navigate("DailyBook", {
+            studentName: displayName,
+            studentSeasonId,
+          });
+          return;
+        case "therapy":
+          navigation.navigate("Therapy", {
+            studentName: displayName,
+            studentSeasonId,
+          });
+          return;
+        case "shadow":
+          navigation.navigate("ShadowTeacher", {
+            studentName: displayName,
+            studentSeasonId,
+          });
+          return;
+        case "behaviourPlan":
+          navigation.navigate("BehaviourPlan", {
             studentName: displayName,
             studentSeasonId,
           });
@@ -253,6 +387,13 @@ export default function StudentProfileScreen({ navigation, route }: Props) {
         case "StudentPayments":
         case "WalletTopUp":
           navigation.navigate("Finances", {
+            studentName: displayName,
+            studentSeasonId,
+          });
+          return;
+
+        case "LearningPlan":
+          navigation.navigate("LearningPlan", {
             studentName: displayName,
             studentSeasonId,
           });
@@ -387,7 +528,7 @@ export default function StudentProfileScreen({ navigation, route }: Props) {
             onRetry={attention.refetch}
           >
             <NeedsAttentionList
-              data={attention.data}
+              data={attentionData}
               onSelect={handleAttentionPress}
             />
           </QueryState>
@@ -446,7 +587,8 @@ export default function StudentProfileScreen({ navigation, route }: Props) {
 // ─── Memoized grid cell ──────────────────────────────────────────────────────
 // Keeps each tile from re-rendering when unrelated screen state changes.
 interface QuickActionProps {
-  action: (typeof QUICK_ACTIONS)[number];
+  /** `badge`: a red dot (a plan awaiting a decision, a new daily book note or therapy summary). */
+  action: (typeof QUICK_ACTIONS)[number] & { badge?: boolean };
   width: number;
   onPress: (key: QuickActionKey) => void;
 }
@@ -459,6 +601,7 @@ const QuickAction = React.memo<QuickActionProps>(({ action, width, onPress }) =>
       onPress={() => onPress(action.key)}
     >
       <action.Icon weight="fill" size={IconSize.module} color={action.color} />
+      {"badge" in action && action.badge ? <View style={styles.badge} /> : null}
       <Text style={Type.moduleLabel} numberOfLines={1}>
         {action.label}
       </Text>
@@ -520,5 +663,14 @@ const createStyles = (colors: ColorPalette) =>
       gap: 9,
       backgroundColor: colors.surface,
       borderRadius: Radius.moduleTile,
+    },
+    badge: {
+      position: "absolute",
+      top: 10,
+      end: 12,
+      width: 9,
+      height: 9,
+      borderRadius: 4.5,
+      backgroundColor: Palette.nav.badge,
     },
   });

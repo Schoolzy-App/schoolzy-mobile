@@ -6,11 +6,13 @@ import { StudentCard } from "@/components";
 import ReportCard from "@/components/report/ReportCard";
 import type { StudentStat } from "@/components/StudentCard";
 import { QueryState, ScreenTemplate, Text } from "@/components/ui";
+import SchoolMedicationCard from "@/components/wellness/SchoolMedicationCard";
 import WellnessReport from "@/components/wellness/WellnessReport";
 import { Icons } from "@/constants";
 import { Type } from "@/constants/tokens";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useHealthProfile, useStudentReports, useStyles } from "@/hooks";
+import { useSchoolMedication } from "@/hooks/queries/useSchoolMedication";
 import type { RootStackScreenProps } from "@/navigation/types";
 import { CLINIC_CATEGORY } from "@/services/mappers";
 import type { StudentReport } from "@/services/mappers";
@@ -60,6 +62,8 @@ export default function WellnessScreen({ navigation, route }: Props) {
   }, [summary, colors]);
 
   const clinic = useStudentReports(studentSeasonId, CLINIC_CATEGORY);
+  // Medication given at school (#351): read only, hidden when the child takes nothing at school.
+  const medication = useSchoolMedication(studentSeasonId);
 
   const openReport = useCallback(
     (report: StudentReport) => {
@@ -116,6 +120,8 @@ export default function WellnessScreen({ navigation, route }: Props) {
         >
           {summary ? <WellnessReport defaultOpen summary={summary} /> : null}
         </QueryState>
+
+        {medication.data ? <SchoolMedicationCard data={medication.data} /> : null}
 
         {/* ── Clinic visits — moved here from Reports ────────────────
             The student's Medical reports (category 3), newest first, as a

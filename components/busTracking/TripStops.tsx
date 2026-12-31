@@ -4,6 +4,7 @@ import {
   ArrowUpIcon,
   ArrowCounterClockwiseIcon,
   CheckIcon,
+  HeartIcon,
   PhoneIcon,
   UserMinusIcon,
 } from "phosphor-react-native";
@@ -68,6 +69,8 @@ export default function TripStops({
   const done = stops.filter((s) => s.status !== BusStopStatus.Waiting).length;
   const nextId = stops.find((s) => s.status === BusStopStatus.Waiting)?.studentId;
   const moved = movedToday(stops);
+  // Riders with a note for the bus supervisor (from the school's inclusion file).
+  const support = stops.filter((s) => !!s.supportNote?.trim()).length;
 
   const move = (i: number, by: -1 | 1) => {
     const list = [...stops];
@@ -88,6 +91,14 @@ export default function TripStops({
             <Text style={Type.meta} color={Palette.text.secondary}>
               {B.stopsProgress(done, stops.length)}
             </Text>
+          ) : null}
+          {support ? (
+            <View style={styles.supportChip}>
+              <HeartIcon size={13} weight="fill" color={Palette.status.info.fg} />
+              <Text style={Type.statusChipText} color={Palette.status.info.fg}>
+                {B.supportCount(support)}
+              </Text>
+            </View>
           ) : null}
         </View>
         {stops.length > 1 && !draft ? (
@@ -254,6 +265,14 @@ function StopRow({
               {stopClass(stop)}
             </Text>
           ) : null}
+          {stop.supportNote?.trim() ? (
+            <View style={styles.supportNote} accessibilityLabel={`${B.supportNote}: ${stop.supportNote.trim()}`}>
+              <HeartIcon size={14} weight="fill" color={Palette.status.info.fg} />
+              <Text style={[Type.meta, styles.flexShrink, { writingDirection }]} color={Palette.status.info.fg}>
+                {stop.supportNote.trim()}
+              </Text>
+            </View>
+          ) : null}
           {stop.addressNote || stop.homeLatitude == null ? (
             <Text style={[Type.meta, { writingDirection }]} color={Palette.text.tertiary} numberOfLines={2}>
               {stop.addressNote ?? B.noHomePin}
@@ -408,6 +427,27 @@ const styles = StyleSheet.create({
   btnText: { fontSize: 15, fontWeight: "600", lineHeight: 20 },
   doneRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
   chip: { borderRadius: Radius.statusChip, paddingHorizontal: 10, paddingVertical: 4 },
+  supportChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 5,
+    marginTop: 4,
+    borderRadius: Radius.statusChip,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    backgroundColor: Palette.status.info.tint,
+  },
+  supportNote: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 6,
+    marginTop: 4,
+    borderRadius: 9,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    backgroundColor: Palette.status.info.tint,
+  },
   undo: { flexDirection: "row", alignItems: "center", gap: 4 },
   draftButtons: { flexDirection: "row", gap: 10 },
 });

@@ -203,6 +203,58 @@ export const ROUTES = {
     respond: (recipientId: number) =>
       `/api/mobile/consent-forms/${recipientId}/respond`,
   },
+  learningPlan: {
+    /** `data` = null when the school hasn't sent a plan yet. */
+    get: (studentSeasonId: number) =>
+      `/api/mobile/students/${studentSeasonId}/learning-plan`,
+    decision: (studentSeasonId: number, iepId: number) =>
+      `/api/mobile/students/${studentSeasonId}/learning-plan/${iepId}/decision`,
+    /** Binary PDF; Arabic with `Accept-Language: ar`. */
+    pdf: (studentSeasonId: number, iepId: number) =>
+      `/api/mobile/students/${studentSeasonId}/learning-plan/${iepId}/pdf`,
+    /** Term progress reports the school sent, newest first. */
+    reports: (studentSeasonId: number) =>
+      `/api/mobile/students/${studentSeasonId}/learning-plan/reports`,
+    /** One report; the first GET marks it read for the school. */
+    report: (studentSeasonId: number, reportId: number) =>
+      `/api/mobile/students/${studentSeasonId}/learning-plan/reports/${reportId}`,
+    reportPdf: (studentSeasonId: number, reportId: number) =>
+      `/api/mobile/students/${studentSeasonId}/learning-plan/reports/${reportId}/pdf`,
+  },
+  dailyBook: {
+    /** ?month=yyyy-MM; the newest month without it. */
+    get: (studentSeasonId: number) =>
+      `/api/mobile/students/${studentSeasonId}/daily-book`,
+    note: (studentSeasonId: number, noteId: number) =>
+      `/api/mobile/students/${studentSeasonId}/daily-book/${noteId}`,
+    replies: (studentSeasonId: number, noteId: number) =>
+      `/api/mobile/students/${studentSeasonId}/daily-book/${noteId}/replies`,
+  },
+  therapy: {
+    /** ?month=yyyy-MM; the newest month without it. */
+    get: (studentSeasonId: number) => `/api/mobile/students/${studentSeasonId}/therapy`,
+    session: (studentSeasonId: number, sessionId: number) =>
+      `/api/mobile/students/${studentSeasonId}/therapy/${sessionId}`,
+    /** ?year=&month= — the parent copy (no internal notes). */
+    pdf: (studentSeasonId: number) => `/api/mobile/students/${studentSeasonId}/therapy/pdf`,
+  },
+  shadow: {
+    /** ?month=yyyy-MM; the newest month without it. */
+    get: (studentSeasonId: number) => `/api/mobile/students/${studentSeasonId}/shadow`,
+    /** ?year=&month= — attendance only. */
+    pdf: (studentSeasonId: number) => `/api/mobile/students/${studentSeasonId}/shadow/pdf`,
+  },
+  behaviourPlan: {
+    get: (studentSeasonId: number) => `/api/mobile/students/${studentSeasonId}/behaviour-plan`,
+    /** POST — "I've read it". */
+    read: (studentSeasonId: number) => `/api/mobile/students/${studentSeasonId}/behaviour-plan/read`,
+    /** The parent copy (no crisis steps, no internal notes). */
+    pdf: (studentSeasonId: number) => `/api/mobile/students/${studentSeasonId}/behaviour-plan/pdf`,
+  },
+  /** Medication given at school (Health Center; read only). */
+  medication: {
+    get: (studentSeasonId: number) => `/api/mobile/students/${studentSeasonId}/medication`,
+  },
   documentRequests: {
     createOptions: "/api/mobile/document-requests/create-options",
     list: "/api/mobile/document-requests",

@@ -261,6 +261,33 @@ export type RootStackParamList = {
   ConsentForms: undefined;
   /** `recipientId` is the consent form recipient row (the notification's referenceId). */
   ConsentFormDetails: { recipientId: number };
+  /**
+   * A child's learning plan (People of Determination). A type-50 notification
+   * sends only the studentSeasonId; the name shows until the plan loads.
+   */
+  LearningPlan: { studentSeasonId: number; studentName?: string };
+  /** Approve the plan or ask for changes. */
+  LearningPlanDecision: { studentSeasonId: number };
+  /** One term progress report (#353); opening it marks it read for the school. */
+  ProgressReport: { studentSeasonId: number; reportId: number };
+  /**
+   * A child's daily book (People of Determination). A type-52 notification
+   * sends only the studentSeasonId.
+   */
+  DailyBook: { studentSeasonId: number; studentName?: string };
+  /** One day's note with its replies. */
+  DailyNote: { studentSeasonId: number; noteId: number; studentName?: string };
+  /**
+   * A child's therapy sessions (People of Determination). A type-53
+   * notification sends only the studentSeasonId.
+   */
+  Therapy: { studentSeasonId: number; studentName?: string };
+  /** One session: attendance, the therapist's summary, home activity. */
+  TherapySession: { studentSeasonId: number; sessionId: number };
+  /** A child's shadow teacher (People of Determination): who, when, attendance. */
+  ShadowTeacher: { studentSeasonId: number; studentName?: string };
+  /** A child's behaviour support plan (People of Determination): the parent part. */
+  BehaviourPlan: { studentSeasonId: number; studentName?: string };
   StudentProfile: StudentProfileParams;
   Reports: ReportsParams;
   Wellness: WellnessParams;

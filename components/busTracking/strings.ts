@@ -57,6 +57,8 @@ const en = {
   // ── Stops ──
   stopsTitle: "Students",
   stopsProgress: (done: number, total: number) => `${done} of ${total} done`,
+  supportCount: (n: number) => `${n} need attention`,
+  supportNote: "Note for the bus",
   nextStop: "Next",
   pickedUp: "Picked up",
   droppedOff: "Dropped off",
@@ -156,6 +158,8 @@ const ar: Strings = {
 
   stopsTitle: "الطلاب",
   stopsProgress: (done: number, total: number) => `تم ${done} من ${total}`,
+  supportCount: (n: number) => (n === 1 ? "طالب يحتاج اهتمامًا" : `${n} يحتاجون اهتمامًا`),
+  supportNote: "ملاحظة للحافلة",
   nextStop: "التالي",
   pickedUp: "تم الركوب",
   droppedOff: "تم التنزيل",

@@ -7,6 +7,7 @@ import { isCounsellorAppointmentsEnabled } from "@/hooks/queries/useCounsellorAp
 import { isBehaviourEnabled } from "@/hooks/useBehaviourFeature";
 import { behaviourApi, newslettersApi, studentsApi } from "@/services/api";
 import { isConsentFormsEnabled } from "@/hooks/useConsentFormsEnabled";
+import { checkLearningPlanEnabled } from "@/hooks/useLearningPlanFeature";
 import { selectStudentReports } from "@/services/mappers";
 import { NotificationType, type AppRole } from "@/types/api";
 import { createLogger } from "@/utils/logger";
@@ -337,6 +338,95 @@ export async function resolveNotification(
         return hasId
           ? { screen: "ConsentFormDetails", params: { recipientId: id } }
           : { screen: "ConsentForms" };
+
+      // A learning plan sent or reviewed; referenceId is the child's
+      // studentSeasonId. Without it, a parent with one child still lands on
+      // that child's plan.
+      case NotificationType.Iep: {
+        if (!(await checkLearningPlanEnabled())) return PARENT_HOME;
+        if (hasId) return { screen: "LearningPlan", params: { studentSeasonId: id } };
+        const students = await studentsApi.list();
+        return students.length === 1
+          ? {
+              screen: "LearningPlan",
+              params: {
+                studentSeasonId: students[0].studentSeasonId,
+                studentName: students[0].name ?? undefined,
+              },
+            }
+          : PARENT_HOME;
+      }
+
+      // A daily book note sent, or a school reply; referenceId is the child's
+      // studentSeasonId. The days list shows the new one on top with a dot.
+      case NotificationType.InclusionDailyBook: {
+        if (!(await checkLearningPlanEnabled())) return PARENT_HOME;
+        if (hasId) return { screen: "DailyBook", params: { studentSeasonId: id } };
+        const students = await studentsApi.list();
+        return students.length === 1
+          ? {
+              screen: "DailyBook",
+              params: {
+                studentSeasonId: students[0].studentSeasonId,
+                studentName: students[0].name ?? undefined,
+              },
+            }
+          : PARENT_HOME;
+      }
+
+      // A therapy session summary sent to the parent; referenceId is the
+      // child's studentSeasonId. The list shows the session with a dot.
+      case NotificationType.InclusionTherapy: {
+        if (!(await checkLearningPlanEnabled())) return PARENT_HOME;
+        if (hasId) return { screen: "Therapy", params: { studentSeasonId: id } };
+        const students = await studentsApi.list();
+        return students.length === 1
+          ? {
+              screen: "Therapy",
+              params: {
+                studentSeasonId: students[0].studentSeasonId,
+                studentName: students[0].name ?? undefined,
+              },
+            }
+          : PARENT_HOME;
+      }
+
+      // A behaviour support plan shared with (or changed for) the parent;
+      // referenceId is the child's studentSeasonId.
+      case NotificationType.InclusionBehaviourPlan: {
+        if (!(await checkLearningPlanEnabled())) return PARENT_HOME;
+        if (hasId) return { screen: "BehaviourPlan", params: { studentSeasonId: id } };
+        const students = await studentsApi.list();
+        return students.length === 1
+          ? {
+              screen: "BehaviourPlan",
+              params: {
+                studentSeasonId: students[0].studentSeasonId,
+                studentName: students[0].name ?? undefined,
+              },
+            }
+          : PARENT_HOME;
+      }
+
+      // Medication given at school: a dose not given (or flagged by the
+      // nurse); referenceId is the child's studentSeasonId. Health Center, so
+      // not behind the inclusion switch.
+      case NotificationType.MedicationDose: {
+        const students = await studentsApi.list();
+        const child = hasId
+          ? students.find((s) => s.studentSeasonId === id)
+          : students.length === 1
+            ? students[0]
+            : undefined;
+        if (!child && !hasId) return PARENT_HOME;
+        return {
+          screen: "Wellness",
+          params: {
+            studentSeasonId: child?.studentSeasonId ?? (hasId ? id : undefined),
+            studentName: child?.name ?? "",
+          },
+        };
+      }
 
       // Exams, homework, timetable, meetings and general notices name no
       // student, so there's no screen they can open on their own.

@@ -253,6 +253,7 @@ function demoFeatures(): Record<string, boolean> {
     wellbeing: true,
     studentApp: true,
     consentForms: true,
+    inclusion: true,
     ...overrides,
   };
 }

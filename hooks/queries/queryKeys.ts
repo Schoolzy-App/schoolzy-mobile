@@ -105,6 +105,47 @@ export const queryKeys = {
       [...queryKeys.consentForms.all, "detail", recipientId] as const,
     pendingCount: () => [...queryKeys.consentForms.all, "pendingCount"] as const,
   },
+  learningPlan: {
+    all: ["learningPlan"] as const,
+    detail: (studentSeasonId: number) =>
+      [...queryKeys.learningPlan.all, studentSeasonId] as const,
+    reports: (studentSeasonId: number) =>
+      [...queryKeys.learningPlan.all, studentSeasonId, "reports"] as const,
+    report: (studentSeasonId: number, reportId: number) =>
+      [...queryKeys.learningPlan.all, studentSeasonId, "reports", reportId] as const,
+  },
+  dailyBook: {
+    all: ["dailyBook"] as const,
+    /** Every month of one child's book. */
+    child: (studentSeasonId: number) => [...queryKeys.dailyBook.all, studentSeasonId] as const,
+    month: (studentSeasonId: number, month: string | null) =>
+      [...queryKeys.dailyBook.child(studentSeasonId), "month", month ?? "latest"] as const,
+    note: (studentSeasonId: number, noteId: number) =>
+      [...queryKeys.dailyBook.child(studentSeasonId), "note", noteId] as const,
+  },
+  therapy: {
+    all: ["therapy"] as const,
+    /** Every month of one child's sessions. */
+    child: (studentSeasonId: number) => [...queryKeys.therapy.all, studentSeasonId] as const,
+    month: (studentSeasonId: number, month: string | null) =>
+      [...queryKeys.therapy.child(studentSeasonId), "month", month ?? "latest"] as const,
+    session: (studentSeasonId: number, sessionId: number) =>
+      [...queryKeys.therapy.child(studentSeasonId), "session", sessionId] as const,
+  },
+  shadow: {
+    all: ["shadow"] as const,
+    child: (studentSeasonId: number) => [...queryKeys.shadow.all, studentSeasonId] as const,
+    month: (studentSeasonId: number, month: string | null) =>
+      [...queryKeys.shadow.child(studentSeasonId), "month", month ?? "latest"] as const,
+  },
+  behaviourPlan: {
+    all: ["behaviourPlan"] as const,
+    child: (studentSeasonId: number) => [...queryKeys.behaviourPlan.all, studentSeasonId] as const,
+  },
+  medication: {
+    all: ["medication"] as const,
+    child: (studentSeasonId: number) => [...queryKeys.medication.all, studentSeasonId] as const,
+  },
   documentRequests: {
     all: ["documentRequests"] as const,
     list: () => [...queryKeys.documentRequests.all, "list"] as const,
