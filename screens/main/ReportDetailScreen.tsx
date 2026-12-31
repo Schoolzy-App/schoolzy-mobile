@@ -104,7 +104,7 @@ export default function ReportDetailScreen({ navigation, route }: Props) {
                 {report.title}
               </Text>
               <Text style={Type.caption} color={Palette.text.tertiary}>
-                PDF · Tap to view
+                PDF · Tap to view or download
               </Text>
             </View>
             <DownloadSimpleIcon weight="bold" size={18} color={colors.primary} />

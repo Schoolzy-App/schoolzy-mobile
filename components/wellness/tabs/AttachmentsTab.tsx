@@ -161,7 +161,7 @@ const AttachmentsTab = memo<AttachmentsTabProps>(
                     {doc.name}
                   </Text>
                   <Text variant="caption1" weight="regular" color={colors.textSecondary}>
-                    {doc.size ? `${doc.size} · Tap to view` : 'Tap to view'}
+                    {doc.size ? `${doc.size} · Tap to view or download` : 'Tap to view or download'}
                   </Text>
                 </View>
                 <Pressable
